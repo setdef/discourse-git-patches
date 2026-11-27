@@ -1,0 +1,27 @@
+Message-ID: <320dfd2779e304329fa8322fc29887fbddaa4947.1795798254.git.ada@example.com>
+In-Reply-To: <cover.1795798254.git.ada@example.com>
+References: <cover.1795798254.git.ada@example.com>
+From: Ada Example <ada@example.com>
+Date: Wed, 4 Nov 2026 10:00:00 +0000
+Subject: [PATCH 2/3] Document the greeting
+To: patches@example.com
+
+---
+ GUIDE.md | 5 +++++
+ 1 file changed, 5 insertions(+)
+ create mode 100644 GUIDE.md
+
+diff --git a/GUIDE.md b/GUIDE.md
+new file mode 100644
+index 0000000..9f2ad07
+--- /dev/null
++++ b/GUIDE.md
+@@ -0,0 +1,5 @@
++# Greeting
++
++```ruby
++greeting("Ada")
++```
+-- 
+2.54.0
+

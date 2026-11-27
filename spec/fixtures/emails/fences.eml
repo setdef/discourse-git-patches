@@ -1,0 +1,32 @@
+From: Ada Example <ada@example.com>
+Date: Thu, 5 Nov 2026 10:00:00 +0000
+Subject: [PATCH] Show nested fences in the guide
+To: patches@example.com
+
+---
+ GUIDE.md | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/GUIDE.md b/GUIDE.md
+index 9f2ad07..d71b90b 100644
+--- a/GUIDE.md
++++ b/GUIDE.md
+@@ -3,3 +3,15 @@
+ ```ruby
+ greeting("Ada")
+ ```
++
++Fence a fence with more backticks:
++
++`````markdown
++````ruby
++greeting("Zoë")
++````
++`````
++
++~~~~
++Tildes fence code too.
++~~~~
+-- 
+2.54.0
+

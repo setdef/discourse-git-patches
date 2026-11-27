@@ -1,0 +1,21 @@
+Message-ID: <cover.1795798254.git.ada@example.com>
+From: Ada Example <ada@example.com>
+Date: Fri, 6 Nov 2026 10:00:00 +0000
+Subject: [PATCH 0/3] Greet people by name
+To: patches@example.com
+
+This series greets people by name and documents how.
+
+Ada Example (3):
+  Greet by name
+  Document the greeting
+  Show nested fences in the guide
+
+ GUIDE.md    | 17 +++++++++++++++++
+ greeting.rb |  4 ++--
+ 2 files changed, 19 insertions(+), 2 deletions(-)
+ create mode 100644 GUIDE.md
+
+-- 
+2.54.0
+

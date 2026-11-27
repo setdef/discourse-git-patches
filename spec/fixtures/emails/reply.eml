@@ -1,0 +1,19 @@
+From: Cy Reviewer <cy@example.com>
+To: patches@example.com
+Subject: Re: [PATCH] Greet by name
+Date: Sat, 7 Nov 2026 09:00:00 +0000
+Message-ID: <reply-1@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+Looks good to me. One question: should the greeting end with a period?
+
+On Tue, 3 Nov 2026 at 10:00, Ada Example <ada@example.com> wrote:
+> A greeting reads warmer with the reader's name in it.
+>
+> Signed-off-by: Ada Example <ada@example.com>
+> ---
+>  greeting.rb | 4 ++--
+>  1 file changed, 2 insertions(+), 2 deletions(-)
+>
+> diff --git a/greeting.rb b/greeting.rb

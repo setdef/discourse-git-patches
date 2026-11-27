@@ -1,0 +1,27 @@
+From: Ada Example <ada@example.com>
+Date: Fri, 6 Nov 2026 10:00:00 +0000
+Subject: [PATCH] Exclaim the greeting
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+To: patches@example.com
+
+From: Zoë Example <zoe@example.com>
+
+Signed-off-by: Zoë Example <zoe@example.com>
+---
+ greeting.rb | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/greeting.rb b/greeting.rb
+index 3a2b886..2f7a8a4 100644
+--- a/greeting.rb
++++ b/greeting.rb
+@@ -1,3 +1,3 @@
+ def greeting(name)
+-  "Hello, #{name}"
++  "Hello, #{name}!"
+ end
+-- 
+2.54.0
+
