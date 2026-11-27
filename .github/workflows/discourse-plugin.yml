@@ -1,0 +1,12 @@
+name: Discourse Plugin
+
+on:
+  push:
+    branches:
+      - trunk
+  pull_request:
+
+jobs:
+  ci:
+    # Discourse's reusable plugin workflow, pinned to a commit of discourse/.github.
+    uses: discourse/.github/.github/workflows/discourse-plugin.yml@9d7a97d72bcd9e5243436051bd4c66ae55f45368
