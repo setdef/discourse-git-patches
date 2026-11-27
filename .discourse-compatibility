@@ -1,0 +1,3 @@
+# Discourse versions this plugin no longer supports, each with the last commit
+# of the plugin that worked with it, in the form:
+#   < 2026.11.0-latest: <commit>

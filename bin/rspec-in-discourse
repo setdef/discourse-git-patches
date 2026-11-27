@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Runs this plugin's specs inside Discourse, in Discourse's test image, the way
+# Discourse runs plugin specs: LOAD_PLUGINS=1 bin/rspec plugins/discourse-git-patches/spec.
+# Postgres and Redis run inside the container. Needs podman or docker, and git.
+#
+# Usage: bin/rspec-in-discourse [SPEC_PATH...]
+# SPEC_PATH is relative to the plugin, such as spec/requests. The default is spec.
+# DISCOURSE_RSPEC_CACHE is where the Discourse checkout and its gems are kept
+# between runs; the default is ~/.cache/discourse-git-patches.
+set -euo pipefail
+
+# The Discourse commit and test image the plugin is built and tested against.
+DISCOURSE_REF=727f7566295ea82e955371ea1a45af9c77115df0
+IMAGE=docker.io/discourse/discourse_test@sha256:1c73cfd42d329066ccf88ab9998551e4b498367bd8747615a0a04e42bbe62264
+
+plugin="$(cd "$(dirname "$0")/.." && pwd)"
+cache="${DISCOURSE_RSPEC_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/discourse-git-patches}"
+discourse="$cache/discourse"
+engine="$(command -v podman || command -v docker)"
+
+if [ "$(git -C "$discourse" rev-parse HEAD 2>/dev/null)" != "$DISCOURSE_REF" ]; then
+  mkdir -p "$discourse"
+  git -C "$discourse" init -q
+  git -C "$discourse" fetch -q --depth 1 https://github.com/discourse/discourse.git "$DISCOURSE_REF"
+  git -C "$discourse" checkout -q --force FETCH_HEAD
+fi
+
+specs=()
+for path in "${@:-spec}"; do specs+=("plugins/discourse-git-patches/$path"); done
+
+exec "$engine" run --rm \
+  -v "$discourse:/var/www/discourse" \
+  -v "$plugin:/var/www/discourse/plugins/discourse-git-patches" \
+  -w /var/www/discourse \
+  -e RAILS_ENV=test -e LOAD_PLUGINS=1 -e PGUSER=discourse -e PGPASSWORD=discourse \
+  "$IMAGE" bash -euo pipefail -c '
+    git config --global --add safe.directory "*"
+    redis-server /etc/redis/redis.conf >/dev/null &
+    chown -R postgres /var/run/postgresql
+    sudo -E -u postgres script/start_test_db.rb >/dev/null
+    sudo -u postgres psql -q -c "CREATE ROLE $PGUSER LOGIN SUPERUSER PASSWORD '\''$PGPASSWORD'\'';"
+    bundle config set --local path vendor/bundle
+    bundle config set --local without development
+    bundle install --jobs 4 --quiet
+    pnpm install --frozen-lockfile --silent
+    bin/rake db:create >/dev/null
+    script/silence_successful_output bin/rake db:migrate
+    bin/rspec "$@"
+  ' rspec-in-discourse "${specs[@]}"

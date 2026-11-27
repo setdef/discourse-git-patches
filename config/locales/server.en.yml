@@ -1,0 +1,7 @@
+en:
+  site_settings:
+    git_patches_enabled: "Post each incoming email in git format-patch form whole, with its diff in a code block, instead of trimming it."
+    git_patches_public_download: "Offer each patch posted from an email as a file for git am, to anyone who can see the post. The file has the patch author's name and email address."
+  git_patches:
+    byline: "Author: %{name}"
+    download: "Download this patch"
