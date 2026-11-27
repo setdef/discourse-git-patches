@@ -38,16 +38,18 @@ index 4019277..3a2b886 100644
 2.54.0
 ```
 
-Discourse makes a topic titled "[PATCH] Greet by name", and the plugin gives its first post this Markdown: the commit message, a line naming the author, and everything after the `---` line in a `diff` code block.
+Discourse makes a topic titled "[PATCH] Greet by name", and the plugin gives its first post this Markdown: the commit message in a `text` code block, a line naming the author, and everything after the `---` line in a `diff` code block.
 
 ````markdown
+```text
 Greet by name
 
 A greeting reads warmer with the reader's name in it.
 
 Signed-off-by: Ada Example <ada@example.com>
+```
 
-Author: Ada Example
+<p>Author: Ada Example</p>
 
 ```diff
  greeting.rb | 4 ++--
@@ -68,6 +70,8 @@ index 4019277..3a2b886 100644
 
 ```
 ````
+
+Readers see the commit message and the author's name as they are in the patch, character for character, with the message's line breaks and indentation. Discourse makes no formatting, link, image, onebox, emoji, hashtag, or mention of either, so a `Cc: @name` line in a commit message notifies nobody.
 
 Under the post, the plugin adds a link to the patch file and the command that applies it. For post 1234 on `forum.example.com`, the note reads:
 
@@ -151,8 +155,9 @@ The plugin builds the file from the email Discourse keeps with the post, each ti
 ## Known limits
 
 - The plugin reads only a patch inline in the email's plain-text part. A patch without a diffstat (`git format-patch --no-stat`), a patch attached as a file, a diff pasted into an email by hand, and an email with no plain-text part all get Discourse's trimming, like any other email.
-- The commit message is Markdown in the post, as the body of any email is, so `*word*` shows as emphasis. The diff is in a code block and shows as sent.
+- The commit message is in a code block, in a fixed-width font. A line of it wider than the post doesn't wrap: you scroll the block horizontally to read the rest.
 - From a sender with an account, Discourse refuses a patch whose post would be longer than the site's `max post length` (32,000 characters by default), as it refuses any email that long. Discourse doesn't check the length of posts from staged users, the accounts it makes for senders it doesn't know.
+- The plugin doesn't check what a patch changes, so read a patch before you apply it. Git refuses a patch that writes inside `.git` or beyond a symbolic link in version 2.39.2 and later, and in 2.30.8, 2.31.7, 2.32.6, 2.33.7, 2.34.7, 2.35.7, 2.36.5, 2.37.6, and 2.38.4. Older versions of Git miss some of these cases.
 - `curl` fetches the patch as a visitor who isn't signed in, so the command under a post in a category that only some people can see gets a 404. Members download the file from the link while signed in, then run `git am` on it.
 - Each download is one patch. There's no download of a whole series.
 

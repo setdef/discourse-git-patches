@@ -69,6 +69,42 @@ RUBY
 GIT_AUTHOR_NAME="Zoë Example" GIT_AUTHOR_EMAIL="zoe@example.com" \
   commit "2026-11-06T10:00:00Z" -m "Exclaim the greeting" -m "Signed-off-by: Zoë Example <zoe@example.com>"
 
+cat >"$work/greeting.rb" <<'RUBY'
+# Greets someone by name.
+def greeting(name)
+  "Hello, #{name}!"
+end
+RUBY
+GIT_AUTHOR_NAME="Zoë :smile: *Example* [b]@reviewer[/b]" GIT_AUTHOR_EMAIL="zoe@example.com" \
+  commit "2026-11-06T10:00:00Z" --cleanup=whitespace -F - <<'MESSAGE'
+Write *markup* in a message about `greeting`
+
+Each line below means something to Markdown, BBCode, or Discourse.
+
+# A heading
+> A quote
+*emphasis*, _emphasis_, and **strong**
+[a link](https://example.com/link)
+![an image](https://example.com/image.png)
+<b>bold</b> &amp; <i>italic</i>
+[quote]A quote in BBCode[/quote]
+[details=Summary]Hidden text[/details]
+See #announcements, :smile:, and :) here.
+Thanks, @reviewer, for the review.
+
+https://example.com/onebox
+
+    an indented line
+    - a list item
+    1. a numbered item
+
+```
+A line of three backticks opens a code block.
+
+Cc: @reviewer
+Signed-off-by: Zoë :smile: *Example* [b]@reviewer[/b] <zoe@example.com>
+MESSAGE
+
 mbox_to_eml() {
   # Drops the mbox "From <sha> <date>" line that git format-patch writes first.
   tail -n +2 "$1"
@@ -76,22 +112,26 @@ mbox_to_eml() {
 
 patches="$work/out"
 git -C "$work" format-patch -q --signature="$GIT_FORMAT_PATCH_SIGNATURE" --to=patches@example.com --thread --cover-letter \
-  -o "$patches/series" HEAD~4..HEAD~1
+  -o "$patches/series" HEAD~5..HEAD~2
 mbox_to_eml "$patches/series/0000-cover-letter.patch" |
   sed -e 's/\*\*\* SUBJECT HERE \*\*\*/Greet people by name/' \
     -e 's/\*\*\* BLURB HERE \*\*\*/This series greets people by name and documents how./' \
     >"$out/cover_letter.eml"
 mbox_to_eml "$patches/series/0002-Document-the-greeting.patch" >"$out/series_member.eml"
 
-git -C "$work" format-patch -q --signature="$GIT_FORMAT_PATCH_SIGNATURE" --to=patches@example.com -o "$patches/single" -1 HEAD~3
+git -C "$work" format-patch -q --signature="$GIT_FORMAT_PATCH_SIGNATURE" --to=patches@example.com -o "$patches/single" -1 HEAD~4
 mbox_to_eml "$patches/single/0001-Greet-by-name.patch" >"$out/single.eml"
 
-git -C "$work" format-patch -q --signature="$GIT_FORMAT_PATCH_SIGNATURE" --to=patches@example.com -o "$patches/fences" -1 HEAD~1
+git -C "$work" format-patch -q --signature="$GIT_FORMAT_PATCH_SIGNATURE" --to=patches@example.com -o "$patches/fences" -1 HEAD~2
 mbox_to_eml "$patches/fences/0001-Show-nested-fences-in-the-guide.patch" >"$out/fences.eml"
 
 git -C "$work" format-patch -q --signature="$GIT_FORMAT_PATCH_SIGNATURE" --to=patches@example.com --from="Ada Example <ada@example.com>" \
-  -o "$patches/other" -1 HEAD
+  -o "$patches/other" -1 HEAD~1
 mbox_to_eml "$patches/other/0001-Exclaim-the-greeting.patch" >"$out/other_author.eml"
+
+git -C "$work" format-patch -q --signature="$GIT_FORMAT_PATCH_SIGNATURE" --to=patches@example.com --from="Ada Example <ada@example.com>" \
+  -o "$patches/markup" -1 HEAD
+mbox_to_eml "$patches/markup/0001-Write-markup-in-a-message-about-greeting.patch" >"$out/markup.eml"
 
 cat >"$out/reply.eml" <<'EMAIL'
 From: Cy Reviewer <cy@example.com>

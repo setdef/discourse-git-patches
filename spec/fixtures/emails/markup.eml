@@ -1,0 +1,50 @@
+From: Ada Example <ada@example.com>
+Date: Fri, 6 Nov 2026 10:00:00 +0000
+Subject: [PATCH] Write *markup* in a message about `greeting`
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+To: patches@example.com
+
+From: Zoë :smile: *Example* [b]@reviewer[/b] <zoe@example.com>
+
+Each line below means something to Markdown, BBCode, or Discourse.
+
+# A heading
+> A quote
+*emphasis*, _emphasis_, and **strong**
+[a link](https://example.com/link)
+![an image](https://example.com/image.png)
+<b>bold</b> &amp; <i>italic</i>
+[quote]A quote in BBCode[/quote]
+[details=Summary]Hidden text[/details]
+See #announcements, :smile:, and :) here.
+Thanks, @reviewer, for the review.
+
+https://example.com/onebox
+
+    an indented line
+    - a list item
+    1. a numbered item
+
+```
+A line of three backticks opens a code block.
+
+Cc: @reviewer
+Signed-off-by: Zoë :smile: *Example* [b]@reviewer[/b] <zoe@example.com>
+---
+ greeting.rb | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/greeting.rb b/greeting.rb
+index 2f7a8a4..2b901cc 100644
+--- a/greeting.rb
++++ b/greeting.rb
+@@ -1,3 +1,4 @@
++# Greets someone by name.
+ def greeting(name)
+   "Hello, #{name}!"
+ end
+-- 
+2.54.0
+
