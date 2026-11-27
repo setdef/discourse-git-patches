@@ -18,15 +18,15 @@ Write its name as discourse-git-patches; the Ruby module is `GitPatches`, and it
 
 The project practices trunk-based development.
 
-- **Run the checks** that CI runs, with `BUNDLE_PATH` set to a folder outside the repository: `bundle exec rubocop .`, `bundle exec stree check Gemfile $(git ls-files '*.rb' '*.rake' '*.thor')`, and every spec inside Discourse with `bin/rspec-in-discourse`. `bundle exec rspec spec/lib` runs the specs that need no Discourse, which is enough while you work.
+- **Run the tests** with `BUNDLE_PATH` set to a folder outside the repository: `bundle exec rspec spec/lib` for the specs that need no Discourse, and `bin/rspec-in-discourse` for every spec, inside Discourse's test image.
+- **Check code or tests that behave differently on Windows, on Windows.** This covers anything that reads `File::ALT_SEPARATOR` or `Gem.win_platform?`, and anything that depends on paths, line endings, `fork`, or signals.
 - **Check a change to `.github/workflows/*.yml`** by loading the file with `YAML.safe_load_file` and running each changed `run:` string exactly as YAML parsed it.
 - **When the push is refused because `trunk` moved,** read the diff, rebase, run the gate again if risky, and push again. Read the diff every time, even when the incoming commit messages look unrelated: two changes can rebase cleanly and still break each other.
-- **After you push, wait for nothing.** Don't watch a CI run or poll for its result. Check work before the push, not after it.
+- **After you push, wait for nothing.** Don't watch a CI/Proof run or poll for its result. Check work before the push, not after it.
 - **Keep every push releasable.** When a goal takes several commits, hide the unfinished code behind a feature flag or build it by branch by abstraction, and land it in slices.
 - **Every agent pushes the commits it wrote immediately.** Nobody collects other agents' commits to land them, nobody sets a landing order or asks others to stop pushing, and nobody keeps working with gate-passing unpushed commits.
 - **Fix or quarantine a flaky test right away,** recording the reason, instead of rerunning it until it passes. Never delete or disable a test to make the build faster.
 - **Review on origin.** Review never blocks a push that passes the gate, because follow-up commits and reverts handle feedback.
-- **Release only when asked.** A release is a tag on `trunk`, which a forum's admin clones into Discourse. When a change drops support for a Discourse version, add a line to `.discourse-compatibility` with the last commit of the plugin that worked with that version, in the form that file's comment gives.
 
 ## Spikes
 
@@ -47,49 +47,55 @@ For example: `feat: read a git format-patch email into its post and its patch fi
 
 ## Writing code
 
-- **Get each fact from its source.** Run the tool, read the current documentation or source, or read a run's result. This matters most for facts that depend on a version, such as Discourse's API, the private methods the plugin overrides, or how Ruby behaves in a given version, because memory about a dependency goes stale, especially for projects that change often. Read Discourse's source at the commit that `DISCOURSE_REF` in `bin/rspec-in-discourse` pins. Never pass on an AI agent's or a tool's claim as fact without checking it, and say which facts you checked and which you didn't.
-- **Reuse before you build.** The project carries as little code as it can. Before you write a parser, protocol, server, format reader, cryptographic primitive, or anything else of that kind, look for reliable code that already exists: Discourse's libraries and the Ruby standard library first, then gems that are maintained, documented, and tested. Code written for this repository in place of a library needs the same written reason that a new dependency does.
+- **Get each fact from its source.** Run the tool, read the current documentation or source, or read a run's result. This matters most for facts that depend on a version, such as a gem's API or how Ruby behaves in a given version, because memory about a dependency goes stale, especially for projects that change often. Never pass on an AI agent's or a tool's claim as fact without checking it, and say which facts you checked and which you didn't.
+- **Reuse before you build.** The project carries as little code as it can. Before you write a parser, protocol, server, format reader, cryptographic primitive, or anything else of that kind, look for reliable code that already exists: the Ruby standard library first, then gems that are maintained, documented, and tested. Code written for this repository in place of a library needs the same written reason that a new dependency does.
 - **Code is a liability.** The more code the project carries, the more can go wrong and the harder it is to maintain.
 - **Improve software design** according to the Boy Scout Rule, with refactorings in separate commits before implementation. Make the change easy (warning: this may be hard), then make the easy change.
-- **Keep the plugin's logic out of Discourse.** What the plugin does to a patch lives in plain-Ruby classes under `lib/git_patches/`, with specs under `spec/lib/` that need no Discourse. The code that touches Discourse, such as the receiver extension and the controller, stays thin, with specs under `spec/integration/` and `spec/requests/`.
 - **TDD tests every change in behavior.** Confirm that each new test fails without the change: a test that passes either way proves nothing.
-- **Update the user documentation** in the same commit as a change to anything users see, such as a site setting, the download URL, or the form of a post. Watch your prose style, and use best practices for developer docs.
-- **Write the doc comment** for every public class, module, constant, and method directly above it in the `.rb` file, describing the contract from the caller's side. Don't leave commented-out code, history notes, or decorative divider comments in the source.
+- **Update the user documentation** in the same commit as a change to anything users see. Watch your prose style, and use best practices for developer docs.
+- **Write the doc comment** for every public class, module, constant, and method directly above it in its `.rb` file. Don't leave commented-out code, history notes, or decorative divider comments in the source.
 - **Comment why, not what.** Rename a variable or extract a method instead of explaining unclear code. Write a comment for a reason the code can't show, such as a constraint from outside the project or the choice of an algorithm.
 
 ## Writing things down
 
-Record these where the next contributor will find it. (What lives only in a chat, or on one machine, gets lost.) Write each thing in its home, and nowhere else:
-
-| What | Where |
-| - | - |
-| Requirements: what the plugin does for a forum's admins and readers | `README.md` |
-| Contract: what a caller can rely on | Doc comments |
-| Behavior: what the code does | Specs |
-| Which Discourse versions the plugin works with | The README's compatibility table; `.discourse-compatibility` for versions it no longer supports |
+| Axis | As it is | As it will be |
+| - | - | - |
+| Requirements: what the software does for its users | User documentation† | Issues |
+| Contract: what a caller can rely on | Doc comments; the changelog, for changes over time | Issues |
+| Architecture: the few decisions the structure rests on | Accepted ADRs | Proposed ADRs |
+| Design: how each part works, and why | Design documents | Nowhere |
+| Behavior: what the code does | Tests | Nowhere |
+| Facts that constrain the design | The design document or ADR they constrain; until that exists, the issue whose work they constrain | Nowhere |
 
 - **Decide a design at the last responsible moment,** while building it, with the facts in hand, then record it as it is. Never write a design, or a behavior, ahead of the code, in an issue or anywhere else.
+- **A design document explains a part to the people who change it:** its concepts, how its pieces fit, why it is shaped this way, its traps, and what it deliberately doesn't do. It doesn't restate the code: no fields, option types, step-by-step restatements of the code, or private call graphs.
+- **Change a design document when a design decision changes,** never because behavior did. The two vary independently.
 - **A doc comment describes the contract from the caller's side,** never how the code does the work inside.
 - **Check a fact at its source before anything rests on it,** on the platform it's about. A decision that rests on an unchecked fact waits.
-- **Record a fact found before its design exists as a fact, not a decision:** what was spiked or checked, how, on which platform and version, and the result. It waits in the issue whose work it constrains.
+- **Record a fact found before its design exists as a fact, not a decision:** what was spiked or checked, how, on which platform and version, and the result. It waits in the issue whose work it constrains. When the design or architecture is decided, the relevant facts go in that design document or ADR.
 - **Issues may represent proposed or accepted** requirements or contracts, and an issue that doesn't specify which can't be assumed to have already been accepted or denied.
+- **`CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).** It lists only what changes for the people who use the project: new commands, flags, and public APIs; behavior they can observe; deprecations; removals; and breaking changes. Write each entry for them, never as a restatement of a diff or a commit message. Tests, documentation, refactorings, examples, tooling, CI, and style changes stay out. New entries go under Unreleased, which covers the time since the last tag, so a commit that undoes an earlier unreleased change removes its entry. Once a release's section is dated, never edit it.
+- † **In a project being built under README-Driven Development,** the user documentation is written ahead of the code, as its requirements. Everywhere else, it describes only what the software does today.
 
 ## Security
 
-The plugin reads emails from anyone who can send to a category's address, and serves patch files to everyone who can see a post, so treat every header and line of an email, and every request to the download URL, as untrusted input.
+This plugin turns email from strangers into posts and files, so treat every header, line, and path that comes from an email as untrusted input.
 
 - Start a subprocess with an array of arguments, never a single string a shell would parse.
-- Publish only what the README's "What the download publishes" says. The download carries the author's name and address as the patch gives them, and no other header of the email. When `git_patches_public_download` is off, the plugin answers 404 to every download, and no other path may serve a patch file.
-- The plugin's code runs inside Discourse's process, with all of Discourse's rights. Never widen what it can reach.
+- Build file paths from parts with `File.join` or `Pathname`, and check that a path built from outside input stays inside the directory you meant it for.
 - Never hardcode a secret, such as an API key. Take a secret from a file or standard input, never from a flag or an environment variable: the system shows every process's arguments to other users in its process listing, and every child process inherits the environment. Never print a secret.
+- Before every network request, have the program say on standard error what it is about to do, and give the request a time limit, so that no command waits on the network in silence or forever.
+- The plugin runs inside Discourse with the forum's rights. Never widen what it can reach.
 - Never call `Marshal.load` or `YAML.unsafe_load` on data from outside the process.
-- Commits, issues, comments, docs, and code contain only what anyone could find in public sources. Never put in them your machine's names, paths, or hardware, or anything said in a private conversation, and never quote a person from one. The fixture emails in `spec/fixtures/emails/` use example addresses only.
+- Commits, issues, comments, docs, and code contain only what anyone could find in public sources. Never put in them your machine's names, paths, or hardware, or anything said in a private conversation, and never quote a person from one. An ADR lists its deciders by role, with links to the public issues.
 
 ## Quality gates
 
-CI runs RuboCop, Syntax Tree, and the plugin's specs inside Discourse. Every change has to pass all of them, with zero offenses and zero failures. When a change fails a gate, fix the change; never turn off a check or exclude code to get it through.
+`bundle exec rubocop .`, `bundle exec stree check Gemfile $(git ls-files '*.rb' '*.rake' '*.thor')`, and the tests run the quality gates. Every change has to pass all of them, with zero errors and zero warnings. Their thresholds only ever go up. When a change fails a gate, fix the change; never lower a threshold, turn off a check, or exclude code to get it through.
 
-When a gate (a RuboCop length limit, say) pushes the design, it's actually pushing you to remember OOA&D & OOP best practices. Gates properly flag bad code, but their suggestions are naive. Don't game them or comply naively; take responsibility for the object design improving over time.
+Coverage is 100% for each file, on every system CI tests. A test skipped on one system can drop that system's branch coverage below 100% and turn its job red, even though every test passes. Never skip a test on one system to make it pass. Pass the system-dependent value in, such as a path separator or a platform flag, so the test runs everywhere.
+
+When a gate (a RubyCritic score, a Reek smell, a RuboCop length limit) pushes the design, it's actually pushing you to remember OOA&D & OOP best practices. They properly flag bad code, but their suggestions are naive. Don't game them or comply naively; take responsibility for the object design improving over time.
 
 ### What the maintainer decides
 
@@ -97,13 +103,10 @@ Ask the maintainer before you change any of these:
 
 - product scope
 - licensing
-- significant changes to UX/DX (site settings, the download URL, the form of a post, etc).
-- which Discourse versions the plugin supports
+- significant changes to UX/DX (commands, flags, environment variables, file formats, etc).
 
 ## Copyright and licenses
 
-The plugin's files are MIT-licensed; `LICENSE` holds the text.
+The project's files are MIT, with the text in `LICENSE`.
 
-Discourse is licensed GPL-2.0. Never copy code from Discourse, or from any other project, into the plugin without permission from the maintainer. A file copied under a permissive or public-domain license has that license in an SPDX header.
-
-Code ported from another project (an algorithm translated into Ruby, a table, a regex, etc.), as opposed to code only inspired by it, goes between `# SPDX-SnippetBegin` and `# SPDX-SnippetEnd` comments in its file. Inside them, give the upstream license as `SPDX-License-Identifier`, the upstream copyright as `SPDX-SnippetCopyrightText`, and an `SPDX-SnippetComment` that gives the upstream project's name and file and says what the port changed.
+A file under a copyleft or share-alike license must not be copied from elsewhere without permission from the maintainer.
