@@ -4,9 +4,13 @@
 
 These are the working rules for everyone who changes this repository: people, and the AI agents they run. They are the project's shared rules, so they apply to every contributor, humans and AI agents alike.
 
+## The Tao of discourse-git-patches
+
+Sending a patch by email takes effort, so the people who send one have usually cared enough to make it right. discourse-git-patches is for maintainers who welcome those patches and want to accept them through a Discourse forum. A patch sent there should reach them as its author wrote it, readable and ready to apply.
+
 ## What the project is
 
-discourse-git-patches is a Discourse plugin for forums that take patches by email. It posts an email in `git format-patch` form whole, with the diff in a code block, and offers each patch as a file for `git am`. The [README](README.md) describes what it does for a forum's admins and readers.
+discourse-git-patches is a Discourse plugin for forums that take patches by email. It posts an email in `git format-patch` form whole, with the diff in a code block, and offers each patch as a file for `git am`.
 
 Write its name as discourse-git-patches; the Ruby module is `GitPatches`, and its site settings start with `git_patches_`.
 
