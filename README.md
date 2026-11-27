@@ -136,13 +136,15 @@ The plugin builds the file from the email Discourse keeps with the post each tim
 - The commit message is Markdown in the post, as the body of any email is, so `*word*` shows as emphasis. The diff is in a code block and shows as sent.
 - From a sender with an account, Discourse refuses a patch whose post would be longer than the site's `max post length` (32,000 characters by default), as it refuses any email that long. Discourse doesn't check the length of posts from staged users, the accounts it makes for senders it doesn't know.
 
-## Reporting problems
+## Questions, problems, and patches
 
-Open an issue at [github.com/setdef/discourse-git-patches/issues](https://github.com/setdef/discourse-git-patches/issues). Include the Discourse version and, if you can, the patch email with its addresses replaced.
+Ask and report in the [discourse-git-patches category](https://forum.setdef.com/c/discourse-git-patches) of the setdef forum, or email `replies+discourse-git-patches@forum.setdef.com`. For a problem, give the Discourse version, the plugin's version (its tag), and, if you can, the patch email with its addresses replaced.
+
+Send a patch with [`git send-email`](https://git-send-email.io) to the same address. The forum runs this plugin, so your patch appears as it would on your own forum, with a download link for `git am`. The repository's GitHub issues are for the maintainers, and its pull requests are off.
 
 ## Contributing
 
-After `bundle install`, `bundle exec rspec spec/lib` runs the specs that need no Discourse. `bin/rspec-in-discourse` runs every spec inside Discourse's test image, with Podman or Docker.
+After `bundle install`, `bundle exec rspec spec/lib` runs the specs that need no Discourse. `bin/rspec-in-discourse` runs every spec inside Discourse's test image, with Podman or Docker. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest of the rules.
 
 ## License
 
