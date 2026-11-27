@@ -163,7 +163,7 @@ The plugin builds the file from the email Discourse keeps with the post, each ti
 
 ## Questions, problems, and patches
 
-Ask and report in the [discourse-git-patches category](https://forum.setdef.com/c/discourse-git-patches) of the setdef forum, or email `replies+discourse-git-patches@forum.setdef.com`. For a problem, give the Discourse version, the plugin's version (its tag), and, if you can, the patch email with its addresses replaced.
+Ask and report in the [discourse-git-patches category](https://forum.setdef.com/c/discourse-git-patches) of the setdef forum, or email `replies+discourse-git-patches@forum.setdef.com`. For a problem, give the Discourse version, the plugin's version (its tag), and, if you can, the patch email with its addresses replaced. Report a security problem privately, as [SECURITY.md](SECURITY.md) says, never in the category.
 
 Send a patch with [`git send-email`](https://git-send-email.io) to the same address. This plugin posts it whole, with a link to download it for `git am`. The repository's GitHub issues are for the maintainers, and the project takes patches by email, not as pull requests.
 
