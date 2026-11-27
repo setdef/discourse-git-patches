@@ -102,7 +102,7 @@ To post a patch untrimmed, the plugin overrides `select_body`, a private method 
            cd: $home/plugins
            cmd:
              - git clone https://github.com/discourse/docker_manager.git
-             - git clone --depth 1 --branch v0.1.0 https://github.com/setdef/discourse-git-patches.git
+             - git clone --depth 1 --branch v0.1.1 https://github.com/setdef/discourse-git-patches.git
    ```
 
    `git clone` checks out the release whose tag follows `--branch`. To upgrade, put the newest tag from the [tags page](https://github.com/setdef/discourse-git-patches/tags) there and rebuild.
