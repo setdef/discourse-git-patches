@@ -15,7 +15,8 @@ module GitPatches
     def command = "curl -fsSL #{Shellwords.escape(@url)} | git am"
 
     def to_html
-      link = %(<a href="#{CGI.escapeHTML(@url)}">#{CGI.escapeHTML(@label)}</a>)
+      link =
+        %(<a href="#{CGI.escapeHTML(@url)}" target="_blank" rel="noopener">#{CGI.escapeHTML(@label)}</a>)
       %(<p class="git-patches-apply">#{link}: <code>#{CGI.escapeHTML(command)}</code></p>)
     end
   end

@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The link under a post opens the patch file. Discourse's app used to look for a page of the forum at that address.
 - A patch file on a forum for members only answers 404 to a visitor, instead of sending `git am` the login page.
 
 [Unreleased]: https://github.com/setdef/discourse-git-patches/compare/v0.1.1...HEAD
