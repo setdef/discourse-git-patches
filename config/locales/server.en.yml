@@ -1,7 +1,7 @@
 en:
   site_settings:
     git_patches_enabled: "Post each incoming email in git format-patch form untrimmed, with its diff in a code block. When off, the plugin does nothing: Discourse trims these emails like any other, and the forum serves no patch files."
-    git_patches_public_download: "Offer each patch posted from an email as a file for git am, to anyone who can see the post, and show a link and the command that applies it under the post. The file has the patch author's name and email address."
+    git_patches_serve_files: "Serve each patch posted from an email as a file for git am, to anyone who can see the post, and show a link and the command that applies it under the post. The file has the patch author's name and email address."
   git_patches:
     byline: "Author: %{name}"
-    download: "Download this patch"
+    file: "Patch file"

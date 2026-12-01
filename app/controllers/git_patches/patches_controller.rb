@@ -9,7 +9,7 @@ module ::GitPatches
     skip_before_action :check_xhr, :preload_json
 
     def show
-      raise Discourse::NotFound unless SiteSetting.git_patches_public_download
+      raise Discourse::NotFound unless SiteSetting.git_patches_serve_files
 
       post = Post.find_by(id: params[:post_id])
       raise Discourse::NotFound unless post&.via_email? && guardian.can_see?(post)

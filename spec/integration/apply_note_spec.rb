@@ -18,12 +18,12 @@ RSpec.describe "The note under a patch's post" do
     note = notes_of(patch_post).sole
 
     expect(note.at("a")["href"]).to eq(url)
-    expect(note.at("a").text).to eq(I18n.t("git_patches.download"))
+    expect(note.at("a").text).to eq(I18n.t("git_patches.file"))
     expect(note.at("code").text).to eq("curl -fsSL #{url} | git am")
   end
 
   it "is left out when the download is off" do
-    SiteSetting.git_patches_public_download = false
+    SiteSetting.git_patches_serve_files = false
     expect(notes_of(patch_post)).to be_empty
   end
 

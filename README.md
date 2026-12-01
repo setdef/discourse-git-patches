@@ -75,7 +75,7 @@ Readers see the commit message and the author's name as they are in the patch, c
 
 Under the post, the plugin adds a link to the patch file and the command that applies it. For post 1234 on `forum.example.com`, the note reads:
 
-> [Download this patch](https://forum.example.com/git-patches/1234.patch): `curl -fsSL https://forum.example.com/git-patches/1234.patch | git am`
+> [Patch file](https://forum.example.com/git-patches/1234.patch): `curl -fsSL https://forum.example.com/git-patches/1234.patch | git am`
 
 A reader who runs that command in their clone gets the commit Ada made, with her name, address, date, and message.
 
@@ -122,7 +122,7 @@ Both are site settings. Search for `git_patches` in the admin's site settings to
 | Setting | Default | When on | When off |
 | - | - | - | - |
 | `git_patches_enabled` | `true` | The plugin posts each patch email whole. | The plugin does nothing. Discourse trims patch emails like any other, and the forum answers 404 to every download. |
-| `git_patches_public_download` | `true` | Anyone who can see a patch's post can download its patch file, and the post shows the link and the `git am` command. | The forum answers 404 to every download at once. Discourse drops the link from a post when it next rebakes the post. |
+| `git_patches_serve_files` | `true` | Anyone who can see a patch's post can download its patch file, and the post shows the link and the `git am` command. | The forum answers 404 to every download at once. Discourse drops the link from a post when it next rebakes the post. |
 
 ## Using it
 
@@ -150,7 +150,7 @@ git am 1234.patch
 
 The patch file at `/git-patches/POST_ID.patch` contains what `git am` needs: a `From:` line with the author's name and email address as they are in the patch, `Date:`, `Subject:`, the commit message, a `---` line, and the diff. The plugin serves the file to everyone who can see the post, signed in or not, so it publishes the author's address, as a mailing list archive does; in a public category, that is everyone. The file has no other header of the email: no `Received:`, `Message-ID`, or `To:`. Addresses in the commit message, such as a `Signed-off-by:` line, are in the file as they are in the post.
 
-The plugin builds the file from the email Discourse keeps with the post, each time someone downloads it, so editing the post doesn't change the patch. To stop publishing addresses, turn off `git_patches_public_download`.
+The plugin builds the file from the email Discourse keeps with the post, each time someone downloads it, so editing the post doesn't change the patch. To stop publishing addresses, turn off `git_patches_serve_files`.
 
 ## Known limits
 

@@ -32,7 +32,7 @@ RSpec.describe GitPatches::PatchesController do
   end
 
   it "answers 404 when the download is off" do
-    SiteSetting.git_patches_public_download = false
+    SiteSetting.git_patches_serve_files = false
     get "/git-patches/#{patch_post.id}.patch"
     expect(response.status).to eq(404)
   end

@@ -26,11 +26,11 @@ after_initialize do
   reloadable_patch { ::Email::Receiver.prepend(GitPatches::ReceiverExtension) }
 
   on(:post_process_cooked) do |doc, post|
-    next unless SiteSetting.git_patches_enabled && SiteSetting.git_patches_public_download
+    next unless SiteSetting.git_patches_enabled && SiteSetting.git_patches_serve_files
     next unless post.via_email? && GitPatches::MailReader.patch(post.raw_email)
 
     url = "#{Discourse.base_url}/git-patches/#{post.id}.patch"
-    note = GitPatches::ApplyNote.new(url, label: I18n.t("git_patches.download"))
+    note = GitPatches::ApplyNote.new(url, label: I18n.t("git_patches.file"))
     doc.add_child(note.to_html)
   end
 end

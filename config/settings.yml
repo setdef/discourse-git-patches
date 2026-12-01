@@ -1,5 +1,5 @@
 discourse_git_patches:
   git_patches_enabled:
     default: true
-  git_patches_public_download:
+  git_patches_serve_files:
     default: true
