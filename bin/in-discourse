@@ -1,0 +1,117 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Runs a command at Discourse's root, with this plugin in plugins/, in
+# Discourse's test image. Postgres and Redis run inside the container. Needs
+# podman or docker, and git.
+#
+# Usage: ruby bin/in-discourse COMMAND [ARG...]
+# DISCOURSE_RSPEC_CACHE is where the Discourse checkout and its gems are kept
+# between runs; the default is .cache/discourse-git-patches in your home folder.
+# PLUGIN_MOUNT is where the container has this repository; the default is in
+# Discourse's plugins/.
+
+require "fileutils"
+require "open3"
+
+# Discourse's test image, and the Discourse it runs on.
+class Container
+  # The Discourse commit and test image the plugin is built and tested against.
+  DISCOURSE_REF = "727f7566295ea82e955371ea1a45af9c77115df0"
+  IMAGE =
+    "docker.io/discourse/discourse_test@sha256:1c73cfd42d329066ccf88ab9998551e4b498367bd8747615a0a04e42bbe62264"
+
+  REMOTE = "https://github.com/discourse/discourse.git"
+  ROOT = "/var/www/discourse"
+  ENVIRONMENT = {
+    "RAILS_ENV" => "test",
+    "LOAD_PLUGINS" => "1",
+    "PGUSER" => "discourse",
+    "PGPASSWORD" => "discourse",
+  }.freeze
+
+  # Runs in the container, before the command that its arguments are.
+  SETUP = <<~BASH
+    git config --global --add safe.directory "*"
+    redis-server /etc/redis/redis.conf >/dev/null &
+    chown -R postgres /var/run/postgresql
+    sudo -E -u postgres script/start_test_db.rb >/dev/null
+    sudo -u postgres psql -q -c "CREATE ROLE $PGUSER LOGIN SUPERUSER PASSWORD '$PGPASSWORD';"
+    bundle config set --local path vendor/bundle
+    bundle config set --local without development
+    echo "Installing the gems and packages that Discourse locks" >&2
+    bundle install --jobs 4 --quiet
+    pnpm install --frozen-lockfile --silent
+    bin/rake db:create >/dev/null
+    script/silence_successful_output bin/rake db:migrate
+    "$@"
+  BASH
+
+  def run(command)
+    fetch unless fetched?
+    system(*arguments(command))
+    exit($?.exitstatus || 1)
+  end
+
+  private
+
+  def arguments(command)
+    environment = ENVIRONMENT.flat_map { |name, value| ["-e", "#{name}=#{value}"] }
+    volumes = ["-v", "#{discourse}:#{ROOT}", "-v", "#{plugin}:#{mount}"]
+    bash = ["--entrypoint", "bash", IMAGE, "-euo", "pipefail", "-c", SETUP, "in-discourse"]
+    [engine, "run", "--rm", *volumes, "-w", ROOT, *environment, *bash, *command]
+  end
+
+  def plugin = File.expand_path("..", __dir__)
+
+  def mount = ENV.fetch("PLUGIN_MOUNT", "#{ROOT}/plugins/discourse-git-patches")
+
+  def discourse = File.join(cache, "discourse")
+
+  def cache
+    ENV.fetch("DISCOURSE_RSPEC_CACHE") do
+      File.join(ENV.fetch("XDG_CACHE_HOME", File.join(Dir.home, ".cache")), "discourse-git-patches")
+    end
+  end
+
+  def engine
+    @engine ||=
+      %w[podman docker].find { |name| installed?(name) } || abort("Needs podman or docker")
+  end
+
+  def installed?(name)
+    system(name, "--version", out: File::NULL, err: File::NULL)
+  end
+
+  def fetched?
+    head, _error, status = Open3.capture3("git", "-C", discourse, "rev-parse", "HEAD")
+    status.success? && head.chomp == DISCOURSE_REF
+  end
+
+  def fetch
+    warn "Fetching Discourse from GitHub"
+    FileUtils.mkdir_p(discourse)
+    git("init", "-q")
+    git("config", "core.autocrlf", "false")
+    git(
+      "-c",
+      "http.lowSpeedLimit=1",
+      "-c",
+      "http.lowSpeedTime=60",
+      "fetch",
+      "-q",
+      "--depth",
+      "1",
+      REMOTE,
+      DISCOURSE_REF,
+    )
+    git("checkout", "-q", "--force", "FETCH_HEAD")
+  end
+
+  def git(*arguments)
+    system("git", "-C", discourse, *arguments, exception: true)
+  end
+end
+
+abort "Usage: ruby bin/in-discourse COMMAND [ARG...]" if ARGV.empty?
+Container.new.run(ARGV)
