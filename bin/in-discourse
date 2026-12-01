@@ -17,9 +17,9 @@ require "open3"
 # Discourse's test image, and the Discourse it runs on.
 class Container
   # The Discourse commit and test image the plugin is built and tested against.
-  DISCOURSE_REF = "727f7566295ea82e955371ea1a45af9c77115df0"
+  DISCOURSE_REF = "8b6d783806466e3ebdaa1aadd7e1bcb1795b1bee"
   IMAGE =
-    "docker.io/discourse/discourse_test@sha256:1c73cfd42d329066ccf88ab9998551e4b498367bd8747615a0a04e42bbe62264"
+    "docker.io/discourse/discourse_test@sha256:7b3658bab05c8528db91d1d615039d9ec96e7f78031bb9358f055c38826ffc33"
 
   REMOTE = "https://github.com/discourse/discourse.git"
   ROOT = "/var/www/discourse"

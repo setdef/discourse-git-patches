@@ -83,7 +83,7 @@ A reader who runs that command in their clone gets the commit Ada made, with her
 
 | | |
 | - | - |
-| Discourse | 2026.11.0-latest, at commit [`727f756`](https://github.com/discourse/discourse/commit/727f7566295ea82e955371ea1a45af9c77115df0) |
+| Discourse | 2026.12.0-latest, at commit [`8b6d783`](https://github.com/discourse/discourse/commit/8b6d783806466e3ebdaa1aadd7e1bcb1795b1bee) |
 | Hosting | A self-hosted Discourse from the [standard install](https://meta.discourse.org/t/install-plugins-on-a-self-hosted-site/19157), whose `containers/app.yml` you can edit |
 | Emails | Patches inline in a plain-text part, as `git send-email` sends them |
 | Applying | `git`, and `curl` for the one-line command |
