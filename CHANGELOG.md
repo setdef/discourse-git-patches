@@ -10,5 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Discourse 2026.12.0-latest is the version that the plugin supports.** For v0.1.1, it was 2026.11.0-latest.
+- The command under a post is `curl -fsSL … | git am`. With `-f`, `curl` passes nothing to `git am` when the forum answers with an error, where `git am` used to stop halfway on the error page.
+
+### Fixed
+
+- A patch file on a forum for members only answers 404 to a visitor, instead of sending `git am` the login page.
 
 [Unreleased]: https://github.com/setdef/discourse-git-patches/compare/v0.1.1...HEAD

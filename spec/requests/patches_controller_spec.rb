@@ -64,6 +64,20 @@ RSpec.describe GitPatches::PatchesController do
     expect(response.status).to eq(404)
   end
 
+  it "answers 404, with no login page for git am to read, to a visitor of a forum for members only" do
+    SiteSetting.login_required = true
+    get "/git-patches/#{patch_post.id}.patch"
+    expect(response.status).to eq(404)
+    expect(response.body).not_to include("zoe@example.com")
+  end
+
+  it "serves a member of a forum for members only" do
+    SiteSetting.login_required = true
+    sign_in(Fabricate(:user))
+    get "/git-patches/#{patch_post.id}.patch"
+    expect(response.status).to eq(200)
+  end
+
   it "answers 404 for a post not made from an email" do
     get "/git-patches/#{Fabricate(:post).id}.patch"
     expect(response.status).to eq(404)

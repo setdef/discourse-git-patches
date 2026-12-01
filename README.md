@@ -75,7 +75,7 @@ Readers see the commit message and the author's name as they are in the patch, c
 
 Under the post, the plugin adds a link to the patch file and the command that applies it. For post 1234 on `forum.example.com`, the note reads:
 
-> [Download this patch](https://forum.example.com/git-patches/1234.patch): `curl -sL https://forum.example.com/git-patches/1234.patch | git am`
+> [Download this patch](https://forum.example.com/git-patches/1234.patch): `curl -fsSL https://forum.example.com/git-patches/1234.patch | git am`
 
 A reader who runs that command in their clone gets the commit Ada made, with her name, address, date, and message.
 

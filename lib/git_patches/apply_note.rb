@@ -12,7 +12,7 @@ module GitPatches
       @label = label
     end
 
-    def command = "curl -sL #{Shellwords.escape(@url)} | git am"
+    def command = "curl -fsSL #{Shellwords.escape(@url)} | git am"
 
     def to_html
       link = %(<a href="#{CGI.escapeHTML(@url)}">#{CGI.escapeHTML(@label)}</a>)

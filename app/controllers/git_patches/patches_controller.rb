@@ -22,5 +22,13 @@ module ::GitPatches
                 disposition: "inline",
                 filename: "#{post.id}.patch"
     end
+
+    private
+
+    # curl would follow a redirect to the login page and hand the page to git am.
+    def redirect_to_login_if_required
+      raise Discourse::NotFound if SiteSetting.login_required && current_user.nil?
+      super
+    end
   end
 end
