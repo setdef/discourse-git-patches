@@ -12,7 +12,10 @@ module FixtureEmail
 
   def self.body(name) = raw(name).partition("\n\n").last
 
-  def self.patch(name) = GitPatches::MailReader.patch(raw(name))
+  def self.patch(name)
+    arrival = GitPatches::Arrival.new(bytes: raw(name).b, source: :pop3_poll)
+    GitPatches::MailReader.patch(raw(name).scrub, arrival)
+  end
 
   # The Email::Receiver of an email that Discourse polled.
   def self.receiver(raw) = Email::Receiver.new(raw.b, source: :pop3_poll)

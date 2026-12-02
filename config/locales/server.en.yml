@@ -13,6 +13,7 @@ en:
       author: "Git reads no email address for its author in it"
       characters: "its message, subject, date, or author has characters that a terminal can't show safely"
       charset: "its message, subject, date, or author isn't all UTF-8"
+      converted: "Discourse may have changed characters in it on arrival, which git send-email --transfer-encoding=quoted-printable prevents"
       file: "Git reads something else in a patch file of it"
       size: "it is larger than 10 MB"
       git: "Git isn't working on the forum's server"

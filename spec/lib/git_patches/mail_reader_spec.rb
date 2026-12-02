@@ -12,6 +12,8 @@ RSpec.describe GitPatches::MailReader do
     "From: Ada <ada@example.com>\nSubject: [PATCH] Greet\nContent-Type: #{type}\n#{transfer}\n#{body}"
   end
 
+  def arrival(bytes, **how) = GitPatches::Arrival.new(bytes: bytes, **how)
+
   def problem_with(...) = described_class.read(...)&.problem
 
   it "reads the patch in an email" do
@@ -59,5 +61,34 @@ RSpec.describe GitPatches::MailReader do
     emailed = described_class.read(email(type: "text/plain; charset=x-none"))
     expect(emailed.problem).to eq(:unreadable)
     expect(emailed.patch.commit_message).to start_with("A greeting reads warmer")
+  end
+
+  describe "with an email that Discourse may have converted" do
+    let(:sent) { email.b.sub("Hello", "caf\xE9") }
+    let(:converted) { sent.dup.force_encoding("ISO-8859-1").encode("UTF-8") }
+
+    it "offers no patch, starts no program, and has the message" do
+      expect_no_program do
+        emailed = described_class.read(converted)
+        expect(emailed.problem).to eq(:converted)
+        expect(emailed.patch.commit_message).to include("A greeting reads warmer")
+      end
+    end
+
+    it "has Git read the bytes that arrived, where the plugin was given them" do
+      expect(described_class.patch(converted, arrival(sent)).changes).to include("caf\xE9".b)
+      latin = email(type: "text/plain; charset=iso-8859-1").b.sub("warmer", "caf\xE9")
+      text = latin.dup.force_encoding("ISO-8859-1").encode("UTF-8")
+      expect(described_class.patch(text, arrival(latin)).message).to start_with(
+        "A greeting reads café",
+      )
+    end
+
+    it "offers one that is known to be as it arrived, and no other" do
+      honest = email(body: body.sub("warmer", "café"))
+      expect(problem_with(honest)).to eq(:converted)
+      expect(problem_with(honest, arrival(honest.b, source: :pop3_poll))).to be_nil
+      expect(problem_with(honest, arrival(honest, source: :handle_mail))).to eq(:converted)
+    end
   end
 end

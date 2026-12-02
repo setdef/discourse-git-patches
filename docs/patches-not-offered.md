@@ -24,9 +24,31 @@ Staff open the email with the envelope icon beside the post's date. If you are s
 | Git reads no email address for its author in it | The author has no address. | For your commit, set `git config user.email`, then run `git commit --amend --reset-author --no-edit`. For someone else's, run `git commit --amend --no-edit --author='Ada Example <ada@example.com>'`, with their name and address. |
 | its message, subject, date, or author has characters that a terminal can't show safely | There is a control character in it, such as an escape. | Run `git commit --amend`, and remove the character. |
 | its message, subject, date, or author isn't all UTF-8 | The email has bytes there that aren't text in the character set that it declares, or a file that isn't text is attached before the patch. | Run `git commit --amend`, and save the message in UTF-8. Attach nothing. |
+| Discourse may have changed characters in it on arrival, which `git send-email --transfer-encoding=quoted-printable` prevents | The email has unencoded characters beyond ASCII, such as the "ë" in a name, and [Discourse may have converted them from another character set](#characters-that-discourse-may-have-changed). | Send it again with `git send-email --transfer-encoding=quoted-printable -v2 -1`. |
 | Git reads something else in a patch file of it | The email has a form that the plugin can't write a patch file for. | Send the commit with [`git send-email`](send-patches.md), with nothing else in the email. |
 | it is larger than 10 MB | The patch, with its author and message, is too large for Discourse to keep. | Split the commit into several. |
 | Git isn't working on the forum's server | Git is missing or fails there, or takes longer than 20 seconds to read the email. | Nothing, at first. The forum's admin [has Git fixed](#when-git-isnt-working). |
+
+### Characters that Discourse may have changed
+
+When an email isn't all UTF-8, Discourse makes UTF-8 of it, and leaves no sign that it did. It does that before it keeps any email, and, with direct delivery, before it queues the email. Unless its sender says otherwise, `git send-email` labels a patch to a Latin-1 file as UTF-8, so once Discourse has converted that patch, it looks like a patch to a UTF-8 file. `git am` would make a commit of it that nobody sent.
+
+The plugin offers no patch that could be one of these:
+
+| How the email came | Is it offered with such characters in it? |
+| - | - |
+| Over POP3 | Yes. Discourse hands over the email as it was sent. |
+| By direct delivery | No |
+
+Only email in which every character beyond ASCII is in Latin-1 or Windows-1252 is affected. They have the letters of Western European languages, dashes such as "—", curly quotation marks, and "€". An email that also has a character such as "ż", "茶", or an emoji can't come from such a conversion.
+
+If you are the sender, have Git encode your email in plain ASCII from now on, which arrives as you sent it. In your clone:
+
+```sh
+git config sendemail.transferEncoding quoted-printable
+```
+
+`base64` works as well. Then send the patch again.
 
 ### When Git isn't working
 

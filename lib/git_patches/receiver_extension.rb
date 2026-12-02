@@ -8,6 +8,11 @@ module GitPatches
   # Every other email goes to Discourse, trimmed as before, and so does any that
   # the plugin fails on.
   module ReceiverExtension
+    def initialize(mail_string, opts = {})
+      super
+      @arrival = Arrival.new(bytes: mail_string, source: opts[:source])
+    end
+
     # Discourse makes the posts of the email inside a forwarded one through here
     # too, with other text.
     def create_post_with_attachments(options = {})
@@ -32,7 +37,7 @@ module GitPatches
     # An error is logged, and loses no email.
     def carried_patch
       return if has_been_forwarded?
-      emailed = MailReader.read(raw_email)
+      emailed = MailReader.read(raw_email, @arrival)
       return if emailed.nil?
       report(emailed.error) if emailed.error
       emailed

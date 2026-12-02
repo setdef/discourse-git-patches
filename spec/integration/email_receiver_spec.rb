@@ -45,6 +45,11 @@ RSpec.describe Email::Receiver do
     end
   end
 
+  it "makes UTF-8 of an email that isn't as the plugin takes it to" do
+    texts = (0x80..0xFF).map { |byte| described_class.new("To: a\n\n".b + byte.chr).raw_email }
+    expect(texts.map { |text| GitPatches::Conversion.possible?(text) }).to all(be(true))
+  end
+
   describe "an email that carries a patch" do
     it "becomes a new topic whose post is the patch untrimmed" do
       allow(Discourse).to receive(:warn_exception)

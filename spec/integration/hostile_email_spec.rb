@@ -203,6 +203,12 @@ RSpec.describe "A hostile or malformed email" do
       expect_reason(email(Subject: "[PATCH] Greet =?UTF-8?Q?caf=E9?= by name"), :charset)
     end
 
+    it "offers one whose message alone is in another character set, as it arrived" do
+      type = { Content_Type: "text/plain; charset=KOI8-R" }
+      post = expect_taken(email(body: "\xC3\xC1\xCA\n".b + patch_body.b, **type))
+      expect(patch_in(post).message).to start_with("цай\n")
+    end
+
     it "offers one whose message alone is in another character set" do
       type = {
         Content_Type: "text/plain; charset=iso-8859-1",
@@ -210,6 +216,36 @@ RSpec.describe "A hostile or malformed email" do
       }
       post = outcome(email(body: "Zo=EB\n#{patch_body.gsub("=", "=3D")}", **type))
       expect(patch_in(post).message).to start_with("Zoë\n")
+    end
+
+    it "says so when its 8-bit message isn't in the charset that it declares" do
+      { "UTF-8" => :charset, "us-ascii" => :unreadable, nil => :charset }.each do |charset, problem|
+        type = charset && { Content_Type: "text/plain; charset=#{charset}" }
+        subject = "[PATCH] Greet them by name in #{charset}"
+        post =
+          expect_taken(email(body: "caf\xE9\n".b + patch_body.b, Subject: subject, **type.to_h))
+        expect(reason_in(post)).to include(I18n.t("git_patches.problems.#{problem}"))
+        expect(patch_in(post)).to be_nil
+      end
+    end
+
+    # As Admin::EmailController#handle_mail hands it to the receiver.
+    {
+      "KOI8-R" => ["", "+\xC3\xC1\xCA\n"],
+      "KOI8-R message" => ["\xC3\xC1\xCA\n", ""],
+      "iso-8859-1" => ["", "+caf\xE9\n"],
+      "iso-8859-1 message" => ["caf\xE9\n", ""],
+      "UTF-8" => ["", "+caf\xE9\n"],
+      "UTF-8 of another" => ["", "+Zo\xC3\xAB caf\xE9\n"],
+    }.each do |what, (message, line)|
+      it "says so when Discourse converted its #{what} before it received it" do
+        type = "text/plain; charset=#{what.split.first}"
+        raw = email(body: message.b + patch_body.b + line.b, Content_Type: type)
+        text = raw.dup.force_encoding("UTF-8").encode("UTF-8", "ISO-8859-1")
+        post = expect_taken(text, source: :handle_mail)
+        expect(reason_in(post)).to include(I18n.t("git_patches.problems.converted"))
+        expect(patch_in(post)).to be_nil
+      end
     end
 
     it "says so when its message has a control character, which the post doesn't have" do

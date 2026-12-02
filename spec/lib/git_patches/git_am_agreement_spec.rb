@@ -43,7 +43,10 @@ RSpec.describe "git am on a patch file" do # rubocop:disable RSpec/DescribeClass
     "#{head}\n".b + body.b
   end
 
-  def emailed(raw) = GitPatches::MailReader.read(raw)
+  def polled(raw) = GitPatches::Arrival.new(bytes: raw.b, source: :pop3_poll)
+
+  # As Discourse has the email and the plugin gets it, over POP3.
+  def emailed(raw) = GitPatches::MailReader.read(raw.dup.force_encoding("UTF-8").scrub, polled(raw))
 
   # Returns the patch, which has to be offered.
   def expect_the_same(raw)

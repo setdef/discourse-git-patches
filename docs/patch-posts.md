@@ -73,7 +73,7 @@ Anyone who can see the post can open the file, and nobody else can. A file that 
 
 - **The plugin doesn't check that a patch applies.** It doesn't have your project's files.
 - **Patches in attachments, in HTML alone, and in forwarded email aren't found.**
-- **Some patches are found and not offered**, such as one larger than 10 MB. [When a patch isn't offered](patches-not-offered.md) has each reason.
+- **Some patches are found and not offered**, such as one larger than 10 MB, or one that Discourse may have changed on arrival. [When a patch isn't offered](patches-not-offered.md) has each reason.
 - **There is no file of a whole series.** Readers apply its patches one at a time.
 - **The file has no `Message-ID`**, so `git am --message-id` adds nothing to the commit.
 - **In the emails that Discourse sends about a post**, the HTML version has the diff, and the plain-text version doesn't.

@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - The patch is kept apart from the post's text, like an attachment, and shown under it. No one can edit it, and it stays when the email it came in is erased.
-- A post that says why a patch that arrived can't be offered, such as that Git reads no address for its author. Discourse trimmed such an email, or refused it as empty, or posted a download that differed from what its author sent.
+- A post that says why a patch that arrived can't be offered, such as that Git reads no address for its author, or that Discourse may have converted the email from another character set. Discourse trimmed such an email, or refused it as empty, or posted a download that differed from what its author sent.
 
 ### Changed
 
@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Git reads every part of an email. The text of an HTML version or an attachment is in the commit message, or below the diff, as it is for `git am`.
 - A post's text has the commit message and not the diff. Nor is the diff in the plain-text version of the emails that Discourse sends about a post, in the review queue, or where Discourse looks for watched words.
 - A post has the sentence "This patch was sent by email." when its commit message alone is too short or too long for a post.
+- A patch in an email with unencoded characters that [Discourse may have changed](docs/patches-not-offered.md#characters-that-discourse-may-have-changed), such as the "ë" in a name, isn't offered, unless the email came over POP3. `git send-email --transfer-encoding=quoted-printable` sends the patch without them.
 - A forwarded patch isn't offered. Discourse does with the email what it does with any that is forwarded, as `forwarded emails behaviour` is set. v0.1.1 posted the patch whole, and credited it to the person who forwarded it.
 - `git_patches_public_download` is named `git_patches_serve_files`, and keeps its value. The note's link reads "Patch file", and opens the file as plain text.
 - The command under a post is `curl -fsSL … | git am`. With `-f`, `curl` passes nothing to `git am` when the forum answers with an error, where `git am` used to stop halfway on the error page.

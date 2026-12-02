@@ -44,6 +44,13 @@ RSpec.describe Email::Receiver do
     expect(commit_of(GitPatches::PatchFile.new(patch).to_s)).to eq(commit_of(raw))
   end
 
+  # The post that Discourse makes of the email when nobody knows how it arrived.
+  def queued(raw)
+    text = raw.dup.force_encoding("UTF-8")
+    text = text.encode("UTF-8", "ISO-8859-1") unless text.valid_encoding?
+    Post.find(described_class.new(text, source: :handle_mail).process!.id)
+  end
+
   %i[
     sent_other_author
     sent_long_line
@@ -52,11 +59,26 @@ RSpec.describe Email::Receiver do
     sent_utf8
     sent_utf8_quoted
     sent_utf8_base64
+    sent_latin1
     sent_latin1_quoted
   ].each do |fixture|
     it "takes #{fixture} from git send-email to the commit it was sent as" do
       raw = FixtureEmail.raw(fixture)
       expect_commit_of(raw, Post.find(FixtureEmail.receiver(raw).process!.id))
+    end
+  end
+
+  %i[sent_utf8_quoted sent_utf8_base64 sent_latin1_quoted].each do |fixture|
+    it "takes #{fixture} to the commit it was sent as, which no conversion can change" do
+      raw = FixtureEmail.raw(fixture)
+      expect_commit_of(raw, queued(raw))
+    end
+  end
+
+  %i[sent_latin1 sent_utf8].each do |fixture|
+    it "offers no commit of #{fixture} when nobody knows how it arrived" do
+      post = queued(FixtureEmail.raw(fixture))
+      expect(GitPatches::SavedPatch.problem_of(post)).to eq("converted")
     end
   end
 end
