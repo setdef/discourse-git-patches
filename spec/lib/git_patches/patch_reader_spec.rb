@@ -3,6 +3,7 @@
 require "tmpdir"
 require_relative "../../../lib/git_patches/patch_reader"
 require_relative "../fixture_email"
+require_relative "../processor_time"
 
 RSpec.describe GitPatches::PatchReader do
   let(:email) { FixtureEmail.raw(:single) }
@@ -65,6 +66,14 @@ RSpec.describe GitPatches::PatchReader do
       expect([emailed.problem, emailed.error, emailed.offered]).to eq([:unreadable, nil, nil])
       expect(emailed.patch.commit_message).to eq("Why")
     end
+  end
+
+  # It has room for a machine ten times as slow.
+  it "reads an email of 9 MB in less than 3 seconds of processor time" do
+    long = email.sub("-- \n", "#{"+#{"é" * 49}\n" * 90_000}-- \n")
+    emailed = nil
+    expect(ProcessorTime.of { emailed = read(long) }).to be < 3
+    expect(emailed.offered.changes.bytesize).to be > 9_000_000
   end
 
   it "reads no email that is too large to be a patch that Discourse can keep" do
