@@ -48,3 +48,7 @@ Confidence: the record states none. The specs under Confirmation show that a sav
 ### Confirmation
 
 `ruby bin/rspec-in-discourse` runs [spec/integration/saved_patch_spec.rb](../../spec/integration/saved_patch_spec.rb), which fails when an edit, a move, a new owner, review, or anonymization loses or changes a saved patch, or when a search doesn't find its diff. It also runs [spec/requests/patches_controller_spec.rb](../../spec/requests/patches_controller_spec.rb), which fails when the file goes to someone who can't see the post, or comes from the post's text or its email in place of the saved patch.
+
+## More Information
+
+How the plugin reads the patch that it saves is the decision in [ADR 0002](0002-git-reads-the-email-and-the-file.md).
