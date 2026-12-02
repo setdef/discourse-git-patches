@@ -16,6 +16,8 @@ An upload is the obvious home for an attachment. The post's text has to link to 
 
 The patch could also be ordinary text in the post, which is simplest, and survives the plugin's removal. Then whoever can edit the post can change what somebody else sent, Discourse tidies its spaces, and the limit on the length of a post becomes a limit on patches.
 
+The decision is in [ADR 0001](../decisions/0001-keep-a-patch-apart-from-its-post.md).
+
 ## Changes kept in two forms
 
 A saved patch has its changes as text, or in Base64 when they aren't text. Base64 for all of them would be one form, and simpler.
@@ -25,6 +27,8 @@ Most patches are UTF-8, and Base64 makes them a third larger, under Discourse's 
 ## HTML from the server
 
 A Discourse developer would reach for a serializer and a component in the app. The diff would then be missing from notification emails, from search, and for anyone without JavaScript. Discourse makes all of those from the cooked HTML, so the patch goes there.
+
+The decision is in [ADR 0001](../decisions/0001-keep-a-patch-apart-from-its-post.md).
 
 ## A private method of Discourse's
 
