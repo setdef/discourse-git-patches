@@ -33,6 +33,36 @@ RSpec.describe GitPatches::PatchFile do
     )
   end
 
+  describe "with changes that a mail program, a proxy, or Git could change" do
+    def file(line, name: "Zoë", message: "Zoë = é\n")
+      author = GitPatches::Author.new(name: name, address: "zoe@example.com")
+      changes = "---\n a | 1 +\n\ndiff --git a/a b/a\n#{line}".b
+      patch = patch_of(:single).with(author: author, message: message, changes: changes)
+      [described_class.new(patch).to_s, changes]
+    end
+
+    ["+caf\xE9\n", "+\0\n", "+a\r\n", "+\x00\xFF=\r\t\x7F \n", "+caf\xE9"].each do |line|
+      it "is all ASCII with no carriage return, and git reads the bytes of #{line.inspect}" do
+        text, changes = file(line.b)
+        expect(text).to match(/\A[\t\n -~]*\z/)
+        commit = GitMailinfo.read(text).first
+        expect(commit).to have_attributes(author: "Zoë", message: "Zoë = é")
+        expect(commit.patch.b).to eq(changes)
+      end
+    end
+
+    it "keeps what is ASCII readable" do
+      text, = file("+caf\xE9 au lait\n".b)
+      expect(text).to include("\n---\n a | 1 +\n\ndiff --git a/a b/a\n+caf=E9 au lait\n")
+    end
+
+    it "is as it is, with no encoding, where it is UTF-8 without them" do
+      text, changes = file("+é = 茶\t\n")
+      expect(text).to end_with("\n\nZoë = é\n".b + changes)
+      expect(text).not_to include("MIME-Version")
+    end
+  end
+
   describe "what git am reads in it" do
     def read(**changes)
       file = described_class.new(patch_of(:single).with(**changes)).to_s

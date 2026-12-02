@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "attachment"
 require_relative "author"
 
 module GitPatches
@@ -40,12 +41,19 @@ module GitPatches
         [summary, text].reject(&:empty?).join("\n\n")
       end
 
+      # The end of a line of a file in the diff, when the file has CRLF line endings.
+      CRLF = /^([ +\\-].*)\r$/
+
       # The `---` line, which separates the message from what Git applies.
       SEPARATOR = /\A---[ \t\r]*\n/n
 
-      # What Git applies, as text: bytes that aren't UTF-8 are replaced. It has no
-      # `---` line.
-      def shown_diff = changes.sub(SEPARATOR, "").force_encoding(Encoding::UTF_8).scrub
+      # What Git applies, as text: bytes that aren't UTF-8 are replaced. It has neither
+      # the `---` line, nor the carriage returns at the end of the files' lines, nor the
+      # bytes of an attached file.
+      def shown_diff
+        text = Attachment.cut_from(changes).sub(SEPARATOR, "")
+        text.force_encoding(Encoding::UTF_8).scrub.gsub(CRLF, '\1')
+      end
 
       # What comes before the first file's changes in the diff.
       def diffstat = shown_diff.partition(/^diff --git /).first.rstrip

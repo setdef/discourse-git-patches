@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A patch to a file that isn't in UTF-8 changes the file as it was sent. Its download had the file's letters in other bytes. Such a patch file is all in ASCII, encoded as quoted-printable.
+- A patch to a file with CRLF line endings keeps them. Its download used to change them to LF, and a carriage return inside a line to a line break.
 - A no-break space in a diff, and others that Discourse changes in a post's text, stay as they were sent.
 - Discourse trims an email that the plugin can't read, or has an error on, like any other. The email used to be refused.
 - `git am` makes the same commit of a patch file as of the email, whatever mail programs and mailing lists did to it. The commit could have another message when the email had an HTML version first, or a subject encoded twice.

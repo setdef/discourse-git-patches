@@ -9,9 +9,11 @@ module GitPatches
     READ_OTHERWISE = /=\?|[\r\n]|\A[ \t]|[ \t]\z/
     private_constant :READ_OTHERWISE
 
+    # ascii: whether all of it has to be ASCII.
     # Returns the value on one line, in a form that Git reads as the value.
-    def self.protect(value)
-      value.match?(READ_OTHERWISE) ? "=?UTF-8?Q?#{escape(value)}?=" : value
+    def self.protect(value, ascii:)
+      encoded = value.match?(READ_OTHERWISE) || (ascii && !value.ascii_only?)
+      encoded ? "=?UTF-8?Q?#{escape(value)}?=" : value
     end
 
     def self.escape(value)

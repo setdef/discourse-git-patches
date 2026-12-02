@@ -309,6 +309,48 @@ RSpec.describe "git am on a patch file" do # rubocop:disable RSpec/DescribeClass
     end
   end
 
+  describe "with carriage returns at the end of its lines" do
+    def quoted(text) = text.b.gsub(/[=\r\x80-\xFF]/n) { |byte| format("=%02X", byte.ord) }
+
+    def base64(text) = [text.b].pack("m")
+
+    { "quoted-printable" => :quoted, "base64" => :base64 }.each do |encoding, encode|
+      it "makes the same commit of a #{encoding} email, with the line endings of the file it changes" do
+        crlf = diff.sub("+a\n", "+a=3D\r\n")
+        raw = email(body: send(encode, "Why = not é\n---\n#{crlf}"), encoding: encoding)
+        expect(expect_the_same(raw).shown_diff).to eq(crlf.delete("\r"))
+      end
+
+      ["+a\rb\r\n", "+a\r\r\n", "diff --git a/x b/x\r\n", "+é=\r\n", "+a=3D", "+a\r"].each do |line|
+        it "makes the same commit of a #{encoding} email with #{line.inspect} at the end of its diff" do
+          body = "Why\n---\n#{diff}#{line}"
+          patch = expect_the_same(email(body: send(encode, body), encoding: encoding))
+          expect(patch.changes).to end_with(line.b)
+        end
+      end
+
+      it "makes the same commit of a #{encoding} email with them at the end of every line" do
+        body = send(encode, "Subject: Other\n\nWhy\n---\n#{diff}".gsub("\n", "\r\n"))
+        problem_with(email(body: body, encoding: encoding)) ||
+          expect_the_same(email(body: body, encoding: encoding))
+      end
+    end
+
+    it "makes the same commit of an email that a mail server put them in" do
+      expect_the_same(email.gsub("\n", "\r\n"))
+      wrapped =
+        email(
+          body: "Why=\r\n, because\r\n---\r\n#{diff.gsub("\n", "\r\n")}",
+          encoding: "quoted-printable",
+        )
+      expect(expect_the_same(wrapped).message).to eq("Why, because\n")
+    end
+
+    it "makes the same commit when only the --- line has one" do
+      expect_the_same(email(body: "Why\n---=0D\n#{diff}", encoding: "quoted-printable"))
+    end
+  end
+
   it "makes the same commit of an email that doesn't end with a line break" do
     expect(expect_the_same(email.chomp).shown_diff).to end_with("+a\n-- \n2.54.0\n")
     expect(expect_the_same(email(body: "Why\n---\n#{diff}").rstrip).shown_diff).to end_with(
@@ -373,6 +415,14 @@ RSpec.describe "git am on a patch file" do # rubocop:disable RSpec/DescribeClass
       body = "--b\nContent-Type: text/html\n#{first}--b\n\n-\nMore\n---\n#{diff}--b--\n"
       raw = email(body: body, type: "multipart/mixed; boundary=b")
       expect(problem_with(raw)).to eq(:file)
+    end
+
+    it "makes the same commit with a file attached after it, which the page doesn't show" do
+      image = ["\x89PNG\r\n\x1A\n\0\0IHDR"].pack("m")
+      attached = ["image/png\nContent-Transfer-Encoding: base64", image]
+      patch = expect_the_same(parts(plain, attached))
+      expect(patch.changes).to include("\x89PNG\r\n\x1A\n\0\0IHDR".b)
+      expect(patch.shown_diff).to eq(diff)
     end
 
     it "makes the same commit with a signature of it attached" do
@@ -475,6 +525,15 @@ RSpec.describe "git am on a patch file" do # rubocop:disable RSpec/DescribeClass
         body = "#{text}\n---\n#{diff}"
         raw = email(body: body, type: "text/plain; charset=#{charset}", encoding: encoding)
         expect(expect_the_same(raw).message).to eq("#{read}\n")
+      end
+    end
+
+    it "makes the same commit of a file in Latin-1 with CRLF line endings" do
+      body = "Why\n---\n".b + diff.b.sub("+a\n".b, "+caf\xE9\r\n".b)
+      [%w[m base64], %w[M quoted-printable]].each do |as, encoding|
+        patch = expect_the_same(email(body: [body].pack(as), encoding: encoding))
+        expect(patch.changes).to include("+caf\xE9\r\n".b)
+        expect(patch.shown_diff).to include("+caf\uFFFD\n")
       end
     end
 

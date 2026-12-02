@@ -45,7 +45,9 @@ A page can't show every character that a file can have:
 
 - a control character, such as an escape, is shown as a symbol, such as `␛`
 - a character that changes the direction of text is shown as a code, such as `<U+202E>`
+- a carriage return at the end of a line isn't shown
 - "�" is shown for bytes that aren't UTF-8, such as those of a letter in Latin-1
+- an attached file that isn't text, such as an image, isn't shown where it follows the last line that Git applies
 
 The patch file has the characters as they were sent.
 
@@ -56,6 +58,8 @@ A page shows diffs of up to 150,000 characters. In place of a longer one, it sho
 ## The patch file
 
 The file is at `/git-patches/` on the forum, under the number of the post in Discourse's database, as in `https://forum.example.com/git-patches/42.patch`. It is in the form that `git format-patch` writes, with the author's name and address, the date, the subject, the message, and the diff. No other header of the email is in it. `git am` makes one commit of the file.
+
+A file with carriage returns, NULs, or bytes that aren't UTF-8 is all in ASCII, in the encoding that email calls quoted-printable, and `git am` decodes it. Any other file is text that you can read.
 
 Anyone who can see the post can open the file, and nobody else can. A file that you can't open answers with error 404, as does one that isn't there. While a post is deleted, nobody can open its file. While it is hidden, only people who can see hidden posts can.
 

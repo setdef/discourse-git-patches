@@ -35,6 +35,10 @@ RSpec.describe GitPatches::PatchView do
     expect(html).not_to include("ada@example.com")
   end
 
+  it "leaves out the carriage returns at the end of a file's lines" do
+    expect(html(diff: "+a\r\n")).to include(">+a\n<")
+  end
+
   it "shows a symbol in place of each control character but tabs and line feeds" do
     {
       "\e[31m" => "␛[31m",

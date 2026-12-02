@@ -329,6 +329,111 @@ RSpec.describe "A hostile or malformed email" do
     end
   end
 
+  describe "with changes that aren't text" do
+    def shown_in(post)
+      Nokogiri::HTML5.fragment(post.reload.cooked).at_css("code.lang-diff").text
+    end
+
+    def kept_of(post) = PostCustomField.find_by(post_id: post.id, name: "git_patch").value
+
+    def encoded(body, charset: "utf-8")
+      type = { Content_Type: "text/plain; charset=#{charset}" }
+      email(body: [body.b].pack("m"), Content_Transfer_Encoding: "base64", **type)
+    end
+
+    def trust_the_sender
+      options = { trust_level: TrustLevel[4], refresh_auto_groups: true }
+      Fabricate(:user, email: "ada@example.com", **options)
+    end
+
+    {
+      "Latin-1" => ["+caf\xE9\n", "+caf\uFFFD\n"],
+      "Shift_JIS" => ["+\x92\x83 \x83\\\n", nil],
+      "both U+FFFD and Latin-1" => ["+ok \u{FFFD} bad \xFF\n", "+ok \u{FFFD} bad \u{FFFD}\n"],
+      "a NUL" => ["+a\0b\n", "+a␀b\n"],
+      "UTF-16" => ["+\xFF\xFEa\0\n", "+\uFFFD\uFFFDa␀\n"],
+      "every byte" => ["+#{(0..255).map(&:chr).join.delete("\n")}\n", nil],
+    }.each do |what, (line, shown)|
+      it "is offered with #{what} in its diff, which the page shows as text" do
+        post = expect_taken(encoded("#{patch_body}#{line}"))
+        expect(patch_in(post).changes).to end_with(line.b)
+        expect(shown_in(post)).to end_with(shown) if shown
+        expect(JSON.parse(kept_of(post))).to have_key("changes_base64").and exclude("changes")
+        expect(GitPatches::PatchFile.new(patch_in(post)).to_s).to be_ascii_only
+      end
+    end
+
+    %w[8bit quoted-printable].each do |encoding|
+      it "is offered in #{encoding}, labeled rightly, with its message in UTF-8" do
+        type = {
+          Content_Type: "text/plain; charset=iso-8859-1",
+          Content_Transfer_Encoding: encoding,
+        }
+        body = "Zo\xEB\n".b + patch_body.b + "+Zo\xEB\n".b
+        body = [body].pack("M") unless encoding == "8bit"
+        post = expect_taken(email(body: body, **type))
+        expect(patch_in(post).message).to start_with("Zoë\n")
+        expect(patch_in(post).changes).to end_with("+Zo\xEB\n".b)
+      end
+    end
+
+    it "is offered in an email with no type, and with a type that isn't its own" do
+      [nil, "us-ascii", "KOI8-R"].each do |charset|
+        type = charset && { Content_Type: "text/plain; charset=#{charset}" }
+        subject = "[PATCH] Greet them by name in #{charset}"
+        post = expect_taken(email(body: "#{patch_body}+caf\xE9\n".b, Subject: subject, **type.to_h))
+        expect(patch_in(post).changes).to end_with("+caf\xE9\n".b)
+      end
+    end
+
+    it "is kept as text when it is UTF-8 with any other character, and comes back the same" do
+      line = "+\u0001\u007F\u0085\u2028\uFEFF\uFFFE\uFFFF\u{1F600}<>&\\u0000\"\r\n"
+      post = expect_taken(encoded("#{patch_body}#{line}"))
+      expect(JSON.parse(kept_of(post))["changes"]).to end_with(line)
+      expect(patch_in(post).changes).to end_with(line.b)
+    end
+
+    it "is offered up to the size that it is kept in" do
+      count = GitPatches::SavedPatch::LIMIT * 3 / 4 / 100
+      lines = "+#{"\xFF" * 98}\n".b
+      post = expect_taken(encoded(patch_body.b + lines * (count - 10)))
+      expect(patch_in(post).changes.bytesize).to be > (count - 10) * 100
+      larger = encoded(patch_body.b + lines * count)
+      post = expect_taken(with_own_id(larger).sub("everyone", "everybody"))
+      expect(GitPatches::SavedPatch.problem_of(post)).to eq("size")
+    end
+
+    def with_attached(type, bytes)
+      parts = <<~PARTS
+        --b
+        Content-Type: text/plain; charset=UTF-8
+
+        #{patch_body}
+        --b
+        Content-Type: #{type}; name=x
+        Content-Disposition: attachment; filename=x
+        Content-Transfer-Encoding: base64
+
+        #{Base64.encode64(bytes)}
+        --b--
+      PARTS
+      email(body: parts, MIME_Version: "1.0", Content_Type: "multipart/mixed; boundary=b")
+    end
+
+    it "is offered with an image attached, of which the page shows nothing as text" do
+      trust_the_sender
+      post = outcome(with_attached("image/png", file_from_fixtures("logo.png").read))
+      expect(patch_in(post).changes).to include("\x89PNG".b)
+      expect(shown_in(post)).to eq("#{patch_body.partition("---\n").last}\n")
+    end
+
+    it "is offered with a signature attached" do
+      trust_the_sender
+      post = outcome(with_attached("application/pgp-signature", "-----BEGIN PGP SIGNATURE-----\n"))
+      expect(shown_in(post)).to end_with("-----BEGIN PGP SIGNATURE-----\n\n")
+    end
+  end
+
   it "shows what Git applies, from a line in the message on, and nothing of it as the message" do
     change = "--- /dev/null\n+++ b/evil\n@@ -0,0 +1 @@\n+evil\n"
     post = expect_taken(email(body: "Why\n#{change}\n#{patch_body}"))

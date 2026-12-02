@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../lib/fixture_email"
+require_relative "../lib/unlike_utf8"
 
 RSpec.describe GitPatches::PatchesController do
   fab!(:patch_post) { Fabricate(:post, via_email: true) }
@@ -30,6 +31,16 @@ RSpec.describe GitPatches::PatchesController do
       "From: Zoë Example <zoe@example.com>\nDate: Fri, 6 Nov 2026 10:00:00 +0000\n" \
         "Subject: [PATCH] Exclaim the greeting\n\n",
     )
+  end
+
+  it "serves a patch that isn't text in ASCII, which git am reads the same bytes of" do
+    patch_post.custom_fields["git_patch"] = FixtureEmail.saved(:sent_latin1)
+    patch_post.save_custom_fields
+    get "/git-patches/#{patch_post.id}.patch"
+    expect(response.headers["Content-Type"]).to eq("text/plain; charset=utf-8")
+    expect(response.body).to be_ascii_only
+    sent = FixtureEmail.raw(:sent_latin1).b
+    expect(UnlikeUTF8.same_commit?(sent, response.body.b)).to be(true)
   end
 
   it "leaves out the email's other headers" do

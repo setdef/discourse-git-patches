@@ -72,6 +72,62 @@ RSpec.describe GitPatches::Patch do
       patch = patch_of(:single).with(changes: "---\n+é\xE9\0\n")
       expect(patch.shown_diff).to eq("+é\uFFFD\0\n")
     end
+
+    it "has no carriage return at the end of a file's line, and keeps the others" do
+      lines = "+a\r\n-b\r\n c\r\n\\ No newline\r\n+d\re\r\ndiff\r\nindex 1 +2 -3\r\nx +y\r\n"
+      patch = patch_of(:single).with(changes: "---\n#{lines}")
+      expect(patch.shown_diff).to eq(
+        "+a\n-b\n c\n\\ No newline\n+d\re\ndiff\r\nindex 1 +2 -3\r\nx +y\r\n",
+      )
+    end
+  end
+
+  describe "#shown_diff of a patch with a file attached" do
+    let(:hunk) { " a | 1 +\n\ndiff --git a/a b/a\n--- a/a\n+++ b/a\n@@ -0,0 +1 @@\n+a\n" }
+    let(:image) { "\x89PNG\r\n\x1A\n\0\0IHDR\n+b\nmore" }
+
+    def shown(diff) = patch_of(:single).with(changes: "---\n".b + diff.b).shown_diff
+
+    it "has none of its bytes, and has the text before them" do
+      expect(shown("#{hunk}-- \n2.54.0\n\n#{image}")).to eq("#{hunk}-- \n2.54.0\n\n")
+      expect(shown("#{hunk}#{image}")).to eq(hunk)
+    end
+
+    it "has none of its bytes after a line that has the text of a diff's header in it" do
+      ["+x @@ -1 +1 @@\n", "+see diff --git a/b b/b\n"].each do |line|
+        expect(shown("#{hunk}#{line}#{image}")).to eq("#{hunk}#{line}")
+      end
+    end
+
+    it "has the bytes after a change of a file's mode, which has no hunk to end" do
+      mode = "diff --git a/a b/a\nold mode 100644\nnew mode 100755\nnot @@ - a hunk\n"
+      expect(shown("#{mode}z\0\n")).to end_with("not @@ - a hunk\nz\0\n")
+    end
+
+    it "has the file when it is text, in any character set" do
+      ["Notes\n", "-----BEGIN PGP SIGNATURE-----\n\nabc\n"].each do |text|
+        expect(shown("#{hunk}-- \n2.54.0\n\n#{text}")).to end_with(text)
+      end
+      expect(shown("#{hunk}2.54.0\ncaf\xE9\n")).to end_with("2.54.0\ncaf\uFFFD\n")
+    end
+
+    it "has all of it that Git can apply" do
+      [
+        "diff --git a/b b/b\nrename from b\0\nrename to c\n",
+        "--- a/b\n+++ b/b\n@@ -0,0 +1 @@\n+b\n",
+        "@@ -2,0 +3 @@\n+b\n",
+        "diff --git a/b b/b\nnew file mode 100644\nGIT binary patch\nliteral 1\n\0\n",
+      ].each do |more|
+        all = hunk.b + image.b + "\n".b + more
+        expect(shown(all)).to eq(all.force_encoding("UTF-8").scrub)
+      end
+    end
+
+    it "has all of a hunk, whatever bytes are in it" do
+      ["+\0\xFF\n", " \0\n", "-\0\n", "\\\0\n"].each do |line|
+        expect(shown("#{hunk}#{line}")).to eq(hunk + line.scrub)
+      end
+    end
   end
 
   describe ".unread" do

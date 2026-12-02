@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../lib/fixture_email"
+require_relative "../lib/unlike_utf8"
 
 # The patch that a post arrived with is like an attachment: nothing that someone
 # does to the post's text changes it.
@@ -175,6 +176,44 @@ RSpec.describe GitPatches::SavedPatch do
     post = ReviewableQueuedPost.pending.last.perform(admin, :approve_post).created_post
     expect(patch_in(post)).to eq(sent)
     expect(diffs(post)).to eq([sent.shown_diff])
+  end
+
+  describe "a patch whose changes aren't text" do
+    let(:post) { FixtureEmail.receiver(FixtureEmail.raw(:sent_latin1)).process! }
+
+    def file(post) = GitPatches::PatchFile.new(patch_in(post)).to_s
+
+    def expect_whole(post)
+      expect(patch_in(post).changes).to include("+caf\xE9\n".b)
+      expect(diffs(post).sole).to include("+caf\uFFFD\n")
+      expect(UnlikeUTF8.same_commit?(FixtureEmail.raw(:sent_latin1).b, file(post))).to be(true)
+    end
+
+    it "is kept whole when its post is cooked again, edited, or given another owner" do
+      post.rebake!
+      expect_whole(post)
+      revise(post, "Something else altogether")
+      expect_whole(post)
+      options = { post_ids: [post.id], topic_id: post.topic_id }
+      PostOwnerChanger.new(new_owner: Fabricate(:user), acting_user: admin, **options).change_owner!
+      expect_whole(post)
+    end
+
+    it "is kept whole when its post is moved" do
+      Fabricate(:post, topic: post.topic)
+      moved =
+        post.topic.move_posts(admin, [post.id], title: "A topic for this patch alone").first_post
+      moved.rebake!
+      expect_whole(moved)
+    end
+
+    it "is kept whole when its post waits for review" do
+      category.category_setting.update!(require_topic_approval: true)
+      SiteSetting.email_in_allow_system_user_fallback = true
+      FixtureEmail.receiver(FixtureEmail.raw(:sent_latin1)).process!
+      approved = ReviewableQueuedPost.pending.last.perform(admin, :approve_post).created_post
+      expect_whole(approved)
+    end
   end
 
   describe "a diff too long to show" do

@@ -56,6 +56,7 @@ RSpec.describe Email::Receiver do
     sent_long_line
     sent_binary
     sent_mbox_text
+    sent_crlf
     sent_utf8
     sent_utf8_quoted
     sent_utf8_base64
