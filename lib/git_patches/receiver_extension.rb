@@ -18,9 +18,10 @@ module GitPatches
       [PatchPost.new(patch, byline: BYLINE).to_s, "", ::Email::Receiver.formats[:plaintext]]
     end
 
-    # The patch the email carries, or nil when it carries none, or can't be offered.
-    # An error is logged, and loses no email.
+    # The patch the email carries, or nil when it carries none, is a forwarded one,
+    # or can't be offered. An error is logged, and loses no email.
     def carried_patch
+      return if has_been_forwarded?
       emailed = MailReader.read(raw_email)
       return if emailed.nil?
       report(emailed.error) if emailed.error

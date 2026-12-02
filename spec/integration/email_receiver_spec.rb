@@ -108,6 +108,16 @@ RSpec.describe Email::Receiver do
       expect { deliver(:single) }.to raise_error(Email::Receiver::InvalidPost)
     end
 
+    it "is left to Discourse when someone forwards it" do
+      mail =
+        "From: Ada Example <ada@example.com>\nTo: patches@example.com\n" \
+          "Subject: Fwd: [PATCH] Greet by name\n\nSee this patch, please.\n\n" \
+          "---------- Forwarded message ----------\nFrom: Eve <eve@example.com>\n" \
+          "Subject: [PATCH] Greet by name\nTo: ada@example.com\n\n" + FixtureEmail.body(:single)
+      described_class.new(mail).process!
+      expect(Post.where(via_email: true).pluck(:raw).join).not_to include("```diff")
+    end
+
     it "is trimmed as before when the plugin is off" do
       SiteSetting.git_patches_enabled = false
       expect(deliver(:single).raw).not_to include("diff --git")

@@ -64,6 +64,8 @@ Git opens an editor for the cover letter and each patch. Write the series' title
 
 Send it as you would yours. Git puts the author's `From:` line in the body of the email, so the forum and `git am` credit the author, while the post is yours.
 
+If someone emailed you the patch, don't forward their email, because the plugin leaves forwarded email to Discourse. Apply the patch in your clone with `git am`, and send the commit.
+
 ## Keep the patch as Git writes it
 
 The plugin finds a patch in the plain text that `git send-email` sends by default, in [the form that `git format-patch` writes](patch-posts.md#which-emails-become-patches). In each of these it finds none, and Discourse trims the email like any other:
