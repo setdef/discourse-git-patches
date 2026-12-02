@@ -48,6 +48,11 @@ module GitPatches
     # What Discourse keeps of patches, and of the reasons that they aren't offered.
     def self.fields = PostCustomField.where(name: FIELD)
 
+    # Yields each post that has a saved patch, but for deleted ones.
+    def self.each_post(&block)
+      Post.where(id: fields.select(:post_id)).find_each(&block)
+    end
+
     # Puts the name and address that Discourse has given an anonymized account in
     # place of the author's, in every patch that the account sent as its author.
     def self.anonymize(user)

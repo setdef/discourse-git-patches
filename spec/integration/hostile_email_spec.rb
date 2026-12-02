@@ -321,11 +321,13 @@ RSpec.describe "A hostile or malformed email" do
       expect(Post.find(post.id).custom_fields["git_patch"]).to eq("problem" => "characters")
     end
 
-    it "says so in the forum's language, as an admin words it" do
+    it "says so in the forum's language, as an admin words it, and not with the plugin off" do
       post = expect_reason(email(body: "Why\e[8m\n#{patch_body}"), :characters)
       TranslationOverride.upsert!("en", "git_patches.not_offered", "No: <b>%{reason}</b>")
       I18n.with_locale(:de) { post.rebake! }
       expect(reason_in(post)).to start_with("No: <b>its message")
+      SiteSetting.git_patches_enabled = false
+      expect(reason_in(post)).to be_nil
     end
   end
 

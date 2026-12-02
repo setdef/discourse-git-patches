@@ -28,6 +28,8 @@ after_initialize do
   require_relative "lib/git_patches/receiver_extension"
   require_relative "lib/git_patches/delivery_extension"
 
+  require_relative "app/jobs/regular/git_patches_redraw"
+
   GitPatches::GitProgram.runner = GitPatches::Sandbox.new if GitPatches::Sandbox.supported?
 
   reloadable_patch do
@@ -42,6 +44,12 @@ after_initialize do
 
   Plugin::Filter.register(:after_post_cook) do |post, cooked|
     GitPatches::DrawnPatch.add_to(post, cooked)
+  end
+
+  on_enabled_change { Jobs.enqueue(:git_patches_redraw) }
+
+  on(:site_setting_changed) do |name, _old, _new|
+    Jobs.enqueue(:git_patches_redraw) if name == :git_patches_serve_files
   end
 
   on(:user_anonymized) { |event| GitPatches::SavedPatch.anonymize(event[:user]) }

@@ -314,7 +314,35 @@ RSpec.describe GitPatches::SavedPatch do
     expect(deliver(short).raw).to end_with("This patch was sent by email.")
   end
 
-  describe "with its files turned off" do
+  describe "with the plugin or its files turned off" do
+    it "isn't drawn once the plugin is off, and is again once it is on" do
+      post = deliver
+      SiteSetting.git_patches_enabled = false
+      expect([diffs(post), notes(post).to_a]).to eq([[], []])
+      SiteSetting.git_patches_enabled = true
+      expect(diffs(post)).to eq([sent.shown_diff])
+      expect(notes(post).size).to eq(1)
+    end
+
+    it "loses its note once the forum serves no files, and has it again once it does" do
+      post = deliver
+      SiteSetting.git_patches_serve_files = false
+      expect([diffs(post), notes(post).to_a]).to eq([[sent.shown_diff], []])
+      SiteSetting.git_patches_serve_files = true
+      expect(notes(post).size).to eq(1)
+    end
+
+    it "is cooked again for no other setting, and no other post is" do
+      post = deliver
+      other = Fabricate(:post)
+      [post, other].each { |each| each.update_columns(baked_at: 1.day.ago) }
+      SiteSetting.title = "Another title"
+      expect(post.reload.baked_at).to be < 1.hour.ago
+      SiteSetting.git_patches_serve_files = false
+      expect(post.reload.baked_at).to be > 1.hour.ago
+      expect(other.reload.baked_at).to be < 1.hour.ago
+    end
+
     it "is drawn without its note while the forum serves no files" do
       SiteSetting.git_patches_serve_files = false
       post = deliver

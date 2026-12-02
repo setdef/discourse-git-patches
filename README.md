@@ -129,7 +129,7 @@ Both settings are in the admin site settings, and both are on until you turn the
 | `git patches enabled` | The plugin posts patches, shows them, and serves their files. | The plugin does nothing. Discourse trims patches like any other email, shows no diffs, and serves no patch files. Patches already saved come back when you turn it on again. |
 | `git patches serve files` | Anyone who can see a post can open its patch file, which has the author's name and email address. The command is under the diff. | Diffs are still shown, with no link or command, and nobody can open a patch file. |
 
-Discourse applies a change to either one to a post when it cooks the post again.
+A change to either one takes a while to reach every post on a forum with many patches, because Discourse redraws those posts in the background.
 
 ## Documentation
 

@@ -75,7 +75,7 @@ Anyone who can see the post can open the file, and nobody else can. A file that 
 | Gives the post another owner | Doesn't change, and keeps its author |
 | Hides or deletes the post | Goes with it, and comes back with it |
 | Anonymizes the sender's account | May have [its author replaced](take-down.md#anonymized-accounts) |
-| Turns off `git patches enabled` | Isn't served until it is on again. Discourse stops showing it when it cooks the post again. |
+| Turns off `git patches enabled` | Isn't shown or served until it is on again |
 
 ## Known limits
 
