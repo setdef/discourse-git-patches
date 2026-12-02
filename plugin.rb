@@ -29,8 +29,13 @@ after_initialize do
   require_relative "lib/git_patches/receiver_extension"
   require_relative "lib/git_patches/delivery_extension"
 
+  require_relative "app/services/problem_check/git_patches_unchecked_senders"
+  require_relative "app/services/problem_check/git_patches_mirror_skips_sender_check"
   require_relative "app/jobs/onceoff/git_patches_save_posted_diffs"
   require_relative "app/jobs/regular/git_patches_redraw"
+
+  register_problem_check ProblemCheck::GitPatchesUncheckedSenders
+  register_problem_check ProblemCheck::GitPatchesMirrorSkipsSenderCheck
 
   GitPatches::GitProgram.runner = GitPatches::Sandbox.new if GitPatches::Sandbox.supported?
 

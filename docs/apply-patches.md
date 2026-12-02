@@ -23,7 +23,7 @@ Look at what you have before you build it, run it, or push it. Use the Git viewe
 git show
 ```
 
-The commit is what counts. The post is a place to talk about it: people can edit its text, and the page leaves out a diff that is too long. Don't rely on the author, either. Anyone can send a patch with any name on it, and the post's account is the sender's only as far as the forum checks its senders.
+The commit is what counts. The post is a place to talk about it: people can edit its text, and the page leaves out a diff that is too long. Don't rely on the author, either. Anyone can send a patch with any name on it, and the post's account is the sender's only as far as the forum [checks its senders](check-senders.md).
 
 To drop the commit, when it is your latest and you have nothing uncommitted to keep, run `git reset --hard HEAD~1`.
 

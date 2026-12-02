@@ -16,11 +16,11 @@ Discourse applies its rules for topics to a member's patch. By default, it refus
 
 Git sends a series as several emails, where each patch is a reply to the first email. Discourse refuses such replies while `reply by email enabled` is off. While it is on, Discourse makes a topic of each patch, because it looks for a reply's topic only by a secret key that these emails don't have. Members and readers can tell them apart by their titles, such as "[PATCH 2/3] Document the greeting".
 
-There are two ways to have a series in one topic, and each gives up a protection.
+There are two ways to have a series in one topic, and each gives up a protection. Set up [sender checks](check-senders.md) before either one.
 
-You can turn off the site setting `find related post with key`. Discourse then takes a reply from any email that answers one it made a post from or sent, anywhere on the forum, with no secret key and from people with no account. Someone who forges an address can then reply as a member, unless a check of senders stops them.
+You can turn off the site setting `find related post with key`. Discourse then takes a reply from any email that answers one it made a post from or sent, anywhere on the forum, with no secret key and from people with no account. Someone who forges an address can then reply as a member, unless the sender checks stop them.
 
-Or you can turn on "Category mirrors a mailing list" for that category alone. Discourse then skips its checks for email sent there. Choose this only if something checks senders before Discourse does.
+Or you can turn on "Category mirrors a mailing list" for that category alone. Discourse then skips its checks for email sent there, the [sender check](check-senders.md#a-category-that-mirrors-a-mailing-list-skips-the-check) among them. Choose this only if something checks senders before Discourse does.
 
 ## Review before posting
 

@@ -17,3 +17,7 @@ en:
       file: "Git reads something else in a patch file of it"
       size: "it is larger than 10 MB"
       git: "Git isn't working on the forum's server"
+  dashboard:
+    problem:
+      git_patches_unchecked_senders: "Discourse isn't checking who sends email to this forum, so someone could post as one of your members. <a href='https://github.com/setdef/discourse-git-patches/blob/trunk/docs/check-senders.md'>Find out how to check</a>, and set {{setting:email_in_authserv_id}}. If another system checks senders before Discourse gets the email, ignore this."
+      git_patches_mirror_skips_sender_check: "A category that takes email is set to mirror a mailing list, so Discourse skips the sender check that {{setting:email_in_authserv_id}} turns on there, and someone could post as one of your members. <a href='https://github.com/setdef/discourse-git-patches/blob/trunk/docs/check-senders.md'>Read what the check does and doesn't stop</a>."

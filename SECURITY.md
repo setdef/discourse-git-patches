@@ -21,6 +21,6 @@ Fixes ship in a new release. Run the [latest release](https://github.com/setdef/
 
 ## Risks that stay with you
 
-- **Who sent an email.** The plugin doesn't check senders.
+- **Who sent an email.** The plugin doesn't check senders. [Check who sends your forum's email](docs/check-senders.md) explains how to have Discourse or your mail server do it.
 - **Who wrote a patch.** An email can credit any author, and nobody checks that name. The same is true of every patch that `git am` reads.
 - **What a patch does.** Read the commit that `git am` makes before you build it, run it, or push it. [Apply a patch](docs/apply-patches.md) has what to look for.

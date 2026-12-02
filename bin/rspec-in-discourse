@@ -11,7 +11,7 @@
 
 require "rbconfig"
 
-DEFAULT = %w[spec/integration spec/lib spec/requests].freeze
+DEFAULT = %w[spec/integration spec/lib spec/requests spec/services].freeze
 
 specs = (ARGV.empty? ? DEFAULT : ARGV).map { |path| "plugins/discourse-git-patches/#{path}" }
 system(RbConfig.ruby, File.join(__dir__, "in-discourse"), "bin/rspec", *specs)

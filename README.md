@@ -110,7 +110,8 @@ The plugin is on as soon as the forum is rebuilt.
 2. **Let email start topics and reply to them.** In the admin site settings, turn on `email in` and `reply by email enabled`. Without the second, Discourse refuses every patch of a series after its first email, because Git sends the others as replies to it.
 3. **Give a category an address.** In the category's settings, put an address that reaches your forum, such as `patches@forum.example.com`, in "Custom incoming email address". To take patches from people with no account, turn on "Accept emails from anonymous users with no accounts".
 4. **Let your members send patches.** Add the groups whose members may send them to the site setting `email in allowed groups`. By default, Discourse refuses patches from members below trust level 2, even where it takes them from people with no account.
-5. **Send yourself a patch**, from any repository:
+5. **Check who sends your forum's email.** Anyone can write a member's address in the From line of an email. [Check who sends your forum's email](docs/check-senders.md) explains how to have forged email stopped, and what that doesn't stop.
+6. **Send yourself a patch**, from any repository:
 
    ```sh
    git send-email --to=patches@forum.example.com -1
@@ -143,6 +144,7 @@ For people who send, read, or apply patches:
 For admins:
 
 - [Set up a category for patches](docs/set-up-category.md): who may send patches, how series are posted, and review before posting.
+- [Check who sends your forum's email](docs/check-senders.md): stop forged email, and answer the two warnings on your dashboard.
 - [Take a patch down](docs/take-down.md): remove a patch or its author's address, and what happens when you anonymize an account.
 - [Save the patches of earlier posts](docs/earlier-posts.md): the `git_patches:save` task, for email that arrived before the plugin. Read it before you run the task, because you can't undo it.
 - [Upgrade](docs/upgrade.md): how to upgrade, and what happens by itself after an upgrade from v0.1.0 or v0.1.1.
