@@ -6,7 +6,7 @@ Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 To: patches@example.com
 
-From: Zoë :smile: *Example* [b]@reviewer[/b] <zoe@example.com>
+From: Zoë :smile: *Example* [b]bold[/b] #announcements <zoe@example.com>
 
 Each line below means something to Markdown, BBCode, or Discourse.
 
@@ -31,7 +31,7 @@ https://example.com/onebox
 A line of three backticks opens a code block.
 
 Cc: @reviewer
-Signed-off-by: Zoë :smile: *Example* [b]@reviewer[/b] <zoe@example.com>
+Signed-off-by: Zoë :smile: *Example* [b]bold[/b] #announcements <zoe@example.com>
 ---
  greeting.rb | 1 +
  1 file changed, 1 insertion(+)

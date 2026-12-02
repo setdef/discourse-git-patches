@@ -111,7 +111,7 @@ NESTED_FENCES = <<~MARKDOWN
   ~~~~
 MARKDOWN
 
-MARKUP_AUTHOR = "Zoë :smile: *Example* [b]@reviewer[/b] <zoe@example.com>"
+MARKUP_AUTHOR = "Zoë :smile: *Example* [b]bold[/b] #announcements <zoe@example.com>"
 MARKUP_MESSAGE = <<~MESSAGE
   Write *markup* in a message about `greeting`
 

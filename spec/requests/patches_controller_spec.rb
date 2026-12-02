@@ -9,9 +9,7 @@ RSpec.describe GitPatches::PatchesController do
 
   before { enable_current_plugin }
 
-  def expected_patch_file
-    GitPatches::PatchFile.new(GitPatches::Patch.from_email(FixtureEmail.load(:other_author))).to_s
-  end
+  def expected_patch_file = GitPatches::PatchFile.new(FixtureEmail.patch(:other_author)).to_s
 
   it "serves the patch as a file for git am" do
     get "/git-patches/#{patch_post.id}.patch"

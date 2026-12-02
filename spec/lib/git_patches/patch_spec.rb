@@ -1,58 +1,76 @@
 # frozen_string_literal: true
 
+require_relative "../../../lib/git_patches/git_reading"
 require_relative "../../../lib/git_patches/patch"
 require_relative "../fixture_email"
 
 RSpec.describe GitPatches::Patch do
-  def patch_of(fixture) = described_class.from_email(FixtureEmail.load(fixture))
+  def patch_of(fixture) = FixtureEmail.patch(fixture)
 
-  describe ".from_email" do
-    it "takes the author, date, and subject from the email's headers" do
-      patch = patch_of(:single)
-      expect(patch.author.to_s).to eq("Ada Example <ada@example.com>")
-      expect(patch.date).to eq("Tue, 3 Nov 2026 10:00:00 +0000")
-      expect(patch.subject).to eq("[PATCH] Greet by name")
+  describe ".of" do
+    def of(name: "Ada", date: "today", changes: "---\n", subject: "[PATCH] Greet")
+      info = "Author: #{name}\nEmail: ada@example.com\nSubject: Greet\nDate: #{date}\n"
+      reading = GitPatches::GitReading.of(info: info, message: "Why\n", changes: changes)
+      described_class.of(reading, subject: subject)
     end
 
-    it "takes the author from an in-body From: line over the sender" do
-      expect(patch_of(:other_author).author.to_s).to eq("Zoë Example <zoe@example.com>")
-    end
-
-    it "takes an in-body Subject: and Date: over the email's headers" do
-      email =
-        GitPatches::EmailText.new(
-          from: "Ada Example <ada@example.com>",
-          date: "Mon, 9 Nov 2026 08:00:00 +0000",
-          subject: "Re: [PATCH] Greet by name",
-          body:
-            "Subject: Greet warmly\nDate: Tue, 3 Nov 2026\n\nWhy\n---\n x | 1 +\n\ndiff --git a/x b/x\n",
-        )
-      patch = described_class.from_email(email)
-      expect([patch.subject, patch.date, patch.message]).to eq(
-        ["Greet warmly", "Tue, 3 Nov 2026", "Why"],
+    it "has what Git reads, and the subject as it was sent" do
+      expect(of).to have_attributes(
+        author: GitPatches::Author.new(name: "Ada", address: "ada@example.com"),
+        date: "today",
+        subject: "[PATCH] Greet",
+        summary: "Greet",
+        message: "Why\n",
+        changes: "---\n",
       )
     end
 
-    it "is nil for a cover letter and for a reply" do
-      expect([patch_of(:cover_letter), patch_of(:reply)]).to eq([nil, nil])
+    it "has an author with no name where Git reads the address as the name" do
+      expect(of(name: "ada@example.com").author).not_to be_named
+    end
+
+    it "has a replacement for each byte that isn't UTF-8, outside the changes" do
+      patch = of(name: "\xFF", date: "\xFF", changes: "\xFF", subject: "\xFF")
+      expect([patch.author.name, patch.date, patch.subject].uniq).to eq(["\uFFFD"])
+      expect(patch.changes).to eq("\xFF".b)
+    end
+
+    it "has its changes in bytes, whatever encoding it is given them in" do
+      expect(of.with(changes: "é").changes).to eq("é".b)
     end
   end
 
-  describe "#summary" do
-    def summary_of(subject)
-      described_class.new(author: nil, date: nil, subject: subject, message: "", diff: "").summary
+  describe "#shown_diff" do
+    it "is everything after the --- line, signature included" do
+      expect(patch_of(:single).shown_diff).to eq(<<~'DIFF' + "-- \n2.54.0\n\n")
+         greeting.rb | 4 ++--
+         1 file changed, 2 insertions(+), 2 deletions(-)
+
+        diff --git a/greeting.rb b/greeting.rb
+        index 4019277..3a2b886 100644
+        --- a/greeting.rb
+        +++ b/greeting.rb
+        @@ -1,3 +1,3 @@
+        -def greeting
+        -  "Hello"
+        +def greeting(name)
+        +  "Hello, #{name}"
+         end
+      DIFF
     end
 
-    it "drops the bracketed prefixes and Re: as git am does" do
-      expect(summary_of("Re: [PATCH v2 2/3] [greeting] Greet by name")).to eq("Greet by name")
+    it "has no line of only dashes and spaces at its start, and any other that Git starts at" do
+      ["---\n", "--- \t\r\n"].each do |line|
+        expect(patch_of(:single).with(changes: "#{line}+a\n").shown_diff).to eq("+a\n")
+      end
+      ["--- a/a\n", "diff --git a/a b/a\n", "diff -u\n", "Index: a\n", "---\f\n"].each do |line|
+        expect(patch_of(:single).with(changes: "#{line}+a\n").shown_diff).to eq("#{line}+a\n")
+      end
     end
 
-    it "keeps brackets after the start of the subject" do
-      expect(summary_of("[PATCH] Read [x] as a checkbox")).to eq("Read [x] as a checkbox")
-    end
-
-    it "is empty when there is no subject" do
-      expect(summary_of(nil)).to eq("")
+    it "is text, with a replacement for bytes that aren't UTF-8, and NULs where they are" do
+      patch = patch_of(:single).with(changes: "---\n+é\xE9\0\n")
+      expect(patch.shown_diff).to eq("+é\uFFFD\0\n")
     end
   end
 
@@ -69,6 +87,11 @@ RSpec.describe GitPatches::Patch do
 
     it "is the summary alone for a commit with only a subject" do
       expect(patch_of(:series_member).commit_message).to eq("Document the greeting")
+    end
+
+    it "has no blank line at either end of the message, and keeps its indentation" do
+      patch = patch_of(:single).with(summary: "Greet", message: "\n \n  Why\n\nMore\n\n")
+      expect(patch.commit_message).to eq("Greet\n\n  Why\n\nMore")
     end
   end
 end

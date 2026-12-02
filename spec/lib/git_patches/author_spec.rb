@@ -3,47 +3,58 @@
 require_relative "../../../lib/git_patches/author"
 
 RSpec.describe GitPatches::Author do
-  describe ".parse" do
-    it "reads a name and an address in angle brackets" do
-      expect(described_class.parse("Ada Example <ada@example.com>")).to eq(
-        described_class.new(name: "Ada Example", address: "ada@example.com"),
-      )
-    end
+  def author(name, address = "ada@example.com") = described_class.new(name: name, address: address)
 
-    it "unquotes a quoted name" do
-      author = described_class.parse('"Example, Ada \"Q\"" <ada@example.com>')
-      expect(author.name).to eq('Example, Ada "Q"')
-    end
+  it "has no name where Git gives the address as the name" do
+    expect(described_class.of("Ada", "ada@example.com")).to eq(author("Ada")).and be_named
+    expect(described_class.of("ada@example.com", "ada@example.com")).to eq(author(""))
+    expect(author("")).not_to be_named
+  end
 
-    it "reads a name given as a comment after the address" do
-      expect(described_class.parse("ada@example.com (Ada Example)").name).to eq("Ada Example")
-    end
-
-    it "reads a bare address as an author with no name" do
-      author = described_class.parse("ada@example.com")
-      expect([author.name, author.address, author.named?]).to eq(["", "ada@example.com", false])
-    end
-
-    it "reads a missing header as an author with no name and no address" do
-      expect(described_class.parse(nil)).to eq(described_class.new(name: "", address: ""))
+  {
+    "ada@example.com" => true,
+    "ada" => true,
+    "ada@example.com@example.com" => true,
+    "a b@example.com," => true,
+    "" => false,
+    " " => false,
+  }.each do |address, addressed|
+    it "#{addressed ? "has" : "hasn't"} an address of #{address.inspect}" do
+      expect(author("Ada", address).addressed?).to be(addressed)
     end
   end
 
   describe "#to_s" do
     it "writes a plain name before the address" do
-      author = described_class.new(name: "Zoë Example", address: "zoe@example.com")
-      expect(author.to_s).to eq("Zoë Example <zoe@example.com>")
+      expect(author("Zoë Example").to_s).to eq("Zoë Example <ada@example.com>")
     end
 
     it "quotes a name with special characters" do
-      author = described_class.new(name: 'Ada "Q." Example', address: "ada@example.com")
-      expect(author.to_s).to eq('"Ada \"Q.\" Example" <ada@example.com>')
+      expect(author('Ada "Q." Example').to_s).to eq('"Ada \"Q.\" Example" <ada@example.com>')
+    end
+
+    it "adds parentheses to a name that has them at both ends, which Git takes off, and to no other" do
+      written = ["(Ada)", "Ada (Ink)", "(Ink) Ada"].map { |name| author(name).to_s }
+      expect(written).to eq(
+        [
+          '"((Ada))" <ada@example.com>',
+          '"Ada (Ink)" <ada@example.com>',
+          '"(Ink) Ada" <ada@example.com>',
+        ],
+      )
     end
 
     it "writes only the address when there is no name" do
-      expect(described_class.new(name: "", address: "ada@example.com").to_s).to eq(
-        "ada@example.com",
-      )
+      expect(author("").to_s).to eq("ada@example.com")
+    end
+
+    it "writes an address with no at sign as Git reads one, in brackets and with nothing quoted" do
+      expect(author("Ada, Jr.", "ada").to_s).to eq("Ada, Jr. <ada>")
+      expect(author("", "ada").to_s).to eq("<ada>")
+    end
+
+    it "quotes an address that Git would read otherwise" do
+      expect(author("Ada", 'a"(@example.com').to_s).to eq('Ada <"a\"(@example.com">')
     end
   end
 end

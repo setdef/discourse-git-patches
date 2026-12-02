@@ -1,34 +1,44 @@
 # frozen_string_literal: true
 
 require_relative "author"
-require_relative "format_patch_body"
 
 module GitPatches
-  # One commit, as an email in `git format-patch` form carries it.
+  # One commit, as the email that it came in carries it.
+  #
+  # subject: the subject as it was sent.
+  # summary: the subject as Git records it, without `Re:` and `[PATCH 2/3]`.
+  # message: the rest of the commit message.
+  # changes: the bytes that Git applies: the `---` line, any notes, the diffstat, and
+  # the diff. The rest is text.
   Patch =
-    Data.define(:author, :date, :subject, :message, :diff) do
-      # Returns the patch an email carries, or nil when the email isn't a patch.
-      # In-body `From:`, `Date:`, and `Subject:` lines win over the email's
-      # headers, as they do for `git am`.
-      def self.from_email(email)
-        body = FormatPatchBody.new(email.body)
-        return unless body.patch?
-        headers = body.headers
+    Data.define(:author, :date, :subject, :summary, :message, :changes) do
+      # reading: a GitReading.
+      # subject: the subject as it was sent.
+      # In what is text, bytes that aren't UTF-8 are replaced.
+      def self.of(reading, subject:)
         new(
-          author: Author.parse(headers.fetch("From", email.from)),
-          date: headers.fetch("Date", email.date),
-          subject: headers.fetch("Subject", email.subject),
-          message: body.message,
-          diff: body.diff,
+          author: Author.of(reading.name.scrub, reading.address.scrub),
+          date: reading.date.scrub,
+          subject: subject.scrub,
+          summary: reading.subject.scrub,
+          message: reading.message.scrub,
+          changes: reading.changes,
         )
       end
 
-      SUBJECT_PREFIX = /\A(?:\s*(?:re:|\[[^\]]*\]))*\s*/i
+      def initialize(changes:, **text) = super(changes: changes.b, **text)
 
-      # The subject as `git am` records it: without `Re:` and `[PATCH 2/3]`.
-      def summary = subject.to_s.sub(SUBJECT_PREFIX, "").strip
+      # The summary, a blank line, and the message, with no blank line at either end.
+      def commit_message
+        text = message.sub(/\A(?:[ \t]*\n)+/, "").rstrip
+        [summary, text].reject(&:empty?).join("\n\n")
+      end
 
-      # The summary, a blank line, and the rest of the message.
-      def commit_message = [summary, message].reject(&:empty?).join("\n\n")
+      # The `---` line, which separates the message from what Git applies.
+      SEPARATOR = /\A---[ \t\r]*\n/n
+
+      # What Git applies, as text: bytes that aren't UTF-8 are replaced. It has no
+      # `---` line.
+      def shown_diff = changes.sub(SEPARATOR, "").force_encoding(Encoding::UTF_8).scrub
     end
 end

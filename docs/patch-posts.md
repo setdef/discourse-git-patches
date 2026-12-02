@@ -12,6 +12,13 @@ The plugin looks at every email that Discourse makes a post from: one to a categ
 
 That is what [`git format-patch`](https://git-scm.com/docs/git-format-patch) writes and `git send-email` sends.
 
+Git then reads the email on the forum's server, as [`git am`](https://git-scm.com/docs/git-am) reads it on yours. When an email has an HTML version or attachments too, Git reads those as text:
+
+- before the patch, they are in the commit message
+- after the patch, they are below the diff, and `git am` ignores them
+
+`git am` of the patch file makes the same commit as `git am` of the email: author, date, message, and changes. A patch for which that isn't so isn't offered, and Discourse trims its email like any other.
+
 The plugin leaves every other email to Discourse, such as a cover letter, which has no diff, and a reply that quotes a patch with `>`.
 
 Discourse decides who may send email to the forum.
@@ -22,15 +29,15 @@ Discourse decides who may send email to the forum.
 | - | - |
 | Title | The email's subject, when the email starts a topic |
 | Text | The commit message, in a code block. The forum makes no link, mention, or formatting of anything in it. |
-| Author line | The author's name. Their address isn't in it. An author with no name has no line. |
-| Diff | The text after the `---` line: any notes, the diffstat, and the diff. |
+| Author line | The author's name. Their address isn't in it. An author with no name that Git would record has no line. |
+| Diff | The text after the `---` line: any notes, the diffstat, and the diff. When a line of the message starts with `diff -`, with `Index: `, or with `--- ` and a name, Git applies what it can from there on, so the diff starts at that line, and the message ends before it. To keep such a line in a message, indent it. |
 | "Patch file" and the command | A link to the patch as a file, and the command that applies it. They are there while `git patches serve files` is on. |
 
 The author is the one that `git am` credits: the one in the `From:` line at the top of the email's body, or, when there is none, in the email's From header. The post's account is the sender's, whoever the author is.
 
 ## The patch file
 
-The file is at `/git-patches/` on the forum, under the number of the post in Discourse's database, as in `https://forum.example.com/git-patches/42.patch`. It is in the form that `git format-patch` writes, with the author's name and address, the date, the subject, the message, and the diff. No other header of the email is in it.
+The file is at `/git-patches/` on the forum, under the number of the post in Discourse's database, as in `https://forum.example.com/git-patches/42.patch`. It is in the form that `git format-patch` writes, with the author's name and address, the date, the subject, the message, and the diff. No other header of the email is in it. `git am` makes one commit of the file.
 
 Anyone who can see the post can open the file, and nobody else can. A file that you can't open answers with error 404, as does one that isn't there. While a post is hidden, only people who can see hidden posts can open its file.
 
@@ -38,6 +45,7 @@ Anyone who can see the post can open the file, and nobody else can. A file that 
 
 - **The plugin doesn't check that a patch applies.** It doesn't have your project's files.
 - **Patches in attachments and in HTML alone aren't found.**
+- **Some patches are found and not offered.** Discourse trims their emails like any other.
 - **Discourse's `max post length` limits a patch.** Discourse refuses a longer one from a member, and cuts it short from anyone else.
 - **There is no file of a whole series.** Readers apply its patches one at a time.
 - **The file has no `Message-ID`**, so `git am --message-id` adds nothing to the commit.

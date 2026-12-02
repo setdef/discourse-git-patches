@@ -74,4 +74,6 @@ The plugin finds a patch in the plain text that `git send-email` sends by defaul
 | `git send-email -p` or `--no-stat` | It leaves out the diffstat. |
 | A diff pasted into an email | It has no `---` line or diffstat. |
 
+Attach nothing else. Git reads every part of an email as part of the patch, so what is attached before the text ends up in the commit message.
+
 A patch copied into webmail can be found and still not apply, because webmail programs wrap long lines and change spaces.

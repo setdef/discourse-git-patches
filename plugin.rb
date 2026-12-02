@@ -13,7 +13,6 @@ module ::GitPatches
 end
 
 require_relative "lib/git_patches/engine"
-require_relative "lib/git_patches/email_text"
 require_relative "lib/git_patches/patch"
 require_relative "lib/git_patches/patch_post"
 require_relative "lib/git_patches/patch_file"

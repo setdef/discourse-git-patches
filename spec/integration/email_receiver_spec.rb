@@ -18,9 +18,9 @@ RSpec.describe Email::Receiver do
 
   def code_in(post) = cooked(post).css("pre code")
 
-  def patch_of(fixture) = GitPatches::Patch.from_email(FixtureEmail.load(fixture))
+  def patch_of(fixture) = FixtureEmail.patch(fixture)
 
-  def diff_of(fixture) = patch_of(fixture).diff
+  def diff_of(fixture) = patch_of(fixture).shown_diff
 
   # Discourse's own select_body, as it reads the email with this plugin off.
   def discourse_body(fixture)
@@ -157,7 +157,7 @@ RSpec.describe Email::Receiver do
 
       it "shows the author's name as written" do
         paragraphs = body_of(deliver(:markup)).css("p").map(&:text)
-        expect(paragraphs).to eq(["Author: Zoë :smile: *Example* [b]@reviewer[/b]"])
+        expect(paragraphs).to eq(["Author: Zoë :smile: *Example* [b]bold[/b] #announcements"])
       end
 
       it "makes no heading, quote, emphasis, link, image, BBCode, emoji, mention, or hashtag of either" do

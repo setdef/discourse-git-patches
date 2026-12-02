@@ -3,20 +3,22 @@
 require_relative "../../../lib/git_patches/patch"
 require_relative "../../../lib/git_patches/patch_file"
 require_relative "../fixture_email"
+require_relative "../git_mailinfo"
 
 RSpec.describe GitPatches::PatchFile do
-  def patch_of(fixture) = GitPatches::Patch.from_email(FixtureEmail.load(fixture))
+  def patch_of(fixture) = FixtureEmail.patch(fixture)
 
   it "writes the author, date, subject, message, a --- line, and the diff" do
     patch = patch_of(:other_author)
-    expect(described_class.new(patch).to_s).to eq(<<~PATCH.chomp)
+    expect(described_class.new(patch).to_s).to eq(<<~PATCH.chomp.b)
       From: Zoë Example <zoe@example.com>
       Date: Fri, 6 Nov 2026 10:00:00 +0000
       Subject: [PATCH] Exclaim the greeting
 
+      From: Zoë Example <zoe@example.com>
+
       Signed-off-by: Zoë Example <zoe@example.com>
-      ---
-      #{patch.diff}
+      #{patch.changes.force_encoding("UTF-8")}
     PATCH
   end
 
@@ -31,13 +33,49 @@ RSpec.describe GitPatches::PatchFile do
     )
   end
 
-  it "keeps each header on one line" do
-    patch = patch_of(:single).with(subject: "[PATCH] Greet\r\n by name")
-    expect(described_class.new(patch).to_s).to include("\nSubject: [PATCH] Greet by name\n")
+  describe "what git am reads in it" do
+    def read(**changes)
+      file = described_class.new(patch_of(:single).with(**changes)).to_s
+      expect(file.partition("\n\n").first.lines.size).to eq(3)
+      GitMailinfo.read(file).first
+    end
+
+    [
+      "(Eve)",
+      "((Eve))",
+      "(Eve) (E)",
+      'Eve "E" \\ Q',
+      "Eve (a comment",
+      "=?UTF-8?Q?Eve?=",
+      "é,;",
+    ].each do |name|
+      it "is an author named #{name}" do
+        author = GitPatches::Author.new(name: name, address: "eve@example.com")
+        commit = read(author: author)
+        expect([commit.author, commit.address]).to eq([name, "eve@example.com"])
+      end
+    end
+
+    {
+      "\n[x] Greet" => "[x] Greet",
+      " [PATCH] Greet" => "Greet",
+      "[PATCH] Greet\r\n\n by  name" => "Greet by name",
+      "[PATCH] Greet\t\tthem " => "Greet them",
+      "\f[x] Greet" => "\f[x] Greet",
+      "[PATCH] =?UTF-8?Q?x?=" => "=?UTF-8?Q?x?=",
+    }.each do |subject, summary|
+      it "is the subject that it reads in a header of #{subject.inspect}" do
+        expect(read(subject: subject).subject).to eq(summary)
+      end
+    end
+
+    it "is a date with spaces at its ends" do
+      expect(read(date: " \tx ").date).to eq(" x ")
+    end
   end
 
   it "leaves out a header the patch has no value for" do
-    patch = patch_of(:single).with(date: nil)
-    expect(described_class.new(patch).to_s).not_to include("Date:")
+    patch = patch_of(:single).with(date: "", subject: "")
+    expect(described_class.new(patch).to_s).to start_with("From: Ada Example <ada@example.com>\n\n")
   end
 end

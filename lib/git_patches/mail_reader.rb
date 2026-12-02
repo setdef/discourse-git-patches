@@ -1,28 +1,24 @@
 # frozen_string_literal: true
 
+require_relative "format_patch_text"
+require_relative "patch_reader"
+
 module GitPatches
-  # Reads a patch out of an email with the mail gem: the decoded From, Date,
-  # and Subject headers and the plain-text part. The receiver and the patch
-  # download both read patches here, so a post and its patch file agree.
+  # Finds a patch in the plain text of an email, and has it read.
   module MailReader
-    # mail: a Mail::Message, or the raw text of an email.
-    # Returns the Patch the email carries, or nil.
-    def self.patch(mail)
-      return if mail.blank?
-      mail = Mail.new(mail) if mail.is_a?(String)
-      text = email_text(mail)
-      text && Patch.from_email(text)
+    # email: the email, as Discourse has it.
+    # Returns the EmailedPatch that the email carries, or nil.
+    def self.read(email)
+      text = text_in(Mail.new(email))
+      PatchReader.new.read(email) if text&.patch?
     end
 
-    def self.email_text(mail)
+    # Returns the Patch that the email carries and that can be offered, or nil.
+    def self.patch(...) = read(...)&.offered
+
+    def self.text_in(mail)
       part = plain_text_part(mail)
-      return unless part
-      EmailText.new(
-        from: mail[:from]&.decoded,
-        date: mail[:date]&.unparsed_value&.to_s,
-        subject: mail.subject,
-        body: utf8(part.decoded),
-      )
+      part && FormatPatchText.new(part.body.decoded)
     end
 
     def self.plain_text_part(mail)
@@ -30,11 +26,6 @@ module GitPatches
       mail if mail.mime_type.nil? || mail.mime_type == "text/plain"
     end
 
-    def self.utf8(text)
-      text = text.dup.force_encoding(Encoding::UTF_8) unless text.encoding == Encoding::UTF_8
-      text.scrub
-    end
-
-    private_class_method :email_text, :plain_text_part, :utf8
+    private_class_method :text_in, :plain_text_part
   end
 end

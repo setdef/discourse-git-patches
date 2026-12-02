@@ -32,6 +32,6 @@ module GitPatches
       LiteralParagraph.new(@byline.call(@patch.author.name)).to_s if @patch.author.named?
     end
 
-    def diff = CodeBlock.new(@patch.diff, language: "diff").to_s
+    def diff = CodeBlock.new(@patch.shown_diff, language: "diff").to_s
   end
 end

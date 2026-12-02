@@ -5,7 +5,7 @@ require_relative "../../../lib/git_patches/patch_post"
 require_relative "../fixture_email"
 
 RSpec.describe GitPatches::PatchPost do
-  def patch_of(fixture) = GitPatches::Patch.from_email(FixtureEmail.load(fixture))
+  def patch_of(fixture) = FixtureEmail.patch(fixture)
 
   it "shows the commit message in a text block, the author's name, and the whole diff in a diff block" do
     patch = patch_of(:single)
@@ -21,7 +21,7 @@ RSpec.describe GitPatches::PatchPost do
       <p>Author: Ada Example</p>
 
       ```diff
-      #{patch.diff}```
+      #{patch.shown_diff}```
     POST
   end
 
@@ -65,7 +65,9 @@ RSpec.describe GitPatches::PatchPost do
 
   it "shows an author's name with markup in it as written" do
     post = described_class.new(patch_of(:markup)).to_s
-    expect(post).to include("\n\n<p>Author: Zoë :smile: *Example* [b]@reviewer[/b]</p>\n\n")
+    expect(post).to include(
+      "\n\n<p>Author: Zoë :smile: *Example* [b]bold[/b] #announcements</p>\n\n",
+    )
   end
 
   it "escapes HTML in an author's name" do
@@ -77,7 +79,7 @@ RSpec.describe GitPatches::PatchPost do
   it "fences a diff with backtick runs so that no line of it closes the block" do
     patch = patch_of(:fences)
     post = described_class.new(patch).to_s
-    expect(post).to end_with("``````diff\n#{patch.diff}``````\n")
+    expect(post).to end_with("``````diff\n#{patch.shown_diff}``````\n")
   end
 
   it "words the line naming the author with the byline it is given" do
@@ -85,8 +87,14 @@ RSpec.describe GitPatches::PatchPost do
     expect(post).to include("\n\n<p>Auteur : Ada Example</p>\n\n")
   end
 
+  it "leaves out the text block of a patch with no message" do
+    patch = patch_of(:single).with(summary: "", message: "")
+    expect(described_class.new(patch).to_s).to start_with("<p>Author: Ada Example</p>\n\n")
+  end
+
   it "leaves out the line naming the author when the patch gives no name" do
-    patch = patch_of(:single).with(author: GitPatches::Author.parse("ada@example.com"))
+    patch =
+      patch_of(:single).with(author: GitPatches::Author.of("ada@example.com", "ada@example.com"))
     expect(described_class.new(patch).to_s).not_to include("Author:")
   end
 end

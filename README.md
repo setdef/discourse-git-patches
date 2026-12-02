@@ -69,6 +69,7 @@ The commit in Cy's clone has Ada Example as its author and Cy as its committer.
 | - | - |
 | A self-hosted Discourse forum | 2026.12.0-latest, at commit `8b6d783806466e3ebdaa1aadd7e1bcb1795b1bee` |
 | Incoming email on that forum | [Direct delivery](https://meta.discourse.org/t/configure-direct-delivery-incoming-email-for-self-hosted-sites/49487) or [POP3 polling](https://meta.discourse.org/t/set-up-reply-by-email-with-pop3-polling/14003) |
+| Git on the forum's server | 2.47 or later. Discourse's Docker image has 2.47.3. |
 | Git, for people who apply patches | 2.39.2 or later, which refuses patches that write in `.git` or beyond a symbolic link |
 | `curl`, for the command under each diff | Any |
 
@@ -141,7 +142,7 @@ For admins:
 
 - [Set up a category for patches](docs/set-up-category.md): who may send patches, how series are posted, and review before posting.
 
-The [changelog](CHANGELOG.md) lists what changed in each version, and the [latest release](https://github.com/setdef/discourse-git-patches/releases/latest) has its notes.
+The [changelog](CHANGELOG.md) lists what changed in each version, and the [latest release](https://github.com/setdef/discourse-git-patches/releases/latest) has its notes. [docs/contributors/](docs/contributors/) is for people who change the plugin.
 
 ## Questions and problems
 

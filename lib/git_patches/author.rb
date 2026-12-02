@@ -1,35 +1,40 @@
 # frozen_string_literal: true
 
 module GitPatches
-  # The person a patch credits: the name and address of an RFC 5322 mailbox,
-  # such as `Ada Example <ada@example.com>`.
+  # The person a patch credits. The name is empty when `git am` would record the
+  # address in its place.
   Author =
     Data.define(:name, :address) do
-      def self.parse(mailbox)
-        text = mailbox.to_s.strip
-        if (angle = text.match(/\A(?<display>.*)<(?<address>[^<>]*)>\z/m))
-          new(name: unquote(angle[:display].strip), address: angle[:address].strip)
-        elsif (comment = text.match(/\A(?<address>\S+)\s*\((?<name>.*)\)\z/m))
-          new(name: comment[:name].strip, address: comment[:address])
-        else
-          new(name: "", address: text)
-        end
-      end
-
-      def self.unquote(display)
-        return display unless display.start_with?('"') && display.end_with?('"')
-        display[1...-1].gsub(/\\(.)/, '\1')
-      end
-      private_class_method :unquote
+      # name, address: as Git reads them. It reads the address as the name of an
+      # author who has none.
+      def self.of(name, address) = new(name: name == address ? "" : name, address: address)
 
       SPECIALS = /[()<>\[\]:;@\\,."]/
 
+      # What Git reads otherwise in an address than it is written.
+      QUOTING = /["\\(]/
+
       def named? = !name.empty?
 
-      def to_s
-        return address unless named?
-        display = name.match?(SPECIALS) ? %("#{name.gsub(/(["\\])/, '\\\\\1')}") : name
-        "#{display} <#{address}>"
+      # Whether Git reads an address.
+      def addressed? = address.match?(/\S/)
+
+      # The author as a mailbox that git am reads as this name and address.
+      def to_s = address.include?("@") ? mailbox : "#{name} <#{address}>".lstrip
+
+      private
+
+      def mailbox
+        text = address.match?(QUOTING) ? quote(address) : address
+        named? ? "#{display} <#{text}>" : text
       end
+
+      # Git takes a pair of parentheses off the ends of a name.
+      def display
+        text = name.match?(/\A\(.*\)\z/) ? "(#{name})" : name
+        text.match?(SPECIALS) ? quote(text) : text
+      end
+
+      def quote(text) = %("#{text.gsub(/(["\\])/, '\\\\\1')}")
     end
 end
