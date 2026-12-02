@@ -1,0 +1,44 @@
+# What a patch's post shows
+
+This page describes the post that a patch makes, for anyone who sends, reads, or applies patches or runs the forum.
+
+## Which emails become patches
+
+The plugin looks at every email that Discourse makes a post from: one to a category, one to a group, and one that replies to a post. It finds a patch in an email whose plain text has, in order:
+
+1. a `---` line, alone on its line
+2. a diffstat, with a line such as ` greeting.rb | 4 ++--` or ` logo.png | Bin 0 -> 68 bytes`
+3. a line that starts with `diff --git`
+
+That is what [`git format-patch`](https://git-scm.com/docs/git-format-patch) writes and `git send-email` sends.
+
+The plugin leaves every other email to Discourse, such as a cover letter, which has no diff, and a reply that quotes a patch with `>`.
+
+Discourse decides who may send email to the forum.
+
+## The parts of the post
+
+| Part | Where it comes from |
+| - | - |
+| Title | The email's subject, when the email starts a topic |
+| Text | The commit message, in a code block. The forum makes no link, mention, or formatting of anything in it. |
+| Author line | The author's name. Their address isn't in it. An author with no name has no line. |
+| Diff | The text after the `---` line: any notes, the diffstat, and the diff. |
+| "Patch file" and the command | A link to the patch as a file, and the command that applies it. They are there while `git patches serve files` is on. |
+
+The author is the one that `git am` credits: the one in the `From:` line at the top of the email's body, or, when there is none, in the email's From header. The post's account is the sender's, whoever the author is.
+
+## The patch file
+
+The file is at `/git-patches/` on the forum, under the number of the post in Discourse's database, as in `https://forum.example.com/git-patches/42.patch`. It is in the form that `git format-patch` writes, with the author's name and address, the date, the subject, the message, and the diff. No other header of the email is in it.
+
+Anyone who can see the post can open the file, and nobody else can. A file that you can't open answers with error 404, as does one that isn't there. While a post is hidden, only people who can see hidden posts can open its file.
+
+## Known limits
+
+- **The plugin doesn't check that a patch applies.** It doesn't have your project's files.
+- **Patches in attachments and in HTML alone aren't found.**
+- **Discourse's `max post length` limits a patch.** Discourse refuses a longer one from a member, and cuts it short from anyone else.
+- **There is no file of a whole series.** Readers apply its patches one at a time.
+- **The file has no `Message-ID`**, so `git am --message-id` adds nothing to the commit.
+- **A reply can be taken for a patch.** When someone answers a patch with all of it under their words and no `>` before its lines, the email has a patch in it, and the plugin credits it to them.

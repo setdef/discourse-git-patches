@@ -1,20 +1,26 @@
 # Security policy
 
-## Report a vulnerability privately
+## Report a vulnerability
 
-Report a vulnerability in discourse-git-patches through GitHub's private vulnerability reporting, never in its [forum category](https://forum.setdef.com/c/discourse-git-patches), in an email thread, or anywhere else others can read it:
+Report it in private, with [GitHub's private vulnerability reporting](https://github.com/setdef/discourse-git-patches/security/advisories/new). Don't report it in a forum topic, an email to the forum, or a GitHub issue, because anyone can read those.
 
-1. Open [the repository's Security tab](https://github.com/setdef/discourse-git-patches/security) and choose **Report a vulnerability**, or go straight to [a new private advisory](https://github.com/setdef/discourse-git-patches/security/advisories/new).
-2. Fill in the form. Only the project's maintainers can see what you send.
+Say:
 
-If you aren't sure that a problem is a vulnerability, report it privately anyway.
+- what someone could do with it, and what they need first, such as an account on the forum
+- the steps that show it, with an email that does, if an email causes it
+- the versions of the plugin and of Discourse
+- the version of Git, if it is about applying a patch file
 
-## What to include
+Put invented names and addresses in any email you include.
 
-- The plugin's version: the release tag you cloned, or the commit if you cloned a branch.
-- Your Discourse version, from `/admin` on your forum.
-- How to reproduce the problem: the plugin's settings, the patch email you sent, and what happened.
+A fault in how the plugin reads an email, keeps a patch, shows it, or serves its file is a vulnerability in this plugin. Examples are a patch file that someone can open without being able to see its post, a patch file that `git am` makes a different commit of than of the email it came in, and a script in an email that a reader's browser runs.
 
-## Which versions get fixes
+## Supported versions
 
-[The README's Compatibility section](README.md#compatibility) names the Discourse version the plugin works with. It makes no promise that an earlier release gets a fix. A fix ships in a new release, so install [the latest release](https://github.com/setdef/discourse-git-patches/releases/latest).
+Fixes ship in a new release. Run the [latest release](https://github.com/setdef/discourse-git-patches/releases/latest) to have them. Earlier releases have no promise of fixes.
+
+## Risks that stay with you
+
+- **Who sent an email.** The plugin doesn't check senders.
+- **Who wrote a patch.** An email can credit any author, and nobody checks that name. The same is true of every patch that `git am` reads.
+- **What a patch does.** Read the commit that `git am` makes before you build it, run it, or push it. [Apply a patch](docs/apply-patches.md) has what to look for.
