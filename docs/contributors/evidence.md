@@ -1,0 +1,54 @@
+# Evidence
+
+Anyone can check what this project says of itself. [Checks to run](#checks-to-run) has the commands, and [Ways to be wrong](#ways-to-be-wrong) is for when one has passed.
+
+## Checks to run
+
+`ruby bin/check-everything` runs all of these in this order, and `ruby bin/check-everything lint specs` runs those two. Both need `BUNDLE_PATH`, as [CONTRIBUTING.md](../../CONTRIBUTING.md#committing-to-the-trunk) says. The times are for a computer that has run the command before.
+
+| Question | Check | Command | Minutes |
+| - | - | - | - |
+| Is the Ruby as RuboCop and Syntax Tree have it? | `lint`, `format` | `bundle exec rubocop .`, and the `stree` command in [CONTRIBUTING.md](../../CONTRIBUTING.md#quality-gates) | 1 |
+| Do the Git commands in the pages run? | `commands` | `ruby bin/run-documented-commands` | 1 |
+| Do the parts that need no Discourse do what they should, with every line and branch run? Does the Git here read a name to its end and no further? Do the links lead somewhere, and is no file private? | `specs` | `bundle exec rspec spec/lib` | 2 |
+| Does `git am` make the same commit of a patch file as of the email, with the Git here? | `compare` | `bundle exec ruby bin/compare-with-git-am` | 2 |
+| The same of what `git send-email` sends? | `compare-sent` | `bundle exec ruby bin/compare-with-git-am --sent 500` | 4 |
+| The same with the Git in Discourse's image? | `compare-in-discourse` | `ruby bin/in-discourse bundle exec ruby plugins/discourse-git-patches/bin/compare-with-git-am 12000` | 6 |
+| Does the plugin do what it should in Discourse, within its budgets of processor time? | `specs-in-discourse` | `ruby bin/rspec-in-discourse` | 8 |
+| Does a post show what it should in a browser? `tmp/screenshots/index.html` has a picture of each state to look at. | `browser` | `ruby bin/browse-in-discourse` | 3 |
+| Do posts that each earlier version made survive an upgrade? | `upgrade` | `ruby bin/rehearse-upgrade` | 3 |
+| Would a spec fail if the code were wrong? | `mutants` | `ruby bin/stryker-in-discourse` | 240 |
+
+`commands` and `compare-sent` need `git send-email`, which some systems have in another package than Git. Every command that has `discourse` in its name, and `upgrade`, need podman or docker, and fetch Discourse and its gems the first time, which takes ten minutes more. `upgrade` also needs the repository's tags. Only one of them runs at a time with one copy of Discourse: another waits, and says so.
+
+Give `bin/compare-with-git-am` a number of emails and a seed to try others: `bundle exec ruby bin/compare-with-git-am 2000 50000`. With `--repository=PATH` it sends the commits of a repository that you have the right to copy, in a clone, and changes nothing there.
+
+To find out whether a spec catches one mutant, give `bin/stryker-in-discourse` the file: `ruby bin/stryker-in-discourse lib/git_patches/patch.rb`. A mutant can take a limit off a program that writes without end, so use it rather than Stryker alone, which fills the disk.
+
+## Ways to be wrong
+
+A test has passed. These are the ways that it can pass and you can still be wrong.
+
+**The patch came from a stranger.** Discourse skips most validation for a sender with no account, so a spec about a setting that restricts posts passes whatever the setting does. Send the patch from an account.
+
+**Everything agrees.** The page, the file, and the saved patch come from one reading of the email, so they agree when that reading is wrong. Compare the file with `git am` of the email. `bin/compare-with-git-am` does that for thousands of invented emails.
+
+**The patches differ.** That can be no difference at all. `git mailinfo` hands over whatever follows a diff, such as a signature, and `git am` ignores it. Compare commits.
+
+**You asked Git, and not the Git you meant.** Versions read some emails differently, and Git 2.43.0 credits some to whatever is in memory. On macOS, the git on your path is a program that looks for Git. It starts others, so it fails where it may start none. The specs use the `git` on your path. Its options can mislead as well: `git mailinfo --encoding=UTF-8` converts nothing, and `-u` converts.
+
+**Discourse had the email first.** Which bytes the plugin gets depends on how the email came. POP3 polling hands the receiver the bytes. Direct delivery converts any that aren't UTF-8 before the receiver sees them, and Discourse converts them before it keeps the email. The plugin trusts the first by its source and its encoding in Ruby, and works out the second from what it saw in `handle_mail`, so a spec that calls the receiver with a string tests neither. Post to `handle_mail` and run the job, or poll a server.
+
+**The posts were made by a spec.** Posts built to look old have the faults that their author thought of. `bin/rehearse-upgrade` has the old version's code make them.
+
+**There was nothing to do.** A script that finds no work exits with 0 unless somebody makes it fail.
+
+**A mutant survived, so you wrote a spec.** See first whether you can delete the code. And when an option seems needed because Discourse's source mentions it, check that Discourse gets that far.
+
+**The run was not the one before it.** Discourse caches compiled Ruby by the folder it came from, and the rehearsal loads this plugin from another folder than the specs do. Where the two share a cache, Discourse doesn't boot.
+
+**Git signed your work.** It puts the committer into some emails it writes, and a wrapper or a hook can choose the committer. Look at what a script is about to keep.
+
+**The email was real.** Then it belongs to whoever wrote it, and neither a public archive nor the need for realism is a license to copy it. Invent one that shows the same thing.
+
+**A mutant died of something else.** A full disk, a busy port, or a folder that two runs share fails every spec, and so kills every mutant. `bin/stryker-in-discourse` has another folder for what may fill a disk, and prints how full it is. Each spec makes the folders that it uses, and asks the system for a port.

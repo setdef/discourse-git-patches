@@ -1,0 +1,135 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Runs each Git command that README.md and the pages in docs/ have, in a clone with
+# invented commits made for it, and says which fail. Sends no email: git send-email
+# hands it to a program that drops it. Exits 1 if one fails, or if there is none.
+#
+# Usage: ruby bin/run-documented-commands
+# Needs git send-email, which some systems have in another package than Git. It takes about
+# half a minute.
+#
+# Runs no command of a forum's server. bin/browse-in-discourse runs the one under a diff,
+# and bin/rspec-in-discourse runs the task.
+
+require "open3"
+require "tmpdir"
+require_relative "../spec/comparison/sent_commits"
+require_relative "../spec/lib/git_clone"
+require_relative "../spec/lib/repository_files"
+
+# The commands in the pages.
+module DocumentedCommands
+  # A block of commands, and a line of one with a prompt.
+  BLOCK = /^ *```sh\n(.*?)^ *```/m
+  PROMPT = /^\$ (.*)$/
+  FENCED = /^ *(`{3,}).*?^ *\1$/m
+
+  # A command in a sentence. One of two words is the name of a program, and the names of
+  # the plugin's settings start as its commands do.
+  INLINE = /`(git (?!patches)[\w-]+ [^`\n]+|git --version)`/
+  SERVER = /launcher|rake|curl/
+
+  # What a reader puts in place of a name.
+  READERS = { "<encoding>" => "ISO-8859-1" }.freeze
+
+  # Returns the commands by the page that they are in.
+  def self.all
+    pages = RepositoryFiles.matching("{README.md,docs/*.md}")
+    pages.transform_values { |text| commands_in(text.force_encoding("UTF-8")) }
+  end
+
+  def self.commands_in(text)
+    found = [BLOCK, PROMPT].flat_map { |pattern| text.scan(pattern).flatten }
+    found += text.gsub(FENCED, "").scan(INLINE).flatten
+    found.grep_v(SERVER).map { |command| command.strip.gsub(/<\w+>/, READERS) }.uniq
+  end
+  private_class_method :commands_in
+end
+
+# A clone of a project, with two commits to send.
+class Reader
+  # Writes what a person would in the files that Git opens.
+  EDITOR = 'ARGV.each { |f| File.write(f, File.read(f).gsub(/[*]{3}.*[*]{3}/, "Greet people")) }'
+
+  # The patch is the one that a forum would serve, and takes the last commit back.
+  PREPARE = <<~SH
+    git init -q -b main
+    git config user.name Ada
+    git config user.email ada@example.com
+    git config sendemail.sendmailcmd "$SENDMAIL"
+    git config sendemail.confirm never
+    git config sendemail.to patches@forum.example.com
+    for text in one two three; do
+      echo $text >a
+      git add a
+      git commit -q -m $text
+    done
+    git update-ref refs/remotes/origin/main HEAD~2
+    mkdir ~/Downloads
+    printf 'From: Ada <ada@example.com>\\nSubject: [PATCH] Greet\\n\\n---\\n' >~/Downloads/42.patch
+    git diff -R HEAD~1 HEAD >>~/Downloads/42.patch
+  SH
+
+  # Leaves git am where somebody has made the change that it couldn't.
+  START_AM = <<~SH
+    sed s/three/four/ ~/Downloads/42.patch | git am && exit 1
+    echo four >a
+    git add a
+  SH
+
+  def initialize(folder)
+    @clone = File.join(folder, "clone")
+    @email = File.join(folder, "email")
+    Dir.mkdir(@clone)
+    keeper = program(folder, "keep.rb", SentCommits::KEEPER)
+    editor = program(folder, "edit.rb", EDITOR)
+    programs = { "GIT_EDITOR" => editor, "SENDMAIL" => "#{keeper} \"#{@email}\"" }
+    @environment = GitClone::ENVIRONMENT.merge(programs, "HOME" => folder)
+    prepare(PREPARE)
+  end
+
+  # Returns what the command prints when it fails.
+  def failure_of(command)
+    prepare(START_AM) if command.match?(/git am --(?:abort|continue)/)
+    command += " <~/Downloads/42.patch" if command == "git am --message-id"
+    output, status = run(sends?(command) ? to_send(command) : command)
+    return output unless status.success?
+    "It sent nothing" if sends?(command) && !command.include?("--dry-run") && !File.exist?(@email)
+  end
+
+  private
+
+  def program(folder, name, code)
+    path = File.join(folder, name)
+    File.write(path, code)
+    "\"#{RbConfig.ruby}\" \"#{path}\""
+  end
+
+  def sends?(command) = command.start_with?("git send-email ")
+
+  # A command in a sentence can leave out which commits to send.
+  def to_send(command) = command.match?(/ -\d+\z| origin/) ? command : "#{command} -1"
+
+  def prepare(script)
+    output, status = run(script)
+    abort "Can't prepare a clone: #{output}" unless status.success?
+  end
+
+  def run(script) =
+    Open3.capture2e(@environment, "sh", "-ec", script, stdin_data: "", chdir: @clone)
+end
+
+abort "git send-email is needed" unless SentCommits.possible?
+
+commands = DocumentedCommands.all.flat_map { |page, found| found.map { |command| [page, command] } }
+abort "The pages have no commands" if commands.empty?
+failed =
+  commands.select do |page, command|
+    problem = Dir.mktmpdir { |folder| Reader.new(folder).failure_of(command) }
+    puts "#{problem ? "FAIL" : "ok  "} #{page}: #{command}"
+    puts problem if problem
+    problem
+  end
+puts "#{commands.size} commands, #{failed.size} failed"
+exit(failed.empty?)

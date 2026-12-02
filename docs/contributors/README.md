@@ -1,6 +1,6 @@
 # Contributor documentation
 
-You have read the code, its specs, and its doc comments, and something still looks odd, or you know a better way. This page is for that moment. The rules for making a change are in [CONTRIBUTING.md](../../CONTRIBUTING.md).
+You have read the code, its specs, and its doc comments, and something still looks odd, or you know a better way. This page is for that moment. [Evidence](evidence.md) is for the next one, when a test has passed and you wonder whether to believe it. The rules for making a change are in [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ## A page that can differ from its file
 

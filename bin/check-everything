@@ -1,0 +1,61 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Runs every check of this repository, each after those that take less time, and says
+# which failed and how long each took. Exits 1 if one fails.
+# docs/contributors/evidence.md says what each tells you, and what it needs.
+#
+# Usage: ruby bin/check-everything [CHECK...]
+# CHECK is the name of a check below, such as lint. The default is all of them.
+# BUNDLE_PATH has to be the folder outside the repository that the gems are in.
+
+require "open3"
+
+ROOT = File.expand_path("..", __dir__)
+BUNDLED = %w[bundle exec].freeze
+COMPARE = [*BUNDLED, "ruby", "bin/compare-with-git-am"].freeze
+IN_DISCOURSE = "plugins/discourse-git-patches/bin/compare-with-git-am"
+
+ruby_files = Open3.capture2("git", "ls-files", "*.rb", "*.rake", "*.thor", chdir: ROOT).first.split
+executables = Dir.glob("bin/*", base: ROOT)
+
+checks = {
+  "lint" => [*BUNDLED, "rubocop", "."],
+  "format" => [*BUNDLED, "stree", "check", "Gemfile", *ruby_files, *executables],
+  "commands" => %w[ruby bin/run-documented-commands],
+  "specs" => [*BUNDLED, "rspec", "spec/lib"],
+  "compare" => [*COMPARE, "2000"],
+  "compare-sent" => [*COMPARE, "--sent", "500"],
+  "compare-in-discourse" => ["ruby", "bin/in-discourse", *BUNDLED, "ruby", IN_DISCOURSE, "12000"],
+  "specs-in-discourse" => %w[ruby bin/rspec-in-discourse],
+  "browser" => %w[ruby bin/browse-in-discourse],
+  "upgrade" => %w[ruby bin/rehearse-upgrade],
+  "mutants" => %w[ruby bin/stryker-in-discourse],
+}
+
+if ARGV.intersect?(%w[-h --help])
+  puts "Usage: ruby bin/check-everything [CHECK...]"
+  puts "Runs each CHECK, or every check, and says which failed and how long each took."
+  puts "CHECK is one of #{checks.keys.join(", ")}."
+  puts "docs/contributors/evidence.md says what each tells you, and what it needs."
+  exit
+end
+
+unknown = ARGV - checks.keys
+abort "There is no check named #{unknown.join(", ")}" if unknown.any?
+checks = checks.slice(*ARGV) if ARGV.any?
+
+results =
+  checks.map do |name, command|
+    puts "== #{name}: #{command.first(6).join(" ")}"
+    $stdout.flush
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    passed = system(*command, chdir: ROOT)
+    [name, passed, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started]
+  end
+
+puts
+results.each do |name, passed, seconds|
+  puts format("%-5s%7.1f minutes  %s", passed ? "ok" : "FAIL", seconds / 60, name)
+end
+exit(results.all? { |_name, passed, _seconds| passed })
