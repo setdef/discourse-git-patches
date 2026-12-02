@@ -149,6 +149,8 @@ RSpec.describe GitPatches::SavedPatch do
         acting_user: admin,
       ).change_owner!
       expect(patch_in(post)).to eq(sent)
+      UserAnonymizer.new(owner, admin).make_anonymous
+      expect(patch_in(post).author).to eq(sent.author)
     end
 
     it "shows no patch once its author deletes it, and shows it again once they undo that" do
@@ -176,6 +178,39 @@ RSpec.describe GitPatches::SavedPatch do
     post = ReviewableQueuedPost.pending.last.perform(admin, :approve_post).created_post
     expect(patch_in(post)).to eq(sent)
     expect(diffs(post)).to eq([sent.shown_diff])
+  end
+
+  describe "an account that an admin anonymizes" do
+    it "has its new name and address as the author, and no other, of a patch it sent as its author" do
+      post = deliver
+      UserAnonymizer.new(post.user, admin).make_anonymous
+      expect(post.reload.raw_email).to be_nil
+
+      author = patch_in(post).author
+      expect(author.name).to match(/\Aanon\d+\z/)
+      expect(author.address).to eq("#{author.name}@anonymized.invalid")
+      expect(diffs(post)).to eq([sent.shown_diff])
+      expect(html(post).text).to include("Author: #{author.name}")
+      expect(post.cooked).not_to include("Author: Ada")
+      file = GitPatches::PatchFile.new(patch_in(post)).to_s
+      expect(file).to start_with("From: #{author.name} <#{author.address}>\n")
+    end
+
+    it "leaves the author of a patch it sent for someone else" do
+      post = deliver(FixtureEmail.raw(:other_author))
+      UserAnonymizer.new(post.user, admin).make_anonymous
+      expect(patch_in(post).author).to eq(sent(:other_author).author)
+    end
+
+    it "changes a patch in a deleted post, and no one else's" do
+      post = deliver
+      other =
+        deliver(FixtureEmail.raw(:single).gsub("ada@", "cy@").sub("To:", "Message-ID: <b@x>\nTo:"))
+      PostDestroyer.new(admin, post).destroy
+      UserAnonymizer.new(post.user, admin).make_anonymous
+      expect(patch_in(post).author.address).to end_with("@anonymized.invalid")
+      expect(patch_in(other).author.address).to eq("cy@example.com")
+    end
   end
 
   describe "a patch whose changes aren't text" do
@@ -213,6 +248,15 @@ RSpec.describe GitPatches::SavedPatch do
       FixtureEmail.receiver(FixtureEmail.raw(:sent_latin1)).process!
       approved = ReviewableQueuedPost.pending.last.perform(admin, :approve_post).created_post
       expect_whole(approved)
+    end
+
+    it "keeps its changes when an admin anonymizes the account that sent it" do
+      before = patch_in(post)
+      UserAnonymizer.new(post.user, admin).make_anonymous
+      author = patch_in(post).author
+      expect(author.address).to end_with("@anonymized.invalid")
+      expect(patch_in(post)).to eq(before.with(author: author))
+      expect(file(post)).to start_with("From: #{author.name} <#{author.address}>\n")
     end
   end
 

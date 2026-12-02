@@ -43,4 +43,6 @@ after_initialize do
   Plugin::Filter.register(:after_post_cook) do |post, cooked|
     GitPatches::DrawnPatch.add_to(post, cooked)
   end
+
+  on(:user_anonymized) { |event| GitPatches::SavedPatch.anonymize(event[:user]) }
 end

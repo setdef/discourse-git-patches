@@ -18,7 +18,10 @@ module GitPatches
     # too, with other text.
     def create_post_with_attachments(options = {})
       if @git_patch_text && options[:raw].to_s.include?(@git_patch_text)
-        saved = SavedPatch.dump_emailed(@emailed_patch)
+        author_id = options[:user].id if @emailed_patch.patch.author.address.casecmp?(
+          from_email.to_s,
+        )
+        saved = SavedPatch.dump_emailed(@emailed_patch, author_id: author_id)
         fields = options[:custom_fields].to_h.merge(SavedPatch::FIELD => saved)
         options = options.merge(custom_fields: fields)
       end

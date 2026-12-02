@@ -9,21 +9,23 @@ module GitPatches
   module SavedPatch
     FIELD = "git_patch"
 
-    # The most bytes of a patch to keep, which Discourse keeps in a custom field.
-    LIMIT = 10_000_000
+    # The most bytes of a patch to keep. Discourse keeps 10,000,000 in a custom
+    # field, and author_id takes a few.
+    LIMIT = 9_999_900
 
     # What Discourse keeps of the patch.
-    def self.dump(patch)
+    # author_id: the ID of the account whose address the author's is, if one sent it.
+    def self.dump(patch, author_id: nil)
       values = patch.to_h.except(:author, :changes).transform_keys(&:to_s)
       author = { "name" => patch.author.name, "address" => patch.author.address }
-      values.merge(KeptChanges.dump(patch.changes), author)
+      values.merge(KeptChanges.dump(patch.changes), author, "author_id" => author_id)
     end
 
     # What Discourse keeps of an EmailedPatch: the patch, or the reason that it
     # isn't offered, and nothing of it.
-    def self.dump_emailed(emailed)
+    def self.dump_emailed(emailed, author_id: nil)
       problem = problem_with(emailed)
-      problem ? { "problem" => problem.to_s } : dump(emailed.patch)
+      problem ? { "problem" => problem.to_s } : dump(emailed.patch, author_id: author_id)
     end
 
     # Returns the reason that the patch of an EmailedPatch isn't offered, or nil.
@@ -42,5 +44,25 @@ module GitPatches
       text = Patch.members.without(:author, :changes).index_with { |name| values[name.to_s] }
       Patch.new(author: author, changes: KeptChanges.load(values), **text)
     end
+
+    # What Discourse keeps of patches, and of the reasons that they aren't offered.
+    def self.fields = PostCustomField.where(name: FIELD)
+
+    # Puts the name and address that Discourse has given an anonymized account in
+    # place of the author's, in every patch that the account sent as its author.
+    def self.anonymize(user)
+      anonymous = { "name" => user.username, "address" => user.email, "author_id" => nil }
+      each_by(user) do |post|
+        post.custom_fields[FIELD] = post.custom_fields[FIELD].merge(anonymous)
+        post.save_custom_fields
+        post.rebake!
+      end
+    end
+
+    def self.each_by(user, &block)
+      ids = fields.where("value::json->>'author_id' = ?", user.id.to_s).pluck(:post_id)
+      Post.with_deleted.where(id: ids).find_each(&block)
+    end
+    private_class_method :each_by
   end
 end

@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When a line of the message is one that Git takes for the start of the diff, the post's message ends before it, as the commit's does, and the diff starts there.
 - A patch file has the author's `From:` line above the commit message as well as in its headers.
 - The post of a patch has no author line when `git am` would record the author's address in place of the name.
+- When an admin anonymizes an account, the author of the patches that it sent as their author becomes the account's new name and address.
 
 ### Fixed
 

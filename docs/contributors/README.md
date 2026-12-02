@@ -76,6 +76,10 @@ When the plugin can't offer a patch, it could leave the email to Discourse and d
 
 People paste passwords, and an admin will ask to remove one line. A patch with a line removed would look like one that was sent that way, with the sender's name on it. Deleting the post is the only way, and the sender can send another.
 
+## Addresses erased, and names left
+
+Anonymizing an account changes the author that the plugin stored, and leaves names in the message and the diff. It looks half done. Discourse makes the same division: it replaces who the account is, erases its emails, and leaves what its owner wrote. The plugin stores an author's address, so it erases that where it's stored. An address that is only hidden is still kept.
+
 ## A narrow idea of a patch
 
 `git am` takes patches with no diffstat, in attachments, and in forms that `git format-patch` never writes. An email with a diff in it can also be people talking about one, and offering a review as somebody's commit is worse than leaving a patch to Discourse. A diffstat between a `---` line and a `diff --git` line is the cheapest sign that a program wrote the email.

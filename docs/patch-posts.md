@@ -74,6 +74,7 @@ Anyone who can see the post can open the file, and nobody else can. A file that 
 | Moves the post to another topic | Goes with it. The first post of a topic is copied, and the copy has a file at another address. |
 | Gives the post another owner | Doesn't change, and keeps its author |
 | Hides or deletes the post | Goes with it, and comes back with it |
+| Anonymizes the sender's account | May have [its author replaced](take-down.md#anonymized-accounts) |
 | Turns off `git patches enabled` | Isn't served until it is on again. Discourse stops showing it when it cooks the post again. |
 
 ## Known limits
@@ -86,3 +87,4 @@ Anyone who can see the post can open the file, and nobody else can. A file that 
 - **In the emails that Discourse sends about a post**, the HTML version has the diff, and the plain-text version doesn't.
 - **Discourse's watched words work on the message**, and not on the diff or on the author's name.
 - **A reply can be taken for a patch.** When someone answers a patch with all of it under their words and no `>` before its lines, the email has a patch in it, and the plugin credits it to them.
+- **After you merge two accounts**, anonymizing the one that is left doesn't change the authors of patches that the other one sent.

@@ -25,3 +25,18 @@ What the forum already sent out stays out: emails about the post, copies that pe
 A deleted post stays in the database with its patch and the email it came from. To remove them, an admin turns on the site setting `can permanently delete`, opens the deleted post, or the deleted topic for a first post, and chooses "Permanently delete". For a topic, that comes after its replies are permanently deleted. Discourse makes the admin who deleted a post wait five minutes before they can do that, but another admin can do it at once.
 
 Discourse also keeps its record of the email it received, which has the patch in it. Neither the plugin nor deleting the post removes that record.
+
+## Anonymized accounts
+
+When an admin anonymizes an account, the plugin replaces the author of each patch that the account sent as its author, in deleted posts too. The author is then the account's new name, such as `anon12345678`, and an address such as `anon12345678@anonymized.invalid`, both in the post and in the patch file. Discourse deletes the account's original emails.
+
+Four things don't change:
+
+- **The commit message**, in the post's text and in the patch file. A line such as `Signed-off-by: Ada Example <ada@example.com>` stays in both.
+- **The diff**, with any name or address in it.
+- **Patches that the account sent for someone else.** The author in them is another person.
+- **Patches that credit the person and that another account sent**, or that they sent from another address than the author's.
+
+To find these, search the forum for the person's name and address. The search finds text in diffs. It doesn't find an address that is only in a patch file, so look at the patches that others sent for that person. Take each one down as the rest of this page says.
+
+Anonymizing an account that another account was [merged](patch-posts.md#known-limits) into doesn't reach the patches of that other account.
