@@ -395,6 +395,12 @@ RSpec.describe "A hostile or malformed email" do
       expect(patch_in(post).changes).to end_with(line.b)
     end
 
+    it "is found by what the database can read of it" do
+      post = expect_taken(encoded("#{patch_body}+\0\n"))
+      expect(GitPatches::SavedPatch.fields_with_problem(:git)).to be_empty
+      expect(GitPatches::SavedPatch.each_post.map(&:id)).to eq([post.id])
+    end
+
     it "is offered up to the size that it is kept in" do
       count = GitPatches::SavedPatch::LIMIT * 3 / 4 / 100
       lines = "+#{"\xFF" * 98}\n".b

@@ -25,9 +25,11 @@ after_initialize do
   require_relative "lib/git_patches/mail_reader"
   require_relative "lib/git_patches/saved_patch"
   require_relative "lib/git_patches/drawn_patch"
+  require_relative "lib/git_patches/backfill"
   require_relative "lib/git_patches/receiver_extension"
   require_relative "lib/git_patches/delivery_extension"
 
+  require_relative "app/jobs/onceoff/git_patches_save_posted_diffs"
   require_relative "app/jobs/regular/git_patches_redraw"
 
   GitPatches::GitProgram.runner = GitPatches::Sandbox.new if GitPatches::Sandbox.supported?

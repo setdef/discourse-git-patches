@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - The patch is kept apart from the post's text, like an attachment, and shown under it. No one can edit it, and it stays when the email it came in is erased.
+- `rake git_patches:save` shows the patches of emails that arrived before the plugin was installed. It changes old topics, and publishes the authors' addresses in their patch files, so it lists the posts first. It also lists the posts whose emails have patches that can't be offered, with the reasons.
 - A post that says why a patch that arrived can't be offered, such as that Git reads no address for its author, or that Discourse may have converted the email from another character set. Discourse trimmed such an email, or refused it as empty, or posted a download that differed from what its author sent.
 
 ### Changed
@@ -19,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Git reads every part of an email. The text of an HTML version or an attachment is in the commit message, or below the diff, as it is for `git am`.
 - A post's text has the commit message and not the diff. Nor is the diff in the plain-text version of the emails that Discourse sends about a post, in the review queue, or where Discourse looks for watched words.
 - A post has the sentence "This patch was sent by email." when its commit message alone is too short or too long for a post.
+- Once, after the upgrade, while the plugin is on, Discourse moves the diff out of the text of posts that v0.1.0 and v0.1.1 made. [Upgrade](docs/upgrade.md#from-v010-or-v011) lists the posts that it leaves as they are, and the patch files that are gone. Files are no longer served for emails that arrived before the plugin was installed, or while it was off, until you run `rake git_patches:save`.
 - A patch in an email with unencoded characters that [Discourse may have changed](docs/patches-not-offered.md#characters-that-discourse-may-have-changed), such as the "ë" in a name, isn't offered, unless the email came over POP3 or direct delivery. With direct delivery, the plugin remembers [how such an email arrived](docs/patches-not-offered.md#what-the-plugin-remembers-of-email), and keeps none of it. `git send-email --transfer-encoding=quoted-printable` sends the patch without them.
 - A forwarded patch isn't offered. Discourse does with the email what it does with any that is forwarded, as `forwarded emails behaviour` is set. v0.1.1 posted the patch whole, and credited it to the person who forwarded it.
 - Turning `git_patches_enabled` or `git_patches_serve_files` on or off changes the posts of patches, without waiting for Discourse to cook each again.

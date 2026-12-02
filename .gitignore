@@ -3,3 +3,4 @@ node_modules
 /auto_generated
 .eslintcache
 /coverage
+/tmp

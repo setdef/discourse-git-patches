@@ -1,0 +1,67 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Rehearses an upgrade from an old version of this plugin to this one, on a forum
+# made for it in Discourse's test image: the old version's code posts invented
+# patch emails, then this version's migrations and jobs run on what it posted.
+# Exits 1 if a check fails. It says what it checks.
+#
+# Usage: ruby bin/rehearse-upgrade [VERSION...]
+# VERSION is a tag or a commit of this repository, such as v0.1.1. The default is
+# every tag.
+# bin/in-discourse says what this needs.
+
+require "fileutils"
+require "open3"
+require "rbconfig"
+
+# Runs in the container.
+REHEARSE = <<~BASH
+  # Ruby that is compiled here has other paths than in any other run.
+  export BOOTSNAP_CACHE_DIR=/tmp/bootsnap
+  link=plugins/discourse-git-patches
+  trap 'rm -rf "$link"' EXIT
+  use() { rm -rf "$link" && ln -s "$1" "$link" && redis-cli flushall >/dev/null; }
+  run() { bin/rails runner "/plugin/spec/rehearsal/$1.rb"; }
+
+  mkdir /tmp/old
+  tar -x -C /tmp/old -f "/plugin/$1"
+  use /tmp/old
+  bin/rake db:migrate >/dev/null
+  run before
+  use /plugin
+  bin/rake db:migrate >/dev/null
+  run after
+BASH
+
+# The old version, where the container can read it. It may have no way to read
+# the repository's history.
+ARCHIVE = "tmp/rehearsal.tar"
+
+def archive(version)
+  path = File.expand_path("../#{ARCHIVE}", __dir__)
+  FileUtils.mkdir_p(File.dirname(path))
+  system("git", "-C", File.dirname(__dir__), "archive", "--output=#{path}", version) ||
+    abort("There is no version #{version}")
+end
+
+def tags
+  list, status =
+    Open3.capture2("git", "-C", __dir__, "tag", "--list", "v*", "--sort=version:refname")
+  status.success? ? list.split : []
+end
+
+versions = ARGV.empty? ? tags : ARGV
+abort "There is no tag to rehearse an upgrade from" if versions.empty?
+
+passed =
+  versions.map do |version|
+    puts "== From #{version}"
+    $stdout.flush
+    archive(version)
+    bash = ["bash", "-euo", "pipefail", "-c", REHEARSE, "rehearse-upgrade", ARCHIVE]
+    in_discourse = File.join(__dir__, "in-discourse")
+    system({ "PLUGIN_MOUNT" => "/plugin" }, RbConfig.ruby, in_discourse, *bash)
+  end
+FileUtils.rm_f(File.expand_path("../#{ARCHIVE}", __dir__))
+exit(passed.all?)

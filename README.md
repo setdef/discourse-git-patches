@@ -144,6 +144,8 @@ For admins:
 
 - [Set up a category for patches](docs/set-up-category.md): who may send patches, how series are posted, and review before posting.
 - [Take a patch down](docs/take-down.md): remove a patch or its author's address, and what happens when you anonymize an account.
+- [Save the patches of earlier posts](docs/earlier-posts.md): the `git_patches:save` task, for email that arrived before the plugin. Read it before you run the task, because you can't undo it.
+- [Upgrade](docs/upgrade.md): how to upgrade, and what happens by itself after an upgrade from v0.1.0 or v0.1.1.
 
 The [changelog](CHANGELOG.md) lists what changed in each version, and the [latest release](https://github.com/setdef/discourse-git-patches/releases/latest) has its notes. [docs/contributors/](docs/contributors/) is for people who change the plugin.
 

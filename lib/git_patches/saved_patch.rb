@@ -48,6 +48,10 @@ module GitPatches
     # What Discourse keeps of patches, and of the reasons that they aren't offered.
     def self.fields = PostCustomField.where(name: FIELD)
 
+    # What Discourse keeps of the patches that aren't offered for this reason.
+    def self.fields_with_problem(problem) =
+      fields.where("value::json->>'problem' = ?", problem.to_s)
+
     # Yields each post that has a saved patch, but for deleted ones.
     def self.each_post(&block)
       Post.where(id: fields.select(:post_id)).find_each(&block)

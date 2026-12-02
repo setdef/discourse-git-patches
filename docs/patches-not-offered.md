@@ -39,6 +39,7 @@ The plugin offers no patch that could be one of these:
 | - | - |
 | Over POP3 | Yes. Discourse hands over the email as it was sent. |
 | By direct delivery | Yes, with the bytes that were sent, when the plugin [remembers how the email arrived](#what-the-plugin-remembers-of-email). It doesn't when it was off then, when Discourse got to the email only after three days or 10,000 others like it, or when the mail receiver posts the email in the deprecated `email` parameter of Discourse's API. Nor is a patch offered when two emails arrived that Discourse makes the same text of. |
+| It is the stored email of an [earlier post](earlier-posts.md) | No |
 
 Only email in which every character beyond ASCII is in Latin-1 or Windows-1252 is affected. They have the letters of Western European languages, dashes such as "—", curly quotation marks, and "€". An email that also has a character such as "ż", "茶", or an emoji can't come from such a conversion.
 
@@ -61,7 +62,7 @@ This section is for the forum's admins. With direct delivery, while `git patches
 
 ### When Git isn't working
 
-If you are the forum's admin, look in the forum's log, at `/logs`, for an error with the message "Failed to read an email as a patch". In the forum's container, `git --version` has to work for the user that Discourse runs as, and print 2.47 or later. Once Git works, people can send these patches again.
+If you are the forum's admin, look in the forum's log, at `/logs`, for an error with the message "Failed to read an email as a patch". In the forum's container, `git --version` has to work for the user that Discourse runs as, and print 2.47 or later. Once Git works, the task in [Save the patches of earlier posts](earlier-posts.md) gives these posts their patches, but for those with [characters that Discourse may have changed](#characters-that-discourse-may-have-changed). People can also send them again.
 
 When one email has this reason and others don't, Git most likely took too long to read that email.
 
@@ -94,6 +95,6 @@ The plugin took the email for no patch, so Discourse made an ordinary post of it
 | The email was forwarded. | [Send the commit](send-patches.md#send-someone-elses-commit) with `git send-email`. |
 | The email quotes an email from the forum, with a secret key in it. | Send the patch in an email with no quotation. |
 | The patch has more than 500,000 places where such a key could start, in runs of hexadecimal digits, which is too many to look up. | Split the commit, or [send the file as binary](#send-a-file-as-binary). |
-| The email arrived while the plugin was off or not installed, or while it was failing. | Send it again. |
+| The email arrived while the plugin was off or not installed, or while it was failing. | Nothing. An admin can [save the patches of earlier posts](earlier-posts.md). |
 
 When an email makes no post at all, Discourse refused it, or it waits for review. Admins find the reason under "Email logs" in the admin pages, in the "Rejected" log, and find waiting posts in the review queue.

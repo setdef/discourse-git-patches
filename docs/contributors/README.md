@@ -72,6 +72,10 @@ The plugin looks for a patch with its patterns, and then asks Git, which would k
 
 When the plugin can't offer a patch, it could leave the email to Discourse and do no harm. But Discourse cuts an email at its first `---` line, which in a patch comes before the diff, and refuses an email with nothing above that line. A commit with only a subject is such an email. Its sender is told that it was empty, and the forum is told nothing. A post with a reason on it tells both, and because there is a post, Discourse keeps the whole email for staff.
 
+## One upgrade that runs itself and one that doesn't
+
+Two kinds of old post get their patches, by a job that Discourse runs and by a task that an admin runs. One path would be less code. They differ in what they publish. The job moves a diff that is already on the page. The task shows readers of an old topic a diff and an address that they have never been able to see, and nobody but the admin can decide that for the people who sent them.
+
 ## No way to redact a patch
 
 People paste passwords, and an admin will ask to remove one line. A patch with a line removed would look like one that was sent that way, with the sender's name on it. Deleting the post is the only way, and the sender can send another.
