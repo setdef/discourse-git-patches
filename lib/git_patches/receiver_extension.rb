@@ -1,21 +1,31 @@
 # frozen_string_literal: true
 
 module GitPatches
-  # Prepended to Email::Receiver. Its select_body returns the body of every
-  # post Discourse makes from an email, as [text, elided text, format], after
-  # trimming the email. For an email that carries a patch that can be offered,
-  # this returns the untrimmed PatchPost instead. Every other email goes to
-  # Discourse's own select_body, trimmed as before, and so does any that the
-  # plugin fails on.
+  # Prepended to Email::Receiver. For an email that carries a patch that can be
+  # offered, its select_body, which returns the body of the post as [text, elided
+  # text, format], returns the commit message in place of the email as Discourse
+  # trims it, and its create_post_with_attachments saves the patch with the post.
+  # Every other email goes to Discourse, trimmed as before, and so does any that
+  # the plugin fails on.
   module ReceiverExtension
-    BYLINE = ->(name) { I18n.t("git_patches.byline", name: name) }
+    # Discourse makes the posts of the email inside a forwarded one through here
+    # too, with other text.
+    def create_post_with_attachments(options = {})
+      if @git_patch_text && options[:raw].to_s.include?(@git_patch_text)
+        saved = SavedPatch.dump(@emailed_patch.patch)
+        fields = options[:custom_fields].to_h.merge(SavedPatch::FIELD => saved)
+        options = options.merge(custom_fields: fields)
+      end
+      super(options)
+    end
 
     private
 
     def select_body(...)
-      patch = carried_patch if SiteSetting.git_patches_enabled && !is_bounce?
-      return super unless patch
-      [PatchPost.new(patch, byline: BYLINE).to_s, "", ::Email::Receiver.formats[:plaintext]]
+      @emailed_patch = carried_patch if SiteSetting.git_patches_enabled && !is_bounce?
+      return super unless @emailed_patch
+      @git_patch_text = git_patch_text
+      [@git_patch_text.dup, "", ::Email::Receiver.formats[:plaintext]]
     end
 
     # The patch the email carries, or nil when it carries none, is a forwarded one,
@@ -25,7 +35,7 @@ module GitPatches
       emailed = MailReader.read(raw_email)
       return if emailed.nil?
       report(emailed.error) if emailed.error
-      emailed.offered
+      emailed unless SavedPatch.problem_with(emailed)
     rescue StandardError => e
       report(e)
       nil
@@ -33,6 +43,16 @@ module GitPatches
 
     def report(error)
       Discourse.warn_exception(error, message: "Failed to read an email as a patch")
+    end
+
+    def git_patch_text
+      shortest = [SiteSetting.min_first_post_length, SiteSetting.min_post_length].max
+      lengths = shortest..SiteSetting.max_post_length
+      PostText.new(
+        @emailed_patch.patch,
+        lengths: lengths,
+        filler: I18n.t("git_patches.by_email"),
+      ).to_s
     end
   end
 end

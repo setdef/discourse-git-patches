@@ -1,7 +1,9 @@
 en:
   site_settings:
-    git_patches_enabled: "Post each incoming email in git format-patch form untrimmed, with its diff in a code block. When off, the plugin does nothing: Discourse trims these emails like any other, and the forum serves no patch files."
-    git_patches_serve_files: "Serve each patch posted from an email as a file for git am, to anyone who can see the post, and show a link and the command that applies it under the post. The file has the patch author's name and email address."
+    git_patches_enabled: "Save the patch in each incoming email that git am can apply, and show its diff under the post. When off, the plugin does nothing: Discourse trims these emails like any other, shows no diffs, and serves no patch files."
+    git_patches_serve_files: "Serve each patch as a file for git am, to anyone who can see its post, and show a link and the command that applies it under the diff. The file has the patch author's name and email address."
   git_patches:
     byline: "Author: %{name}"
+    by_email: "This patch was sent by email."
     file: "Patch file"
+    too_long: "This diff is too long to show here."

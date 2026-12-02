@@ -36,7 +36,7 @@ git config sendemail.to patches@forum.example.com
 
    Where Git added recipients, it asks before it sends. If it asks which 8-bit encoding to declare, press Enter, whatever encoding your files are in. `git send-email --8bit-encoding=<encoding>` answers that question beforehand and labels the email, and changes none of the bytes of the diff.
 
-The subject of the email is the title of the topic. [What a patch's post shows](patch-posts.md) describes the rest. If the forum refuses your email, it usually emails you the reason.
+The subject of the email is the title of the topic, and the commit message is the text of its post. [What a patch's post shows](patch-posts.md) describes the rest. If the forum refuses your email, it usually emails you the reason.
 
 ## Send a new version
 

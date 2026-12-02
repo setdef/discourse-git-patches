@@ -33,20 +33,49 @@ Discourse decides who may send email to the forum.
 | Diff | The text after the `---` line: any notes, the diffstat, and the diff. When a line of the message starts with `diff -`, with `Index: `, or with `--- ` and a name, Git applies what it can from there on, so the diff starts at that line, and the message ends before it. To keep such a line in a message, indent it. |
 | "Patch file" and the command | A link to the patch as a file, and the command that applies it. They are there while `git patches serve files` is on. |
 
+When a message is too short or too long for a post on that forum, the text has the sentence "This patch was sent by email." after it or in its place.
+
 The author is the one that `git am` credits: the one in the `From:` line at the top of the email's body, or, when there is none, in the email's From header. The post's account is the sender's, whoever the author is.
+
+The text is an ordinary post's text, which people edit as they do any other. The author line, the diff, and the command aren't in it, so they aren't in the editor, and no edit changes them.
+
+### What the diff shows in place of some characters
+
+A page can't show every character that a file can have:
+
+- a control character, such as an escape, is shown as a symbol, such as `␛`
+- a character that changes the direction of text is shown as a code, such as `<U+202E>`
+- "�" is shown for bytes that aren't UTF-8, such as those of a letter in Latin-1
+
+The patch file has the characters as they were sent.
+
+### A diff too long to show
+
+A page shows diffs of up to 150,000 characters. In place of a longer one, it shows the diffstat and the sentence "This diff is too long to show here." If the diffstat is longer than that too, only the sentence is there. The patch file has the whole diff. Discourse's `max post length` limits only the post's text.
 
 ## The patch file
 
 The file is at `/git-patches/` on the forum, under the number of the post in Discourse's database, as in `https://forum.example.com/git-patches/42.patch`. It is in the form that `git format-patch` writes, with the author's name and address, the date, the subject, the message, and the diff. No other header of the email is in it. `git am` makes one commit of the file.
 
-Anyone who can see the post can open the file, and nobody else can. A file that you can't open answers with error 404, as does one that isn't there. While a post is hidden, only people who can see hidden posts can open its file.
+Anyone who can see the post can open the file, and nobody else can. A file that you can't open answers with error 404, as does one that isn't there. While a post is deleted, nobody can open its file. While it is hidden, only people who can see hidden posts can.
+
+## What happens to the patch later
+
+| If someone | The patch |
+| - | - |
+| Edits the post | Doesn't change |
+| Moves the post to another topic | Goes with it. The first post of a topic is copied, and the copy has a file at another address. |
+| Gives the post another owner | Doesn't change, and keeps its author |
+| Hides or deletes the post | Goes with it, and comes back with it |
+| Turns off `git patches enabled` | Isn't served until it is on again. Discourse stops showing it when it cooks the post again. |
 
 ## Known limits
 
 - **The plugin doesn't check that a patch applies.** It doesn't have your project's files.
 - **Patches in attachments, in HTML alone, and in forwarded email aren't found.**
-- **Some patches are found and not offered.** Discourse trims their emails like any other.
-- **Discourse's `max post length` limits a patch.** Discourse refuses a longer one from a member, and cuts it short from anyone else.
+- **Some patches are found and not offered**, such as one larger than 10 MB. Discourse trims their emails like any other.
 - **There is no file of a whole series.** Readers apply its patches one at a time.
 - **The file has no `Message-ID`**, so `git am --message-id` adds nothing to the commit.
+- **In the emails that Discourse sends about a post**, the HTML version has the diff, and the plain-text version doesn't.
+- **Discourse's watched words work on the message**, and not on the diff or on the author's name.
 - **A reply can be taken for a patch.** When someone answers a patch with all of it under their words and no `>` before its lines, the email has a patch in it, and the plugin credits it to them.

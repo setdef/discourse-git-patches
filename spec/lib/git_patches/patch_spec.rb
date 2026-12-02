@@ -74,6 +74,15 @@ RSpec.describe GitPatches::Patch do
     end
   end
 
+  describe "#diffstat" do
+    it "is what comes before the first line that starts a file's changes" do
+      stat = "See diff --git below.\n x | 1 +"
+      files = "diff --git a/x b/x\ndiff --git a/y b/y\n"
+      patch = patch_of(:single).with(changes: "---\n#{stat}\n\n#{files}")
+      expect(patch.diffstat).to eq(stat)
+    end
+  end
+
   describe "#commit_message" do
     it "is the summary, a blank line, and the message" do
       expect(patch_of(:single).commit_message).to eq(<<~MESSAGE.chomp)

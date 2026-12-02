@@ -14,25 +14,28 @@ end
 
 require_relative "lib/git_patches/engine"
 require_relative "lib/git_patches/patch"
-require_relative "lib/git_patches/patch_post"
+require_relative "lib/git_patches/post_text"
+require_relative "lib/git_patches/patch_view"
 require_relative "lib/git_patches/patch_file"
 require_relative "lib/git_patches/apply_note"
 
 after_initialize do
   require_relative "lib/git_patches/sandbox"
   require_relative "lib/git_patches/mail_reader"
+  require_relative "lib/git_patches/saved_patch"
+  require_relative "lib/git_patches/drawn_patch"
   require_relative "lib/git_patches/receiver_extension"
 
   GitPatches::GitProgram.runner = GitPatches::Sandbox.new if GitPatches::Sandbox.supported?
 
   reloadable_patch { ::Email::Receiver.prepend(GitPatches::ReceiverExtension) }
 
-  on(:post_process_cooked) do |doc, post|
-    next unless SiteSetting.git_patches_enabled && SiteSetting.git_patches_serve_files
-    next unless post.via_email? && GitPatches::MailReader.patch(post.raw_email)
+  register_post_custom_field_type(GitPatches::SavedPatch::FIELD, :json)
 
-    url = "#{Discourse.base_url}/git-patches/#{post.id}.patch"
-    note = GitPatches::ApplyNote.new(url, label: I18n.t("git_patches.file"))
-    doc.add_child(note.to_html)
+  # Discourse keeps these of a post that waits for a moderator to approve it.
+  NewPostManager.add_plugin_payload_attribute(:custom_fields)
+
+  Plugin::Filter.register(:after_post_cook) do |post, cooked|
+    GitPatches::DrawnPatch.add_to(post, cooked)
   end
 end

@@ -26,11 +26,13 @@ Or you can turn on "Category mirrors a mailing list" for that category alone. Di
 
 To have staff approve patches, set "Require moderator approval of new topics for..." to "Everyone" in the category's moderation settings, and the same choice for replies, where patches can be replies. Discourse posts those from admins and moderators at once.
 
-In the review queue, choose the envelope icon beside the title to read the whole email.
+The review queue shows a patch's commit message and not its diff. Choose the envelope icon beside the title to read the whole email. When you approve the post, its patch is shown and offered as any other.
+
+Discourse checks a post's title and text, so it finds a watched word in a commit message. It finds none in a diff or in an author's name, because they aren't in the text.
 
 ## Patches sent to a group
 
-A patch that someone sends to a group's incoming address becomes a private message to that group. Only the people in the message can open the patch file.
+A patch that someone sends to a group's incoming address becomes a private message to that group, with the diff under it. Only the people in the message can open the patch file.
 
 ## Patch files
 

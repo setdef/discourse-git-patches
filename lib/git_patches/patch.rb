@@ -40,5 +40,8 @@ module GitPatches
       # What Git applies, as text: bytes that aren't UTF-8 are replaced. It has no
       # `---` line.
       def shown_diff = changes.sub(SEPARATOR, "").force_encoding(Encoding::UTF_8).scrub
+
+      # What comes before the first file's changes in the diff.
+      def diffstat = shown_diff.partition(/^diff --git /).first.rstrip
     end
 end

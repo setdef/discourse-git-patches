@@ -4,11 +4,12 @@ A [Discourse](https://www.discourse.org/) plugin for forums that take patches by
 
 [![Discourse Plugin](https://github.com/setdef/discourse-git-patches/actions/workflows/discourse-plugin.yml/badge.svg)](https://github.com/setdef/discourse-git-patches/actions/workflows/discourse-plugin.yml)
 
-Discourse can turn an email into a topic, but it trims what it takes for signatures and quotations, and that takes the diff out of a patch. Its setting `trim incoming emails` can turn that off, but for every email on the forum, and the diff is then Markdown. With this plugin, a patch arrives whole, and other email is trimmed as before:
+Discourse can turn an email into a topic, but it trims what it takes for signatures and quotations, and that takes the diff out of a patch. Its setting `trim incoming emails` can turn that off, but for every email on the forum, and the diff is then Markdown, in text that people can edit. With this plugin, a patch arrives whole, and other email is trimmed as before:
 
 - **Readers see the whole commit:** its message, its author's name, and its diff in a code block with syntax highlighting.
 - **Maintainers apply it with one command**, shown under the diff. It makes a commit with the author, message, and changes that arrived.
-- **Only people who can see a post can open its patch.**
+- **Editing a post never changes its patch**, because Discourse keeps the patch apart from the post's text.
+- **Only people who can see a post can open its patch**, and nobody can open it once the post is deleted.
 
 Use it if you run a self-hosted Discourse forum for a project that takes patches by email, or that will. The people who send patches need no plugin, no browser, and, if you allow it, no account on your forum.
 
@@ -125,7 +126,7 @@ Both settings are in the admin site settings, and both are on until you turn the
 
 | Setting | While it is on | While it is off |
 | - | - | - |
-| `git patches enabled` | The plugin posts patches, shows them, and serves their files. | The plugin does nothing. Discourse trims patches like any other email, and serves no patch files. |
+| `git patches enabled` | The plugin posts patches, shows them, and serves their files. | The plugin does nothing. Discourse trims patches like any other email, shows no diffs, and serves no patch files. Patches already saved come back when you turn it on again. |
 | `git patches serve files` | Anyone who can see a post can open its patch file, which has the author's name and email address. The command is under the diff. | Diffs are still shown, with no link or command, and nobody can open a patch file. |
 
 Discourse applies a change to either one to a post when it cooks the post again.
@@ -141,6 +142,7 @@ For people who send, read, or apply patches:
 For admins:
 
 - [Set up a category for patches](docs/set-up-category.md): who may send patches, how series are posted, and review before posting.
+- [Take a patch down](docs/take-down.md): remove a patch or its author's address.
 
 The [changelog](CHANGELOG.md) lists what changed in each version, and the [latest release](https://github.com/setdef/discourse-git-patches/releases/latest) has its notes. [docs/contributors/](docs/contributors/) is for people who change the plugin.
 

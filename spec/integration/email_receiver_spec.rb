@@ -12,7 +12,7 @@ RSpec.describe Email::Receiver do
     SiteSetting.email_in = true
   end
 
-  def deliver(fixture) = described_class.new(FixtureEmail.raw(fixture)).process!
+  def deliver(fixture) = FixtureEmail.receiver(FixtureEmail.raw(fixture)).process!
 
   def cooked(post) = Nokogiri::HTML5.fragment(post.cooked)
 
@@ -47,10 +47,12 @@ RSpec.describe Email::Receiver do
 
   describe "an email that carries a patch" do
     it "becomes a new topic whose post is the patch untrimmed" do
+      allow(Discourse).to receive(:warn_exception)
       post = deliver(:single)
+      expect(Discourse).not_to have_received(:warn_exception)
 
       expect(post.topic.title).to eq("[PATCH] Greet by name")
-      expect(post.raw).to eq(<<~RAW + diff_of(:single) + "```")
+      expect(post.raw).to eq(<<~RAW.chomp)
         ```text
         Greet by name
 
@@ -58,10 +60,6 @@ RSpec.describe Email::Receiver do
 
         Signed-off-by: Ada Example <ada@example.com>
         ```
-
-        <p>Author: Ada Example</p>
-
-        ```diff
       RAW
     end
 
@@ -85,37 +83,20 @@ RSpec.describe Email::Receiver do
       expect(post.user.email).to eq("ada@example.com")
     end
 
+    it "has no elided text, for Discourse to show in a message" do
+      text, elided, format = described_class.new(FixtureEmail.raw(:single)).send(:select_body)
+      expect(text).to include("Greet by name")
+      expect([elided, format]).to eq(["", described_class.formats[:plaintext]])
+    end
+
     it "becomes a reply when it answers a cover letter in a mailing list mirror" do
       category.update!(mailinglist_mirror: true)
       cover = deliver(:cover_letter)
       member = deliver(:series_member)
 
       expect(member.topic_id).to eq(cover.topic_id)
-      expect(member.raw).to start_with(
-        "```text\nDocument the greeting\n```\n\n<p>Author: Ada Example</p>\n\n````diff\n",
-      )
+      expect(member.raw).to eq("```text\nDocument the greeting\n```")
       expect(code_in(member).last.text).to eq(diff_of(:series_member))
-    end
-
-    it "is refused from an account, as any email is, when its post is longer than a post may be" do
-      Fabricate(
-        :user,
-        email: "ada@example.com",
-        trust_level: TrustLevel[4],
-        refresh_auto_groups: true,
-      )
-      SiteSetting.max_post_length = 200
-      expect { deliver(:single) }.to raise_error(Email::Receiver::InvalidPost)
-    end
-
-    it "is left to Discourse when someone forwards it" do
-      mail =
-        "From: Ada Example <ada@example.com>\nTo: patches@example.com\n" \
-          "Subject: Fwd: [PATCH] Greet by name\n\nSee this patch, please.\n\n" \
-          "---------- Forwarded message ----------\nFrom: Eve <eve@example.com>\n" \
-          "Subject: [PATCH] Greet by name\nTo: ada@example.com\n\n" + FixtureEmail.body(:single)
-      described_class.new(mail).process!
-      expect(Post.where(via_email: true).pluck(:raw).join).not_to include("```diff")
     end
 
     it "is trimmed as before when the plugin is off" do
