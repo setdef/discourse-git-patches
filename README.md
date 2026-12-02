@@ -116,7 +116,7 @@ The plugin is on as soon as the forum is rebuilt.
    git send-email --to=patches@forum.example.com -1
    ```
 
-   If no topic appears, look for the email in the admin pages under "Email logs": the "Rejected" log has the reason that Discourse refused it.
+   If no topic appears, look for the email in the admin pages under "Email logs": the "Rejected" log has the reason that Discourse refused it. If a topic appears with no diff, [find out why](docs/patches-not-offered.md).
 
 Then tell people where to send patches, and link them to [Send a patch](docs/send-patches.md). [Set up a category for patches](docs/set-up-category.md) has the other choices, such as whether a series of patches is one topic.
 
@@ -138,6 +138,7 @@ For people who send, read, or apply patches:
 - [Send a patch](docs/send-patches.md): set up `git send-email`, and send a patch, a new version, or a series.
 - [Apply a patch](docs/apply-patches.md): the command under the diff, what to check in the commit it makes, and what to do when it fails.
 - [What a patch's post shows](docs/patch-posts.md): which emails become patches, what each part of the post is, and the plugin's known limits.
+- [When a patch isn't offered](docs/patches-not-offered.md): each reason that a post can give, and how to fix it.
 
 For admins:
 

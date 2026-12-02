@@ -50,7 +50,11 @@ Git gets the HTML, the attachments, and the mailing list's footer, and they end 
 
 ## A look at the email before Git gets it
 
-The plugin looks for a patch with its patterns, and then asks Git, which would know. It looks first because most email has no patch, and starting a program for each is waste.
+The plugin looks for a patch with its patterns, and then asks Git, which would know. It looks first because most email has no patch, and starting a program for each is waste. It also needs an answer when Git has none: a patch that Git can't read gets a post with a reason, and any other email goes to Discourse.
+
+## A post for a patch that nobody can apply
+
+When the plugin can't offer a patch, it could leave the email to Discourse and do no harm. But Discourse cuts an email at its first `---` line, which in a patch comes before the diff, and refuses an email with nothing above that line. A commit with only a subject is such an email. Its sender is told that it was empty, and the forum is told nothing. A post with a reason on it tells both, and because there is a post, Discourse keeps the whole email for staff.
 
 ## No way to redact a patch
 

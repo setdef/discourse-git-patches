@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - The patch is kept apart from the post's text, like an attachment, and shown under it. No one can edit it, and it stays when the email it came in is erased.
+- A post that says why a patch that arrived can't be offered, such as that Git reads no address for its author. Discourse trimmed such an email, or refused it as empty, or posted a download that differed from what its author sent.
 
 ### Changed
 

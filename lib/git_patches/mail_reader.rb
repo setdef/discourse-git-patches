@@ -10,7 +10,7 @@ module GitPatches
     # Returns the EmailedPatch that the email carries, or nil.
     def self.read(email)
       text = text_in(Mail.new(email))
-      PatchReader.new.read(email) if text&.patch?
+      PatchReader.new(text.message).read(email) if text&.patch?
     end
 
     # Returns the Patch that the email carries and that can be offered, or nil.

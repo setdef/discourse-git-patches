@@ -8,7 +8,7 @@ RSpec.describe GitPatches::PatchReader do
   let(:email) { FixtureEmail.raw(:single) }
 
   def read(raw = email, **program)
-    described_class.new(program: GitPatches::GitProgram.new(**program)).read(raw)
+    described_class.new("Why", program: GitPatches::GitProgram.new(**program)).read(raw)
   end
 
   # Has Git be a program that does this.
@@ -46,7 +46,7 @@ RSpec.describe GitPatches::PatchReader do
     expect(changed.patch.changes).to include("+  \"\xE9\0".b)
   end
 
-  it "says why it offers no other" do
+  it "says why it offers no other, and has the message that Git reads" do
     {
       charset: email.sub("A greeting", "A \xE9"),
       author: email.gsub("Ada Example <ada@example.com>", "Ada"),
@@ -54,21 +54,23 @@ RSpec.describe GitPatches::PatchReader do
     }.each do |problem, raw|
       emailed = read(raw)
       expect([emailed.problem, emailed.error, emailed.offered]).to eq([problem, nil, nil])
+      expect(emailed.patch.commit_message).to start_with("Greet by name")
     end
   end
 
-  it "says so where Git reads no patch" do
+  it "has the message that it was given where Git reads no patch" do
     none = email.partition(/^---$/).first
     [email.sub("\n\n", "\nContent-Type: text/plain; charset=x-none\n\n"), none, "\n"].each do |raw|
       emailed = read(raw)
       expect([emailed.problem, emailed.error, emailed.offered]).to eq([:unreadable, nil, nil])
+      expect(emailed.patch.commit_message).to eq("Why")
     end
   end
 
   it "reads no email that is too large to be a patch that Discourse can keep" do
     allow(GitPatches::GitEmail).to receive(:new)
     emailed = read(email + "a" * described_class::LIMIT)
-    expect(emailed.problem).to eq(:size)
+    expect([emailed.problem, emailed.patch.commit_message]).to eq([:size, "Why"])
     expect(GitPatches::GitEmail).not_to have_received(:new)
   end
 
@@ -98,24 +100,24 @@ RSpec.describe GitPatches::PatchReader do
     "writes nothing" => "exit 0",
     "reads an email, and nothing in it" => '[ "$1" = mailsplit ] && : >0001 && echo 1; true',
   }.each do |what, script|
-    it "has the error, with a Git that #{what}" do
+    it "has the message that it was given, and the error, with a Git that #{what}" do
       emailed = read_with(script, seconds: 0.5, bytes: 1_000_000)
-      expect(emailed.problem).to eq(:git)
+      expect([emailed.problem, emailed.patch.commit_message]).to eq([:git, "Why"])
       expect(emailed.error).to be_a(StandardError)
     end
   end
 
-  it "has the error, with no Git" do
+  it "has the message that it was given, and the error, with no Git" do
     emailed = read(path: "/nowhere")
-    expect(emailed.problem).to eq(:git)
+    expect([emailed.problem, emailed.patch.commit_message]).to eq([:git, "Why"])
     expect(emailed.error).to be_a(GitPatches::GitProgram::Failed)
   end
 
   { File => :binwrite, Dir => :mktmpdir }.each do |kind, method|
-    it "has the error, with no room for a #{kind}" do
+    it "has the message that it was given, and the error, with no room for a #{kind}" do
       allow(kind).to receive(method).and_raise(Errno::ENOSPC)
       emailed = read
-      expect(emailed.problem).to eq(:git)
+      expect([emailed.problem, emailed.patch.commit_message]).to eq([:git, "Why"])
       expect(emailed.error.message).to include("No space left")
     end
   end

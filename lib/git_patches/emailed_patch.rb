@@ -3,7 +3,8 @@
 module GitPatches
   # A patch as it arrived in an email.
   #
-  # patch: the Patch, or nil when Git doesn't read one.
+  # patch: the Patch. When it can't be offered, only its commit message is for
+  # people to see.
   # problem: what keeps the patch from being offered, as Problem says, or nil.
   # error: the error that the problem comes from, when the fault is the server's.
   EmailedPatch =

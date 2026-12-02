@@ -54,4 +54,10 @@ RSpec.describe GitPatches::MailReader do
     raws << email(body: html, type: "multipart/mixed; boundary=b")
     expect_no_program { expect(raws.map { |raw| described_class.read(raw) }).to all(be_nil) }
   end
+
+  it "has the message of a patch that Git can't read" do
+    emailed = described_class.read(email(type: "text/plain; charset=x-none"))
+    expect(emailed.problem).to eq(:unreadable)
+    expect(emailed.patch.commit_message).to start_with("A greeting reads warmer")
+  end
 end

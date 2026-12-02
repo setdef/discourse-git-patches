@@ -7,3 +7,12 @@ en:
     by_email: "This patch was sent by email."
     file: "Patch file"
     too_long: "This diff is too long to show here."
+    not_offered: "This email has a patch that can't be offered here: %{reason}. The forum's staff can open the email."
+    problems:
+      unreadable: "Git doesn't read one patch in it"
+      author: "Git reads no email address for its author in it"
+      characters: "its message, subject, date, or author has characters that a terminal can't show safely"
+      charset: "its message, subject, date, or author isn't all UTF-8"
+      file: "Git reads something else in a patch file of it"
+      size: "it is larger than 10 MB"
+      git: "Git isn't working on the forum's server"

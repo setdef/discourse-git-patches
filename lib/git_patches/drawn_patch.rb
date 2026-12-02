@@ -4,7 +4,8 @@ module GitPatches
   # A post's patch as Discourse draws it under the post's text, each time it
   # cooks the post.
   class DrawnPatch
-    # Returns the post's cooked HTML with its patch under it, if it has one.
+    # Returns the post's cooked HTML with its patch under it, or the reason that
+    # its patch isn't offered, if it has either.
     def self.add_to(post, cooked)
       return cooked unless SiteSetting.git_patches_enabled
       "#{cooked}#{html_of(post)}"
@@ -17,10 +18,16 @@ module GitPatches
     def self.html_of(post)
       I18n.with_locale(SiteSetting.default_locale) do
         patch = SavedPatch.of(post)
-        new(post, patch).to_html if patch
+        patch ? new(post, patch).to_html : notice_of(SavedPatch.problem_of(post))
       end
     end
-    private_class_method :html_of
+
+    def self.notice_of(problem)
+      return unless problem
+      text = I18n.t("git_patches.not_offered", reason: I18n.t("git_patches.problems.#{problem}"))
+      %(<p class="git-patches-problem">#{CGI.escapeHTML(text)}</p>)
+    end
+    private_class_method :html_of, :notice_of
 
     def initialize(post, patch)
       @post = post

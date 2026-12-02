@@ -26,6 +26,12 @@ module GitPatches
         )
       end
 
+      # A patch of which only the message is known.
+      def self.unread(message)
+        author = Author.new(name: "", address: "")
+        new(author: author, date: "", subject: "", summary: "", message: message, changes: "")
+      end
+
       def initialize(changes:, **text) = super(changes: changes.b, **text)
 
       # The summary, a blank line, and the message, with no blank line at either end.

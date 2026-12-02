@@ -74,6 +74,21 @@ RSpec.describe GitPatches::Patch do
     end
   end
 
+  describe ".unread" do
+    it "has the message, and nothing else" do
+      expect(described_class.unread("Why")).to eq(
+        described_class.new(
+          author: GitPatches::Author.new(name: "", address: ""),
+          date: "",
+          subject: "",
+          summary: "",
+          message: "Why",
+          changes: "",
+        ),
+      )
+    end
+  end
+
   describe "#diffstat" do
     it "is what comes before the first line that starts a file's changes" do
       stat = "See diff --git below.\n x | 1 +"
@@ -101,6 +116,10 @@ RSpec.describe GitPatches::Patch do
     it "has no blank line at either end of the message, and keeps its indentation" do
       patch = patch_of(:single).with(summary: "Greet", message: "\n \n  Why\n\nMore\n\n")
       expect(patch.commit_message).to eq("Greet\n\n  Why\n\nMore")
+    end
+
+    it "is the message alone of a patch of which no more is known" do
+      expect(described_class.unread("Why").commit_message).to eq("Why")
     end
   end
 end

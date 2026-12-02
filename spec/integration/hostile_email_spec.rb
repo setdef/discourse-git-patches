@@ -178,6 +178,121 @@ RSpec.describe "A hostile or malformed email" do
     expect_refused_alike(email(body: body, Content_Type: "multipart/alternative; boundary=b"))
   end
 
+  describe "with a patch that can't be offered" do
+    def reason_in(post)
+      Nokogiri::HTML5.fragment(post.reload.cooked).at_css("p.git-patches-problem")&.text
+    end
+
+    def expect_reason(raw, problem)
+      post = expect_taken(raw)
+      expect(reason_in(post)).to include(I18n.t("git_patches.problems.#{problem}"), "staff")
+      expect(patch_in(post)).to be_nil
+      expect(post.cooked).not_to include("lang-diff")
+      expect(post.raw_email).to eq(raw)
+      post
+    end
+
+    def base64(body, charset: "utf-8")
+      type = "text/plain; charset=#{charset}"
+      email(body: [body.b].pack("m"), Content_Type: type, Content_Transfer_Encoding: "base64")
+    end
+
+    it "says so when its message or its subject isn't text in its charset" do
+      post = expect_reason(base64("caf\xE9\n".b + patch_body.b), :charset)
+      expect(post.raw).to include("caf\uFFFD")
+      expect_reason(email(Subject: "[PATCH] Greet =?UTF-8?Q?caf=E9?= by name"), :charset)
+    end
+
+    it "offers one whose message alone is in another character set" do
+      type = {
+        Content_Type: "text/plain; charset=iso-8859-1",
+        Content_Transfer_Encoding: "quoted-printable",
+      }
+      post = outcome(email(body: "Zo=EB\n#{patch_body.gsub("=", "=3D")}", **type))
+      expect(patch_in(post).message).to start_with("Zoë\n")
+    end
+
+    it "says so when its message has a control character, which the post doesn't have" do
+      post = expect_reason(email(body: "Why\e[8m\n#{patch_body}"), :characters)
+      expect(post.raw).to include("Why\uFFFD[8m")
+    end
+
+    it "says so when its author has no address" do
+      expect_reason(email(body: "From: Ada\n\n#{patch_body}"), :author)
+    end
+
+    it "says so when Git reads no one patch in it" do
+      line = "From ada@example.com Mon Sep 17 00:00:00 2001\n"
+      post = expect_reason("#{line}#{email}#{line}#{email}", :unreadable)
+      expect(post.raw).to include("A greeting reads warmer with a name in it.")
+    end
+
+    it "says so when Git reads something else in its file" do
+      first = "Content-Transfer-Encoding: base64\n\n#{["Why\n--"].pack("m")}"
+      body = "--b\nContent-Type: text/html\n#{first}--b\n\n-\nMore\n#{patch_body}--b--\n"
+      expect_reason(email(body: body, Content_Type: "multipart/mixed; boundary=b"), :file)
+    end
+
+    describe "because Git doesn't work on the server" do
+      def with_git(script)
+        path = ENV["PATH"]
+        Dir.mktmpdir do |bin|
+          File.write(File.join(bin, "git"), "#!/bin/sh\n#{script}\n", perm: 0o755) if script
+          ENV["PATH"] = bin
+          yield
+        end
+      ensure
+        ENV["PATH"] = path
+      end
+
+      {
+        "is missing" => nil,
+        "fails" => "exit 128",
+        "crashes" => "kill -SEGV $$",
+        "hangs" => "while :; do :; done",
+        "writes without end" => "while :; do echo x; done",
+      }.each do |what, script|
+        it "says so to its reader, and to the admin, when Git #{what}" do
+          allow(Discourse).to receive(:warn_exception)
+          stub_const(GitPatches::GitProgram, :SECONDS, 1) do
+            stub_const(GitPatches::GitProgram, :BYTES, 100_000) do
+              post = with_git(script) { expect_reason(email, :git) }
+              expect(post.raw).to include("A greeting reads warmer with a name in it.")
+            end
+          end
+          expect(Discourse).to have_received(:warn_exception).with(
+            an_instance_of(GitPatches::GitProgram::Failed),
+            message: "Failed to read an email as a patch",
+          )
+        end
+      end
+
+      it "posts an email that has no patch" do
+        with_git("exit 128") { expect_taken(email(body: "Hello everyone, how are you?\n")) }
+      end
+    end
+
+    it "says so for a commit with no message but its subject, which Discourse would refuse" do
+      body = "---\n#{patch_body.partition("---\n").last}"
+      raw = email(body: body, Date: "Tue, 3 Nov 2026 10:00:00 +0000 (\e)")
+      expect(outcome(with_own_id(raw), plugin: false)).to eq(Email::Receiver::NoBodyDetectedError)
+      post = outcome(raw)
+      expect(reason_in(post)).to include(I18n.t("git_patches.problems.characters"))
+    end
+
+    it "keeps nothing of the patch but the reason" do
+      post = expect_reason(email(body: "Why\e[8m\n#{patch_body}"), :characters)
+      expect(Post.find(post.id).custom_fields["git_patch"]).to eq("problem" => "characters")
+    end
+
+    it "says so in the forum's language, as an admin words it" do
+      post = expect_reason(email(body: "Why\e[8m\n#{patch_body}"), :characters)
+      TranslationOverride.upsert!("en", "git_patches.not_offered", "No: <b>%{reason}</b>")
+      I18n.with_locale(:de) { post.rebake! }
+      expect(reason_in(post)).to start_with("No: <b>its message")
+    end
+  end
+
   it "shows what Git applies, from a line in the message on, and nothing of it as the message" do
     change = "--- /dev/null\n+++ b/evil\n@@ -0,0 +1 @@\n+evil\n"
     post = expect_taken(email(body: "Why\n#{change}\n#{patch_body}"))
@@ -270,6 +385,12 @@ RSpec.describe "A hostile or malformed email" do
     it "takes a patch of 9 MB" do
       post = expect_taken(email(body: "#{patch_body}#{"+#{"a" * 98}\n" * 90_000}"))
       expect(patch_in(post).shown_diff.length).to be > 8_900_000
+    end
+
+    it "says that a patch is longer than Discourse can keep" do
+      post = expect_taken(email(body: "#{patch_body}#{"+#{"a" * 98}\n" * 101_000}"))
+      expect(patch_in(post)).to be_nil
+      expect(post.cooked).to include(I18n.t("git_patches.problems.size"))
     end
 
     %w[From Subject].each do |name|

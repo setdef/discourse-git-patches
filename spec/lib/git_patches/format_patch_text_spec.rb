@@ -81,4 +81,34 @@ RSpec.describe GitPatches::FormatPatchText do
       expect(patch?("Fix \xFF\n---\n \xFF | 2 +-\n\ndiff --git a/\xFF b/\xFF\n")).to be(true)
     end
   end
+
+  describe "#message" do
+    def message(text) = described_class.new("#{text}---\n x | 2 +-\n\ndiff --git a/x b/x\n").message
+
+    it "is the text above the --- line, for a person to read" do
+      expect(message("\nWhy\n\nAnd é\n\n")).to eq("Why\n\nAnd é")
+      expect(message("")).to eq("")
+    end
+
+    it "has a replacement for bytes that aren't UTF-8, and no carriage return at a line's end" do
+      expect(message("Wh\xFFy\r\nmore\r\n")).to eq("Wh\u{FFFD}y\nmore")
+    end
+
+    it "has no carriage return at the end of any of its lines" do
+      expect(message("Why\r\nand\r\nmore\r\n\r\nlast\r\n")).to eq("Why\nand\nmore\n\nlast")
+    end
+
+    it "keeps a From: that doesn't start the text" do
+      expect(message("Why: From: here\n\nmore\n")).to eq("Why: From: here\n\nmore")
+      expect(message("Why\nFrom: here\n\nmore\n")).to eq("Why\nFrom: here\n\nmore")
+    end
+
+    it "leaves out the From: line that a patch by someone else starts with, and its address" do
+      expect(message("From: Zoë <zoe@example.com>\n\nWhy\n\nFrom: here\n")).to eq(
+        "Why\n\nFrom: here",
+      )
+      expect(message("from: Zoë <zoe@example.com>\nDate: today\n\nWhy\n")).to eq("Why")
+      expect(message("From: Zoë <zoe@example.com>\n")).to eq("")
+    end
+  end
 end

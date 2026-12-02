@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 module GitPatches
-  # Prepended to Email::Receiver. For an email that carries a patch that can be
-  # offered, its select_body, which returns the body of the post as [text, elided
-  # text, format], returns the commit message in place of the email as Discourse
+  # Prepended to Email::Receiver. For an email that carries a patch, its
+  # select_body, which returns the body of the post as [text, elided text,
+  # format], returns the commit message in place of the email as Discourse
   # trims it, and its create_post_with_attachments saves the patch with the post.
   # Every other email goes to Discourse, trimmed as before, and so does any that
   # the plugin fails on.
@@ -12,7 +12,7 @@ module GitPatches
     # too, with other text.
     def create_post_with_attachments(options = {})
       if @git_patch_text && options[:raw].to_s.include?(@git_patch_text)
-        saved = SavedPatch.dump(@emailed_patch.patch)
+        saved = SavedPatch.dump_emailed(@emailed_patch)
         fields = options[:custom_fields].to_h.merge(SavedPatch::FIELD => saved)
         options = options.merge(custom_fields: fields)
       end
@@ -28,14 +28,14 @@ module GitPatches
       [@git_patch_text.dup, "", ::Email::Receiver.formats[:plaintext]]
     end
 
-    # The patch the email carries, or nil when it carries none, is a forwarded one,
-    # or can't be offered. An error is logged, and loses no email.
+    # The patch the email carries, or nil when it carries none, or is a forwarded one.
+    # An error is logged, and loses no email.
     def carried_patch
       return if has_been_forwarded?
       emailed = MailReader.read(raw_email)
       return if emailed.nil?
       report(emailed.error) if emailed.error
-      emailed unless SavedPatch.problem_with(emailed)
+      emailed
     rescue StandardError => e
       report(e)
       nil

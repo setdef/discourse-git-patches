@@ -15,7 +15,9 @@ module GitPatches
     # in any encoding.
     LIMIT = 32 * 1024 * 1024
 
-    def initialize(program: GitProgram.new)
+    # message: the commit message, for when Git can't read the email.
+    def initialize(message, program: GitProgram.new)
+      @message = message
       @program = program
     end
 
@@ -35,7 +37,7 @@ module GitPatches
 
     # Returns the EmailedPatch of an email that isn't read.
     def unread(problem, **error)
-      EmailedPatch.new(patch: nil, problem: problem, **error)
+      EmailedPatch.new(patch: Patch.unread(@message), problem: problem, **error)
     end
 
     private

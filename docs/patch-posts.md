@@ -17,7 +17,7 @@ Git then reads the email on the forum's server, as [`git am`](https://git-scm.co
 - before the patch, they are in the commit message
 - after the patch, they are below the diff, and `git am` ignores them
 
-`git am` of the patch file makes the same commit as `git am` of the email: author, date, message, and changes. A patch for which that isn't so isn't offered, and Discourse trims its email like any other.
+`git am` of the patch file makes the same commit as `git am` of the email: author, date, message, and changes. A patch for which that isn't so [isn't offered](patches-not-offered.md).
 
 The plugin leaves every other email to Discourse, such as a cover letter, which has no diff, and a reply that quotes a patch with `>`. It also leaves an email that someone forwards, even with a patch in it.
 
@@ -73,7 +73,7 @@ Anyone who can see the post can open the file, and nobody else can. A file that 
 
 - **The plugin doesn't check that a patch applies.** It doesn't have your project's files.
 - **Patches in attachments, in HTML alone, and in forwarded email aren't found.**
-- **Some patches are found and not offered**, such as one larger than 10 MB. Discourse trims their emails like any other.
+- **Some patches are found and not offered**, such as one larger than 10 MB. [When a patch isn't offered](patches-not-offered.md) has each reason.
 - **There is no file of a whole series.** Readers apply its patches one at a time.
 - **The file has no `Message-ID`**, so `git am --message-id` adds nothing to the commit.
 - **In the emails that Discourse sends about a post**, the HTML version has the diff, and the plain-text version doesn't.

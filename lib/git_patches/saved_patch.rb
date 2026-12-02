@@ -19,15 +19,25 @@ module GitPatches
       values.merge(KeptChanges.dump(patch.changes), author)
     end
 
+    # What Discourse keeps of an EmailedPatch: the patch, or the reason that it
+    # isn't offered, and nothing of it.
+    def self.dump_emailed(emailed)
+      problem = problem_with(emailed)
+      problem ? { "problem" => problem.to_s } : dump(emailed.patch)
+    end
+
     # Returns the reason that the patch of an EmailedPatch isn't offered, or nil.
     def self.problem_with(emailed)
       emailed.problem || (:size if dump(emailed.patch).to_json.bytesize > LIMIT)
     end
 
+    # Returns the reason that the post's patch isn't offered, or nil.
+    def self.problem_of(post) = (post.custom_fields[FIELD] || {})["problem"]
+
     # Returns the post's Patch, or nil, as when its author has deleted the post.
     def self.of(post)
       values = post.custom_fields[FIELD]
-      return if values.blank? || post.user_deleted
+      return if values.blank? || values.key?("problem") || post.user_deleted
       author = Author.new(name: values["name"], address: values["address"])
       text = Patch.members.without(:author, :changes).index_with { |name| values[name.to_s] }
       Patch.new(author: author, changes: KeptChanges.load(values), **text)
