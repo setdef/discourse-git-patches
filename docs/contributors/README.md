@@ -32,6 +32,22 @@ Prepending to `Email::Receiver` and overriding a private method is what a plugin
 
 Saving the patch looks easier, because two events seem made for it. `before_create_post` fires only for a post that Discourse validates, and Discourse validates none from someone with no account, which is how many patches come. `post_created` fires after Discourse has queued the job that cooks the post again. A spec that uses an ordinary account passes with either.
 
+## Reaching into handle_mail
+
+The plugin prepends to `Admin::EmailController` as well, to see each email that a mail server delivers. The receiver has that email a moment later, and one class of Discourse's is less to depend on than two.
+
+By then it's too late. `handle_mail` makes UTF-8 of an email that isn't, and queues that. `git send-email` labels a patch to a Latin-1 file as UTF-8, so what the receiver gets is, byte for byte, what somebody who changed a UTF-8 file would have sent. No look at it can tell the two apart. Offering both as they are makes commits that nobody sent, and refusing both turns away everyone whose name has an "ë" in it.
+
+## A digest in place of the email
+
+Keeping the bytes in `handle_mail` until the receiver needs them is the obvious cure. It would put people's email in one more place, with limits on it, and a way to delete it in time.
+
+Nothing has to be kept but which way the email came. Discourse converts from ISO-8859-1 alone, where each of the 256 bytes is one character, so converting the text back gives the bytes. A text can then have come of two emails at most: the one that is that text, and the one that becomes it. The plugin remembers which of them `handle_mail` had, and when it had both, nobody knows which of them a job is about, so neither is offered.
+
+A list of one of the two kinds would be shorter, and would fail open: an email missing from a list of the converted ones would be offered, as a commit that nobody sent. An email missing from this memory is refused, with a way to send it again. That happens when the plugin was off, Redis was emptied, others pushed the email out, or Discourse changed how it converts.
+
+It knows an email by a digest of the whole text. Discourse passes nothing on from the request to the job but the text and its source, and a mark in the email would be one that its sender can write.
+
 ## Two programs for each patch, twice
 
 Ruby has a mail parser, and the plugin already uses it. Running `git mailsplit` and `git mailinfo` for a patch, and again for the file that the forum would serve, looks like a slow way to read what is in memory.

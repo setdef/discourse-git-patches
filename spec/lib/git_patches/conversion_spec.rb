@@ -41,6 +41,29 @@ RSpec.describe GitPatches::Conversion do
     expect(possible?("caf\xE9".b)).to be(false)
   end
 
+  describe "what Discourse hands on of an email that is delivered to it" do
+    let(:every) { (0..255).map(&:chr).join.b }
+
+    it "is the email, when that is UTF-8" do
+      expect(described_class.text_of("Zoë 茶\n".b)).to eq("Zoë 茶\n")
+      expect(described_class.bytes_before("Zoë 茶\n")).to be_nil
+      expect(described_class.bytes_before("plain\n")).to be_nil
+    end
+
+    it "has the bytes of the email in it, when that isn't UTF-8" do
+      ["Zo\xEB\n".b, "Zo\xC3\xAB \xE9".b, every].each do |bytes|
+        text = described_class.text_of(bytes)
+        expect(text).to be_valid_encoding
+        expect(described_class.bytes_before(text)).to eq(bytes)
+        expect(described_class.bytes_before(text.b)).to eq(bytes)
+      end
+    end
+
+    it "isn't made of bytes that are UTF-8" do
+      expect(described_class.bytes_before("Ã©")).to be_nil
+    end
+  end
+
   it "doesn't go by the encoding that Ruby has the bytes in, and leaves it as it is" do
     text = "Zoë".b.freeze
     expect(possible?(text)).to be(true)

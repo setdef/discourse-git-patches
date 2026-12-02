@@ -38,7 +38,7 @@ The plugin offers no patch that could be one of these:
 | How the email came | Is it offered with such characters in it? |
 | - | - |
 | Over POP3 | Yes. Discourse hands over the email as it was sent. |
-| By direct delivery | No |
+| By direct delivery | Yes, with the bytes that were sent, when the plugin [remembers how the email arrived](#what-the-plugin-remembers-of-email). It doesn't when it was off then, when Discourse got to the email only after three days or 10,000 others like it, or when the mail receiver posts the email in the deprecated `email` parameter of Discourse's API. Nor is a patch offered when two emails arrived that Discourse makes the same text of. |
 
 Only email in which every character beyond ASCII is in Latin-1 or Windows-1252 is affected. They have the letters of Western European languages, dashes such as "—", curly quotation marks, and "€". An email that also has a character such as "ż", "茶", or an emoji can't come from such a conversion.
 
@@ -49,6 +49,15 @@ git config sendemail.transferEncoding quoted-printable
 ```
 
 `base64` works as well. Then send the patch again.
+
+### What the plugin remembers of email
+
+This section is for the forum's admins. With direct delivery, while `git patches enabled` is on, the plugin remembers how each email arrived that Discourse converts, or could have made of another. It keeps none of the email:
+
+- **What:** a SHA-256 digest of the email as Discourse queues it, the word `unchanged` or `converted`, and the time. Nobody can get the email from a digest. Somebody who has the same email can tell that it arrived.
+- **Where:** in the forum's Redis, beside Discourse's queue, which has the whole email. It is in no backup of the forum.
+- **How long:** until the next such email comes after three days, and for six days at most, or for less time when 10,000 others come after it.
+- **Who can read it:** whoever can read the forum's Redis, such as someone who can enter the forum's container. No page of the forum shows it.
 
 ### When Git isn't working
 

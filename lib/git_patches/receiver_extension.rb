@@ -10,7 +10,8 @@ module GitPatches
   module ReceiverExtension
     def initialize(mail_string, opts = {})
       super
-      @arrival = Arrival.new(bytes: mail_string, source: opts[:source])
+      delivered = DeliveredEmails.new(Discourse.redis)
+      @arrival = Arrival.new(bytes: mail_string, source: opts[:source], delivered: delivered)
     end
 
     # Discourse makes the posts of the email inside a forwarded one through here

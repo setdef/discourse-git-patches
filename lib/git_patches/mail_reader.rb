@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "arrival"
+require_relative "delivered_emails"
 require_relative "format_patch_text"
 require_relative "patch_reader"
 
@@ -21,6 +22,8 @@ module GitPatches
     def self.patch_of(arrival, reader)
       sent = arrival.sent
       sent ? reader.read(sent) : reader.unread(:converted)
+    rescue DeliveredEmails::Failed => e
+      reader.unread(:converted, error: e)
     end
 
     def self.text_in(mail)

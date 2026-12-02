@@ -3,6 +3,7 @@
 require "mail"
 require_relative "../../../lib/git_patches/mail_reader"
 require_relative "../fixture_email"
+require_relative "../memory_redis"
 
 RSpec.describe GitPatches::MailReader do
   let(:body) { FixtureEmail.body(:single) }
@@ -88,7 +89,24 @@ RSpec.describe GitPatches::MailReader do
       honest = email(body: body.sub("warmer", "café"))
       expect(problem_with(honest)).to eq(:converted)
       expect(problem_with(honest, arrival(honest.b, source: :pop3_poll))).to be_nil
-      expect(problem_with(honest, arrival(honest, source: :handle_mail))).to eq(:converted)
+      delivered = GitPatches::DeliveredEmails.new(MemoryRedis.new)
+      how = { source: :handle_mail, delivered: delivered }
+      expect(problem_with(honest, arrival(honest, **how))).to eq(:converted)
+      delivered.add(honest)
+      expect(problem_with(honest, arrival(honest, **how))).to be_nil
+      delivered.add(sent)
+      patch = described_class.patch(converted, arrival(converted, **how))
+      expect(patch.changes).to include("caf\xE9".b)
+    end
+
+    it "offers no patch, and has the error, when what is known of emails can't be read" do
+      delivered = GitPatches::DeliveredEmails.new(nil)
+      honest = email(body: body.sub("warmer", "café"))
+      emailed =
+        described_class.read(honest, arrival(honest, source: :handle_mail, delivered: delivered))
+      expect(emailed.problem).to eq(:converted)
+      expect(emailed.error).to be_a(GitPatches::DeliveredEmails::Failed)
+      expect(emailed.patch.commit_message).to include("A greeting reads café")
     end
   end
 end

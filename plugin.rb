@@ -25,10 +25,14 @@ after_initialize do
   require_relative "lib/git_patches/saved_patch"
   require_relative "lib/git_patches/drawn_patch"
   require_relative "lib/git_patches/receiver_extension"
+  require_relative "lib/git_patches/delivery_extension"
 
   GitPatches::GitProgram.runner = GitPatches::Sandbox.new if GitPatches::Sandbox.supported?
 
-  reloadable_patch { ::Email::Receiver.prepend(GitPatches::ReceiverExtension) }
+  reloadable_patch do
+    ::Email::Receiver.prepend(GitPatches::ReceiverExtension)
+    ::Admin::EmailController.prepend(GitPatches::DeliveryExtension)
+  end
 
   register_post_custom_field_type(GitPatches::SavedPatch::FIELD, :json)
 
