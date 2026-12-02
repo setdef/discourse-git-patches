@@ -6,7 +6,7 @@
 #
 # Usage: ruby bin/rspec-in-discourse [SPEC_PATH...]
 # SPEC_PATH is relative to the plugin, such as spec/requests. The default is every
-# spec.
+# spec but spec/system, which needs a browser and Discourse's front end.
 # bin/in-discourse says what this needs.
 
 require "rbconfig"

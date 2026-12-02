@@ -1,0 +1,24 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Runs spec/system inside Discourse, in the test image's browser, after building
+# Discourse's front end, which takes a few minutes the first time.
+#
+# Usage: ruby bin/browse-in-discourse [SPEC_PATH...]
+# SPEC_PATH is relative to the plugin, such as spec/system/download_link_spec.rb.
+# bin/in-discourse says what this needs.
+
+require "rbconfig"
+
+# Runs in the container.
+BUILD_AND_RUN = <<~BASH
+  echo "Building Discourse's front end" >&2
+  script/silence_successful_output script/assemble_ember_build.rb
+  bin/rspec "$@"
+BASH
+
+paths = ARGV.empty? ? ["spec/system"] : ARGV
+specs = paths.map { |path| "plugins/discourse-git-patches/#{path}" }
+bash = ["bash", "-euo", "pipefail", "-c", BUILD_AND_RUN, "browse-in-discourse"]
+system(RbConfig.ruby, File.join(__dir__, "in-discourse"), *bash, *specs)
+exit($?.exitstatus || 1)
