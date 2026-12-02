@@ -1,0 +1,26 @@
+From: Ada Example <ada@example.com>
+To: patches@example.com
+Subject: [PATCH] From here, =3D and --- are text
+Date: Mon, 30 Nov 2026 19:12:45 +0000
+Message-ID: <20261130191245.49005-1-ada@example.com>
+MIME-Version: 1.0
+Content-Transfer-Encoding: 8bit
+
+---
+ d.txt | 4 ++++
+ 1 file changed, 4 insertions(+)
+ create mode 100644 d.txt
+
+diff --git a/d.txt b/d.txt
+new file mode 100644
+index 0000000..2d6a31e
+--- /dev/null
++++ b/d.txt
+@@ -0,0 +1,4 @@
++From x
++---
++=3D
++>From
+-- 
+2.54.0 (Apple Git-157)
+

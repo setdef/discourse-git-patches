@@ -1,0 +1,27 @@
+From: Ada Example <ada@example.com>
+To: patches@example.com
+Subject: [PATCH] Add a menu
+Date: Tue,  1 Dec 2026 15:12:22 +0000
+Message-ID: <20261201151222.26464-1-ada@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: quoted-printable
+
+From: Zo=C3=AB Example <zoe@example.com>
+
+=E2=80=94 Zo=C3=AB
+---
+ i.txt | 1 +
+ 1 file changed, 1 insertion(+)
+ create mode 100644 i.txt
+
+diff --git a/i.txt b/i.txt
+new file mode 100644
+index 0000000..8c5bc86
+--- /dev/null
++++ b/i.txt
+@@ -0,0 +1 @@
++Zo=C3=AB =E2=80=94 caf=C3=A9
+--=20
+2.54.0 (Apple Git-157)
+

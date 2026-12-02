@@ -1,0 +1,24 @@
+From: Ada Example <ada@example.com>
+To: patches@example.com
+Subject: [PATCH] Add a menu in Latin-1
+Date: Tue,  1 Dec 2026 15:12:22 +0000
+Message-ID: <20261201151222.26413-1-ada@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ f.txt | 1 +
+ 1 file changed, 1 insertion(+)
+ create mode 100644 f.txt
+
+diff --git a/f.txt b/f.txt
+new file mode 100644
+index 0000000..6f83395
+--- /dev/null
++++ b/f.txt
+@@ -0,0 +1 @@
++café
+-- 
+2.54.0 (Apple Git-157)
+

@@ -1,0 +1,66 @@
+From: Ada Example <ada@example.com>
+To: patches@example.com
+Subject: [PATCH] Add a line too long for email
+Date: Mon, 30 Nov 2026 19:12:45 +0000
+Message-ID: <20261130191245.48963-1-ada@example.com>
+MIME-Version: 1.0
+Content-Transfer-Encoding: quoted-printable
+
+---
+ b.txt | 1 +
+ 1 file changed, 1 insertion(+)
+ create mode 100644 b.txt
+
+diff --git a/b.txt b/b.txt
+new file mode 100644
+index 0000000..9c0005a
+--- /dev/null
++++ b/b.txt
+@@ -0,0 +1 @@
++x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =
+=3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D=
+ 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 =
+x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =
+=3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D=
+ 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 =
+x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =
+=3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D=
+ 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 =
+x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =
+=3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D=
+ 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 =
+x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =
+=3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D=
+ 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 =
+x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =
+=3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D=
+ 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 =
+x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =
+=3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D=
+ 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 =
+x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =
+=3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D=
+ 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 =
+x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =
+=3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D=
+ 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 =
+x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =
+=3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D=
+ 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 =
+x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =
+=3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D=
+ 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 =
+x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =
+=3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D=
+ 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 =
+x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =
+=3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D=
+ 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 =
+x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =
+=3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D=
+ 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 =
+x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1 x =3D 1=20
+\ No newline at end of file
+--=20
+2.54.0 (Apple Git-157)
+

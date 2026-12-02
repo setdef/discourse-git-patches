@@ -1,0 +1,26 @@
+From: Ada Example <ada@example.com>
+To: patches@example.com
+Subject: [PATCH] Add a picture
+Date: Mon, 30 Nov 2026 19:12:45 +0000
+Message-ID: <20261130191245.48983-1-ada@example.com>
+MIME-Version: 1.0
+Content-Transfer-Encoding: 8bit
+
+---
+ c.png | Bin 0 -> 7 bytes
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+ create mode 100644 c.png
+
+diff --git a/c.png b/c.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..d0463d47f174d7552cc8f1f10d3f1fdc31908ed7
+GIT binary patch
+literal 7
+OcmeAS@N;KiWC8#POaXEL
+
+literal 0
+HcmV?d00001
+
+-- 
+2.54.0 (Apple Git-157)
+

@@ -1,0 +1,24 @@
+From: Ada Example <ada@example.com>
+To: patches@example.com
+Subject: [PATCH] Add a file with CRLF line endings
+Date: Mon, 30 Nov 2026 20:08:15 +0000
+Message-ID: <20261130200815.6521-1-ada@example.com>
+MIME-Version: 1.0
+Content-Transfer-Encoding: quoted-printable
+
+---
+ e.bat | 2 ++
+ 1 file changed, 2 insertions(+)
+ create mode 100644 e.bat
+
+diff --git a/e.bat b/e.bat
+new file mode 100644
+index 0000000..3868639
+--- /dev/null
++++ b/e.bat
+@@ -0,0 +1,2 @@
++a =3D 1=0D
++b=0D
+--=20
+2.54.0 (Apple Git-157)
+
