@@ -19,8 +19,11 @@ require_relative "lib/git_patches/patch_file"
 require_relative "lib/git_patches/apply_note"
 
 after_initialize do
+  require_relative "lib/git_patches/sandbox"
   require_relative "lib/git_patches/mail_reader"
   require_relative "lib/git_patches/receiver_extension"
+
+  GitPatches::GitProgram.runner = GitPatches::Sandbox.new if GitPatches::Sandbox.supported?
 
   reloadable_patch { ::Email::Receiver.prepend(GitPatches::ReceiverExtension) }
 

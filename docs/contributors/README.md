@@ -16,6 +16,8 @@ It's because a commit that nobody sent is the worst thing that the plugin can ma
 
 Libraries that read repositories don't read email, and `git am` would need a repository and would write a stranger's files in it.
 
+Discourse has a class that runs programs in a sandbox, and the plugin goes past it to the library that it uses. Discourse's class can't give a program a file to read, and `git mailinfo` reads nothing else. Where a system has no sandbox, it runs the program with no limit on what the program writes. The plugin then runs the program itself.
+
 ## A whole email for Git
 
 Git gets the HTML, the attachments, and the mailing list's footer, and they end up in the patch. Giving Git the one part that has the patch would make a better page. It would also make another commit than `git am` makes of the email, and people who compare the two can't tell which of them to believe.

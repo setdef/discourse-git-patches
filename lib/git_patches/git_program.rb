@@ -23,7 +23,7 @@ module GitPatches
     private_constant :COMPLAINT
 
     class << self
-      # What runs the programs: an Unconfined.
+      # What runs the programs: an Unconfined, or a Sandbox.
       attr_accessor :runner
     end
     self.runner = Unconfined.new

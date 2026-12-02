@@ -3,7 +3,8 @@
 require_relative "child_process"
 
 module GitPatches
-  # Runs a program with the rights of this process, within limits.
+  # Runs a program with the rights of this process, within limits, for a system
+  # that has no Sandbox.
   class Unconfined
     # What becomes of a program: its Process::Status, or nil when its time was up,
     # and the bytes that it printed.

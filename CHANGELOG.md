@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Discourse 2026.12.0-latest is the version that the plugin supports.** For v0.1.1, it was 2026.11.0-latest.
-- **Git 2.47 or later has to be on the forum's server**, as it is in Discourse's Docker image. The plugin has Git read each patch email. It offers the patch only when Git reads the same commit in the email and in the patch file.
+- **Git 2.47 or later has to be on the forum's server**, as it is in Discourse's Docker image. The plugin has Git read each patch email, in the sandbox that Discourse runs image programs in, where the server has Landlock. It offers the patch only when Git reads the same commit in the email and in the patch file.
 - Git reads every part of an email. The text of an HTML version or an attachment is in the commit message, or below the diff, as it is for `git am`.
 - `git_patches_public_download` is named `git_patches_serve_files`, and keeps its value. The note's link reads "Patch file", and opens the file as plain text.
 - The command under a post is `curl -fsSL … | git am`. With `-f`, `curl` passes nothing to `git am` when the forum answers with an error, where `git am` used to stop halfway on the error page.
