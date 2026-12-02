@@ -7,7 +7,8 @@
 #
 # Usage: ruby bin/in-discourse COMMAND [ARG...]
 # DISCOURSE_RSPEC_CACHE is where the Discourse checkout and its gems are kept
-# between runs; the default is .cache/discourse-git-patches in your home folder.
+# between runs; the default is .cache/discourse-git-patches in your home folder. Only
+# one run at a time can use it.
 # PLUGIN_MOUNT is where the container has this repository; the default is in
 # Discourse's plugins/.
 
@@ -47,7 +48,14 @@ class Container
     "$@"
   BASH
 
+  # Waits for any other run, which can take this plugin, or Discourse's assets, from it.
   def run(command)
+    FileUtils.mkdir_p(discourse)
+    lock = File.open(File.join(cache, "lock"), File::RDWR | File::CREAT)
+    unless lock.flock(File::LOCK_EX | File::LOCK_NB)
+      warn "Waiting for another run with the Discourse in #{cache}"
+      lock.flock(File::LOCK_EX)
+    end
     fetch unless fetched?
     system(*arguments(command))
     exit($?.exitstatus || 1)
@@ -90,7 +98,6 @@ class Container
 
   def fetch
     warn "Fetching Discourse from GitHub"
-    FileUtils.mkdir_p(discourse)
     git("init", "-q")
     git("config", "core.autocrlf", "false")
     git(
