@@ -1,0 +1,165 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Compares, for many emails, the commit that git am makes of the email with the one
+# that it makes of the patch file that the plugin would offer. Says what became of
+# them, shows each that is offered and differs, and exits 1 if there is one, or if none
+# is offered and applied.
+#
+# Usage: bundle exec ruby bin/compare-with-git-am [--sent | --repository=PATH] [COUNT [SEED]]
+# The default is 2,000 emails, from a seed of 1. It takes about two minutes on Linux.
+#
+# The emails are invented. With --sent they are those that git send-email makes of
+# invented commits, and with --repository those that it makes of commits of the Git
+# repository at PATH, which stays as it is. Only give it one that you may copy. Both
+# need git send-email, which some systems have in another package than Git.
+#
+# To compare with the Git in Discourse's image:
+#   ruby bin/in-discourse bundle exec ruby plugins/discourse-git-patches/bin/compare-with-git-am
+#
+# Prints the version of Git that it uses. It stops with status 2, and says why on
+# standard error, when Git reads past the end of an unclosed parenthesis in a name, as
+# Git 2.43.0 does: git am credits such an email to a random author, and the difference
+# that this finds is Git's. It asks Git, and not for its version, because a system's
+# package of an old version can have the fix.
+
+require "mail"
+require "optparse"
+require "tmpdir"
+require_relative "../lib/git_patches/mail_reader"
+require_relative "../spec/comparison/sent_commits"
+require_relative "../spec/lib/git_clone"
+require_relative "../spec/lib/memory_redis"
+require_relative "../spec/lib/unclosed_name"
+
+# The ways that an email comes to the plugin: the email as Discourse has it by then,
+# and its arrival.
+module Way
+  CHARSETS = %w[UTF-8 Windows-1252 ISO-8859-1].freeze
+
+  # Over POP3.
+  def self.polled(bytes) = [received(bytes), arrival(bytes.b, source: :pop3_poll)]
+
+  # By direct delivery, to a forum that remembers how it arrived.
+  def self.delivered(bytes)
+    emails = GitPatches::DeliveredEmails.new(MemoryRedis.new)
+    emails.add(bytes)
+    handed_on(bytes, emails)
+  end
+
+  # By direct delivery, to a forum that has forgotten it.
+  def self.forgotten(bytes) = handed_on(bytes, GitPatches::DeliveredEmails.new(MemoryRedis.new))
+
+  def self.handed_on(bytes, emails)
+    text = GitPatches::Conversion.text_of(bytes)
+    [received(text), arrival(text, source: :handle_mail, delivered: emails)]
+  end
+
+  # As Discourse kept it.
+  def self.stored(bytes)
+    text = received(bytes)
+    [text, arrival(text)]
+  end
+
+  def self.arrival(bytes, **how) = GitPatches::Arrival.new(bytes: bytes, **how)
+
+  def self.received(bytes)
+    CHARSETS.lazy.filter_map { |charset| encoded(bytes, charset) }.first
+  end
+
+  def self.encoded(bytes, charset)
+    text = bytes.dup.force_encoding(charset).encode("UTF-8")
+    text if text.valid_encoding?
+  rescue EncodingError
+    nil
+  end
+end
+
+# What is uncommon in a patch that is offered.
+module Kind
+  ADDRESS = /\A[^\s<>()"\\,;:@]+@[^\s<>()"\\,;:@]+\z/
+
+  def self.of(patch, bytes, way)
+    utf8 = bytes.dup.force_encoding("UTF-8").valid_encoding?
+    changes = patch.changes.dup.force_encoding("UTF-8")
+    {
+      "bytes in its diff" => !changes.valid_encoding? || changes.include?("\0"),
+      "its diff starts in its message" => !patch.changes.match?(GitPatches::SEPARATOR),
+      "an odd address" => !patch.author.address.match?(ADDRESS),
+      "converted on delivery" => !utf8 && way == :delivered,
+    }.select { |_kind, so| so }.keys
+  end
+end
+
+# The emails to compare: each has its bytes, or nil where git send-email makes none, and
+# the commit that git am applies it to.
+module Emails
+  # Emails that nobody sent.
+  def self.invented(random, **) = [InventedEmail.new(random).to_s, "start"]
+
+  # The emails of commits that nobody made.
+  def self.sent(random, commits:, **) = commits.invented(InventedCommit.new(random))
+
+  # The emails of the commits of a repository.
+  def self.cloned(random, commits:, clone:)
+    @names ||= clone.git("rev-list", "--no-merges", "--min-parents=1", "HEAD").split
+    name = @names.sample(random: random)
+    [commits.email_of(name), "#{name}^"]
+  end
+end
+
+def outcome(clone, bytes, onto, way)
+  return "git send-email makes no email of it" unless bytes
+  emailed = GitPatches::MailReader.read(*Way.public_send(way, bytes))
+  return "not a patch" unless emailed
+  return "not offered: #{emailed.problem}" if emailed.problem
+  sent = clone.commit_of(bytes, onto: onto)
+  file = clone.commit_of(GitPatches::PatchFile.new(emailed.patch).to_s, onto: onto)
+  return "offered, and DIFFERENT" if file != sent
+  kind = Kind.of(emailed.patch, bytes, way).join(", ")
+  "offered, and #{sent ? "the same" : "git am fails on both"}#{": #{kind}" unless kind.empty?}"
+rescue Mail::UnknownEncodingType
+  "not a patch: Discourse can't decode it"
+end
+
+system("git", "--version")
+if UnclosedName.read_past?
+  warn "This git reads past the end of an unclosed parenthesis in a name, so git am " \
+         "credits a random author, and differences found here would be its own. Put a " \
+         "newer git first in PATH."
+  exit 2
+end
+
+kind = :invented
+source = nil
+OptionParser
+  .new do |options|
+    options.on("--sent") { kind = :sent }
+    options.on("--repository=PATH") { |path| kind, source = :cloned, path }
+  end
+  .parse!
+count, seed = (ARGV.map { |argument| Integer(argument) } + [2_000, 1].drop(ARGV.size)).first(2)
+outcomes = Hash.new { |hash, key| hash[key] = [] }
+Dir.mktmpdir do |folder|
+  Dir.mkdir(File.join(folder, "clone"))
+  clone = GitClone.new(File.join(folder, "clone"), source: source)
+  if kind != :invented && !SentCommits.possible?
+    warn "git send-email is needed, which some systems have in another package than Git."
+    exit 2
+  end
+  commits = SentCommits.new(clone, folder)
+  (seed...seed + count).each do |number|
+    random = Random.new(number)
+    way = %i[polled polled delivered forgotten stored].sample(random: random)
+    bytes, onto = Emails.public_send(kind, random, commits: commits, clone: clone)
+    outcomes[outcome(clone, bytes, onto, way)] << [number, way, bytes]
+  end
+end
+
+outcomes.sort.each { |outcome, emails| puts "#{emails.size.to_s.rjust(6)} #{outcome}" }
+different = outcomes["offered, and DIFFERENT"]
+different.each do |number, way, bytes|
+  puts "", "== #{number}, #{way}", bytes.inspect.gsub("\\n", "\n")
+end
+abort "None of them is offered and applied" if outcomes.keys.grep(/the same/).empty?
+exit(different.empty?)
