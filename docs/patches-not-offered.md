@@ -65,6 +65,24 @@ If you are the forum's admin, look in the forum's log, at `/logs`, for an error 
 
 When one email has this reason and others don't, Git most likely took too long to read that email.
 
+### Send a file as binary
+
+Git can send the changes to a file as encoded data, in plain ASCII letters. Readers then see that the file changed, and can't see how. For a file called `menu.txt`:
+
+1. Tell Git to treat the file as binary in your clone:
+
+   ```sh
+   echo 'menu.txt -diff' >> .git/info/attributes
+   ```
+
+2. Send the commit again:
+
+   ```sh
+   git send-email -v2 -1
+   ```
+
+`git am` makes the same change to the file that your commit did. Git shows you no diff of that file either, until you remove the line from `.git/info/attributes`.
+
 ## A post with no diff and no reason
 
 The plugin took the email for no patch, so Discourse made an ordinary post of it. Staff can find the cause in the original email:
@@ -74,6 +92,8 @@ The plugin took the email for no patch, so Discourse made an ordinary post of it
 | The diff is in an attachment, or only in HTML. | Send it with [`git send-email`](send-patches.md). |
 | The email has no `---` line, no diffstat, or no line that starts with `diff --git`. | Send it with `git send-email`, with no `-p` or `--no-stat`. |
 | The email was forwarded. | [Send the commit](send-patches.md#send-someone-elses-commit) with `git send-email`. |
+| The email quotes an email from the forum, with a secret key in it. | Send the patch in an email with no quotation. |
+| The patch has more than 500,000 places where such a key could start, in runs of hexadecimal digits, which is too many to look up. | Split the commit, or [send the file as binary](#send-a-file-as-binary). |
 | The email arrived while the plugin was off or not installed, or while it was failing. | Send it again. |
 
 When an email makes no post at all, Discourse refused it, or it waits for review. Admins find the reason under "Email logs" in the admin pages, in the "Rejected" log, and find waiting posts in the review queue.

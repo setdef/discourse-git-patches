@@ -20,6 +20,7 @@ require_relative "lib/git_patches/patch_file"
 require_relative "lib/git_patches/apply_note"
 
 after_initialize do
+  require_relative "lib/git_patches/forum_secrets"
   require_relative "lib/git_patches/sandbox"
   require_relative "lib/git_patches/mail_reader"
   require_relative "lib/git_patches/saved_patch"

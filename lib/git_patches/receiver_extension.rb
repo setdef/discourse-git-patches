@@ -34,12 +34,12 @@ module GitPatches
       [@git_patch_text.dup, "", ::Email::Receiver.formats[:plaintext]]
     end
 
-    # The patch the email carries, or nil when it carries none, or is a forwarded one.
-    # An error is logged, and loses no email.
+    # The patch the email carries, or nil when it carries none, is a forwarded one,
+    # or has a secret that Discourse trims away. An error is logged, and loses no email.
     def carried_patch
       return if has_been_forwarded?
       emailed = MailReader.read(raw_email, @arrival)
-      return if emailed.nil?
+      return if emailed.nil? || ForumSecrets.in?(emailed.patch)
       report(emailed.error) if emailed.error
       emailed
     rescue StandardError => e

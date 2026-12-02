@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- A patch above or under a quoted notification from the forum no longer publishes the keys of the unsubscribe link and reply address that the notification was sent with, however a mail program has rewritten them. Discourse trims such an email like any other.
 - `git am` makes one commit of a patch file, with the author, message, and changes of the patch. A patch written to deceive could credit another author, or change a file where the post showed the commit message.
 - When the sender deletes their post, its patch file is gone. It used to be served until Discourse deleted the post.
 - The plugin reads an email once, when it arrives, and for 20 seconds at most. It used to read the email again for each download of its post.

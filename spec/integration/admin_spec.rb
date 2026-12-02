@@ -163,7 +163,7 @@ RSpec.describe "A forum that takes patches" do
     IncomingEmail.destroy_all
     SiteSetting.git_patches_enabled = true
     allow(Discourse).to receive(:warn_exception)
-    allow(GitPatches::MailReader).to receive(:read).and_raise(NameError, "renamed")
+    allow(GitPatches::ForumSecrets).to receive(:in?).and_raise(NameError, "renamed")
     expect(deliver.raw).to eq(trimmed)
     expect(Discourse).to have_received(:warn_exception).with(
       an_instance_of(NameError),

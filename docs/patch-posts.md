@@ -19,7 +19,10 @@ Git then reads the email on the forum's server, as [`git am`](https://git-scm.co
 
 `git am` of the patch file makes the same commit as `git am` of the email: author, date, message, and changes. A patch for which that isn't so [isn't offered](patches-not-offered.md).
 
-The plugin leaves every other email to Discourse, such as a cover letter, which has no diff, and a reply that quotes a patch with `>`. It also leaves an email that someone forwards, even with a patch in it.
+The plugin leaves every other email to Discourse, such as a cover letter, which has no diff, and a reply that quotes a patch with `>`. It also leaves these, even with a patch in them:
+
+- an email that someone forwards
+- an email that has a key from one of the forum's notifications in it, such as the one in an unsubscribe link, because anyone could use a published key
 
 Discourse decides who may send email to the forum.
 

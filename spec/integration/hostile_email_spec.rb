@@ -565,6 +565,121 @@ RSpec.describe "A hostile or malformed email" do
     end
   end
 
+  describe "with a secret in it that Discourse trims away" do
+    fab!(:reply_key, :post_reply_key)
+    fab!(:user)
+
+    let(:unsubscribe_key) { UnsubscribeKey.create_key_for(user, UnsubscribeKey::ALL_TYPE) }
+    let(:keys) { { unsubscribe: unsubscribe_key, reply: reply_key.reply_key } }
+
+    # Keys as mail programs leave them in a quoted notification.
+    {
+      "in an unsubscribe link" => [:unsubscribe, "https://f.example/email/unsubscribe/%s"],
+      "in a link in brackets" => [:unsubscribe, "<https://f.example/email/unsubscribe/%s>"],
+      "in an Outlook SafeLink" => [
+        :unsubscribe,
+        "https://x.safelinks.protection.outlook.com/?url=https%%3A%%2F%%2Ff%%2Femail%%2Funsubscribe%%2F%s&data=05",
+      ],
+      "in a Proofpoint link" => [
+        :unsubscribe,
+        "https://urldefense.com/v2/url?u=https-3A__f_email_unsubscribe_%s&d=DwMF",
+      ],
+      "in a reply address" => [:reply, "replies+%s@f.example"],
+      "in a mailto: link" => [:reply, "<mailto:replies%%2B%s%%40f.example>"],
+      "with nothing around it" => [:reply, "%s"],
+    }.each do |where, (kind, text)|
+      ["> ", "| ", ""].each do |quote|
+        it "publishes no key #{where}, quoted with #{quote.inspect}" do
+          secret = keys[kind]
+          middle = secret.size / 2
+          [
+            secret,
+            secret.upcase,
+            secret.dup.insert(middle, "\n#{quote}"),
+            secret.dup.insert(middle, "\u200B"),
+            "#{secret}\n#{quote}add",
+          ].each_with_index do |written, index|
+            line = "#{quote}#{format(text, written)}\n"
+            [["Here it is.\n\n#{line}\n#{patch_body}"], [patch_body, line]].each do |body|
+              subject = "[PATCH] Greet everyone by name #{index} #{body.size}"
+              type = "text/plain; charset=UTF-8"
+              post = outcome(email(body: body.join, Subject: subject, Content_Type: type))
+              expect(patch_in(post)).to be_nil
+            end
+          end
+        end
+      end
+    end
+
+    {
+      "Latin-1" => ->(key) { "caf\xE9 #{key} caf\xE9" },
+      "Latin-1 with soft hyphens" => ->(key) { key.chars.each_slice(8).map(&:join).join("\xAD") },
+      "UTF-16" => ->(key) { key.encode("UTF-16LE").b },
+      "the other UTF-16" => ->(key) { key.encode("UTF-16BE").b },
+      "UTF-32" => ->(key) { key.encode("UTF-32LE").b },
+      "text with a NUL" => ->(key) { "\0#{key}\xFF" },
+    }.each do |what, written|
+      it "publishes no key in #{what}" do
+        keys.each_value do |key|
+          body = "#{patch_body}+".b + written.call(key).b + "\n".b
+          type = { Content_Type: "text/plain; charset=UTF-8", Content_Transfer_Encoding: "base64" }
+          subject = "[PATCH] Greet everyone by name #{key.size}"
+          post = outcome(email(body: [body].pack("m"), Subject: subject, **type))
+          expect(patch_in(post)).to be_nil
+        end
+      end
+    end
+
+    it "publishes no reply key in the author's address" do
+      from = "From: Eve <replies+#{reply_key.reply_key}@f.example>\n\n"
+      expect(patch_in(outcome(email(body: from + patch_body)))).to be_nil
+    end
+
+    it "still takes a patch with hashes in it that are no one's keys" do
+      hashes = (1..500).map { |n| "+#{Digest::SHA256.hexdigest(n.to_s)}\n" }.join
+      SiteSetting.max_post_length = 150_000
+      post = outcome(email(body: patch_body + hashes))
+      expect(patch_in(post)).not_to be_nil
+    end
+
+    it "takes a patch with as many places that a key could start as the limit, and no more" do
+      hashes = (1..3).map { |n| "+#{Digest::SHA256.hexdigest(n.to_s)}\n" }.join
+      raw = email(body: patch_body + hashes)
+      stub_const(GitPatches::ForumSecrets, :LIMIT, 99) do
+        expect(patch_in(outcome(raw))).not_to be_nil
+      end
+      stub_const(GitPatches::ForumSecrets, :LIMIT, 98) do
+        expect(patch_in(outcome(with_own_id(raw).sub("by name", "twice")))).to be_nil
+      end
+    end
+
+    [
+      "a" * 9_000_000,
+      "#{"a" * 98}\n+" * 90_000,
+      Random.new(1).bytes(4_500_000).unpack1("H*"),
+    ].each do |digits|
+      it "looks for keys in 9 MB of digits, such as #{digits[0, 12]}, in less than 5 seconds" do
+        emailed = GitPatches::MailReader.read(email(body: "#{patch_body}+#{digits}\n"))
+        started = Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID)
+        GitPatches::ForumSecrets.in?(emailed.patch)
+        expect(Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID) - started).to be < 5
+      end
+    end
+
+    it "publishes no key that is the last of more than it looks for at once" do
+      hashes = (1..3).map { |n| "+#{Digest::SHA256.hexdigest(n.to_s)}\n" }.join
+      stub_const(GitPatches::ForumSecrets, :BATCH, 10) do
+        post = outcome(email(body: "#{patch_body}#{hashes}> #{reply_key.reply_key}\n"))
+        expect(patch_in(post)).to be_nil
+      end
+    end
+
+    it "takes a patch of as many digits as a post can have" do
+      SiteSetting.max_post_length = 150_000
+      expect_taken(email(body: "#{patch_body}+#{"a1" * 70_000}\n"))
+    end
+  end
+
   describe "that hides what it changes" do
     def trust_the_sender
       options = { trust_level: TrustLevel[4], refresh_auto_groups: true }

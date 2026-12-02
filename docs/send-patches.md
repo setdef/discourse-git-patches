@@ -75,6 +75,7 @@ The plugin finds a patch in the plain text that `git send-email` sends by defaul
 | `git send-email --attach` or `--inline`, or a patch file attached to an email | The diff is in an attachment. |
 | `git send-email -p` or `--no-stat` | It leaves out the diffstat. |
 | A diff pasted into an email | It has no `---` line or diffstat. |
+| A patch with a quoted email from the forum above or under it | Those emails have secret keys, which anyone could use once they were published. |
 
 Attach nothing else. Git reads every part of an email as part of the patch, so what is attached before the text ends up in the commit message.
 
