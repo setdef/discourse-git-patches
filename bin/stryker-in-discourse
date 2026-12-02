@@ -1,0 +1,183 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Runs Stryker (for Ruby) inside Discourse on every file in lib and app: first with
+# stryker.config.yml, on the files whose specs need no Discourse, and then with
+# stryker.discourse.config.yml. Exits 1 when a mutant survives, and when a file has no
+# mutant that ran, or is in neither configuration and has no reason to be.
+#
+# Usage: ruby bin/stryker-in-discourse [--concurrency=N] [FILE...]
+# FILE is the path of a file to mutate, such as lib/git_patches/patch.rb. The default
+# is every file, which takes hours.
+# N is how many mutants' specs run at once in Discourse, from 1 to 15. The default is
+# as many as the processors, and the memory at the start, have room for.
+# bin/in-discourse says what this needs.
+
+require "fileutils"
+require "json"
+require "optparse"
+require "rbconfig"
+require "yaml"
+
+VERSION = "0.4.1"
+SHA256 = "e54929cf9f852e21acf40cd60bcf123549bbaa5db0d46a87fc07159da9eea854"
+
+# What each process may hold, in KiB.
+MEMORY = 6 * 1024 * 1024
+
+# Discourse's specs use Redis's second database, which leaves 15 of its 16 for runs.
+MOST_RUNS = 15
+
+# Runs in the container. A mutant can take a limit off a program that writes without
+# end. So each process here has limits on the size of a file and on its memory, the
+# temporary folder has one on its size, and Stryker gives each mutant a time. A mutant
+# that writes in the folder it runs in does so in a copy of this plugin, where it can.
+#
+# The runs in Discourse may each hold all the memory that a process may hold, so there are
+# no more of them than the memory has room for. Each run after the first needs a database
+# of its own, which Discourse's parallel:clone task copies from the one that
+# bin/in-discourse migrated, and spec/support/mutant_runs.rb connects it to.
+INSTALL_AND_RUN = <<~BASH
+  version=$1 sum=$2 concurrency=$3; shift 3
+  gem=stryker_for_ruby-$version.gem
+  echo "Downloading $gem from GitHub" >&2
+  curl -fsSL --max-time 60 -o "/opt/$gem" "https://github.com/setdef/stryker_for_ruby/releases/download/v$version/$gem"
+  echo "$sum  /opt/$gem" | sha256sum -c --quiet
+  gem install --no-document --silent --install-dir /opt/stryker "/opt/$gem"
+  export GEM_PATH="/opt/stryker:$(gem env gempath)"
+  export BUNDLE_GEMFILE="$PWD/Gemfile" TMPDIR=/limited
+
+  plugin=$PWD/plugins/discourse-git-patches
+  copy=/limited/plugin
+  mkdir "$copy"
+  tar -C "$plugin" --exclude=./.git --exclude=./tmp --exclude=./coverage -c . | tar -x -C "$copy"
+  if [ -z "$concurrency" ]; then
+    concurrency=$(nproc)
+    memory=$(awk '/^MemAvailable:/ { print int($2 / #{MEMORY}) }' /proc/meminfo)
+    concurrency=$(( memory < concurrency ? memory : concurrency ))
+    concurrency=$(( concurrency < #{MOST_RUNS} ? concurrency : #{MOST_RUNS} ))
+    concurrency=$(( concurrency > 1 ? concurrency : 1 ))
+  fi
+  ulimit -S -f #{512 * 1024} -d #{MEMORY}
+  failed=0
+  while [ $# -gt 0 ]; do
+    folder=$1 config=$2 files=$3; shift 3
+    if [ "$folder" = copy ]; then
+      folder=$copy
+      at_once=()
+      echo "== $config" >&2
+    else
+      at_once=(--concurrency "$concurrency")
+      echo "== $config, $concurrency at once" >&2
+      if [ "$concurrency" -gt 1 ]; then bin/rake "parallel:clone[$((concurrency - 1))]"; fi
+    fi
+    (cd "$folder" && rm -rf reports/mutation && /opt/stryker/bin/stryker run "$config" --mutate "$files" "${at_once[@]}") || failed=1
+    report=$plugin/tmp/mutation/$(basename "$config").json
+    mkdir -p "$(dirname "$report")"
+    cp "$folder/reports/mutation/mutation.json" "$report" || failed=1
+    rm -rf "$folder/reports/mutation"
+    df -h $TMPDIR >&2
+  done
+  exit $failed
+BASH
+
+# A configuration of Stryker, and the files of this plugin that it mutates.
+class Configuration
+  ROOT = File.expand_path("..", __dir__)
+  REPORTS = File.join(ROOT, "tmp/mutation")
+
+  # name: the configuration's file name.
+  # prefix: what its paths have before the plugin's.
+  # folder: the one that Stryker runs in.
+  def initialize(name, prefix: "", folder: ".")
+    @name = name
+    @prefix = prefix
+    @folder = folder
+  end
+
+  attr_reader :name
+
+  # Returns the paths of the files that match its patterns. A pattern has to match one.
+  def files
+    added, left_out = patterns.partition { |pattern| !pattern.start_with?("!") }
+    added.flat_map { |pattern| matches(pattern) } - left_out.flat_map { |text| matches(text[1..]) }
+  end
+
+  # Returns the paths of the files that its patterns leave out.
+  def left_out = patterns.grep(/\A!/).flat_map { |pattern| matches(pattern[1..]) }
+
+  # Returns the folder, the configuration, and the files, as the container takes them.
+  def arguments(files)
+    [@folder, @prefix + @name, files.map { |file| @prefix + file }.join(",")]
+  end
+
+  # Returns the paths of the files that had a mutant that ran.
+  def mutated
+    report = JSON.parse(File.read(report_path))
+    ran = report["files"].select { |_file, result| ran?(result["mutants"]) }
+    ran.keys.map { |file| file.delete_prefix(@prefix) }
+  rescue Errno::ENOENT
+    []
+  end
+
+  def forget = FileUtils.rm_f(report_path)
+
+  private
+
+  def report_path = File.join(REPORTS, "#{@name}.json")
+
+  def patterns
+    @patterns ||=
+      YAML
+        .safe_load_file(File.join(ROOT, @name))
+        .fetch("mutate")
+        .map { |pattern| pattern.sub(@prefix, "") }
+  end
+
+  def matches(pattern)
+    found = Dir.glob(pattern, base: ROOT)
+    found.empty? ? abort("#{@name} has a pattern that matches no file: #{pattern}") : found
+  end
+
+  def ran?(mutants) =
+    mutants.any? { |mutant| %w[Killed Survived Timeout].include?(mutant["status"]) }
+end
+
+CONFIGURATIONS = [
+  Configuration.new("stryker.config.yml", folder: "copy"),
+  Configuration.new("stryker.discourse.config.yml", prefix: "plugins/discourse-git-patches/"),
+].freeze
+
+def fail_with(files, what)
+  abort "#{what}:\n#{files.join("\n")}" if files.any?
+end
+
+concurrency = nil
+OptionParser
+  .new("Usage: ruby bin/stryker-in-discourse [--concurrency=N] [FILE...]") do |options|
+    options.on(
+      "--concurrency=N",
+      Integer,
+      "How many mutants' specs run at once in Discourse",
+    ) { |n| concurrency = n }
+  end
+  .parse!
+unless concurrency.nil? || (1..MOST_RUNS).cover?(concurrency)
+  abort "--concurrency takes a number from 1 to #{MOST_RUNS}"
+end
+
+all = Dir.glob("{lib,app}/**/*.{rb,rake}", base: Configuration::ROOT)
+wanted = ARGV.empty? ? all - CONFIGURATIONS.last.left_out : ARGV
+fail_with(wanted - CONFIGURATIONS.flat_map(&:files), "No configuration mutates these files")
+
+runs = CONFIGURATIONS.to_h { |configuration| [configuration, configuration.files & wanted] }
+runs.reject! { |_configuration, files| files.empty? }
+runs.each_key(&:forget)
+
+arguments = runs.flat_map { |configuration, files| configuration.arguments(files) }
+bash = ["bash", "-euo", "pipefail", "-c", INSTALL_AND_RUN, "stryker-in-discourse"]
+in_discourse = File.join(__dir__, "in-discourse")
+passed = system(RbConfig.ruby, in_discourse, *bash, VERSION, SHA256, concurrency.to_s, *arguments)
+
+fail_with(wanted - runs.keys.flat_map(&:mutated), "These files had no mutant that ran")
+exit(passed)

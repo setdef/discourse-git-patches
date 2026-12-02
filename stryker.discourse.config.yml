@@ -1,0 +1,29 @@
+# For bin/stryker-in-discourse. The paths are relative to Discourse's root.
+testRunner: rspec
+mutate:
+  - plugins/discourse-git-patches/app/**/*.rb
+  - plugins/discourse-git-patches/lib/git_patches/backfill.rb
+  - plugins/discourse-git-patches/lib/git_patches/delivery_extension.rb
+  - plugins/discourse-git-patches/lib/git_patches/drawn_patch.rb
+  - plugins/discourse-git-patches/lib/git_patches/engine.rb
+  - plugins/discourse-git-patches/lib/git_patches/forum_secrets.rb
+  - plugins/discourse-git-patches/lib/git_patches/sandbox.rb
+  - plugins/discourse-git-patches/lib/git_patches/saved_patch.rb
+  - plugins/discourse-git-patches/lib/git_patches/receiver_extension.rb
+  - plugins/discourse-git-patches/lib/tasks/*.rake
+rspec:
+  testFiles:
+    - plugins/discourse-git-patches/spec/integration/**/*_spec.rb
+    - plugins/discourse-git-patches/spec/requests/**/*_spec.rb
+    - plugins/discourse-git-patches/spec/services/**/*_spec.rb
+# A run after the first needs a database of its own, which bin/stryker-in-discourse makes
+# before it sets how many run at once.
+concurrency: 1
+# The first run of the specs in Discourse takes more than the five minutes that Stryker waits.
+dryRunTimeoutMinutes: 30
+reporters:
+  - clear-text
+  - json
+  - progress
+thresholds:
+  break: 100

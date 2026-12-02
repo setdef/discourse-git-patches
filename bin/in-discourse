@@ -31,6 +31,9 @@ class Container
     "PGPASSWORD" => "discourse",
   }.freeze
 
+  # A folder with a limit on its size, for what may write without end.
+  LIMITED = "/limited:rw,exec,mode=1777,size=8g"
+
   # Runs in the container, before the command that its arguments are.
   SETUP = <<~BASH
     git config --global --add safe.directory "*"
@@ -65,7 +68,7 @@ class Container
 
   def arguments(command)
     environment = ENVIRONMENT.flat_map { |name, value| ["-e", "#{name}=#{value}"] }
-    volumes = ["-v", "#{discourse}:#{ROOT}", "-v", "#{plugin}:#{mount}"]
+    volumes = ["-v", "#{discourse}:#{ROOT}", "-v", "#{plugin}:#{mount}", "--tmpfs", LIMITED]
     bash = ["--entrypoint", "bash", IMAGE, "-euo", "pipefail", "-c", SETUP, "in-discourse"]
     [engine, "run", "--rm", *volumes, "-w", ROOT, *environment, *bash, *command]
   end

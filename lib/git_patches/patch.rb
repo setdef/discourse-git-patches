@@ -37,6 +37,7 @@ module GitPatches
 
       # The summary, a blank line, and the message, with no blank line at either end.
       def commit_message
+        # Stryker disable next-line MethodExpression: \A matches once, so sub and gsub agree
         text = message.sub(/\A(?:[ \t]*\n)+/, "").rstrip
         [summary, text].reject(&:empty?).join("\n\n")
       end
@@ -51,6 +52,7 @@ module GitPatches
       # the `---` line, nor the carriage returns at the end of the files' lines, nor the
       # bytes of an attached file.
       def shown_diff
+        # Stryker disable next-line MethodExpression: SEPARATOR starts with \A, so sub and gsub agree
         text = Attachment.cut_from(changes).sub(SEPARATOR, "")
         text.force_encoding(Encoding::UTF_8).scrub.gsub(CRLF, '\1')
       end

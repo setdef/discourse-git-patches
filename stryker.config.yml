@@ -1,0 +1,21 @@
+# Mutates the files that the specs in spec/lib test without Discourse.
+testRunner: rspec
+mutate:
+  - lib/git_patches/*.rb
+  - "!lib/git_patches/backfill.rb"
+  - "!lib/git_patches/delivery_extension.rb"
+  - "!lib/git_patches/drawn_patch.rb"
+  - "!lib/git_patches/engine.rb"
+  - "!lib/git_patches/forum_secrets.rb"
+  - "!lib/git_patches/sandbox.rb"
+  - "!lib/git_patches/saved_patch.rb"
+  - "!lib/git_patches/receiver_extension.rb"
+rspec:
+  testFiles:
+    - spec/lib/**/*_spec.rb
+reporters:
+  - clear-text
+  - json
+  - progress
+thresholds:
+  break: 100

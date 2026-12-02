@@ -1,0 +1,63 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Compares the status of each mutant in two runs of bin/stryker-in-discourse, by the
+# JSON reports that each left in tmp/mutation. Shows each mutant whose status differs,
+# or that only one of the runs has, and exits 1 if there is one, or if neither run has
+# a mutant.
+#
+# Usage: ruby bin/compare-mutation-reports FOLDER FOLDER
+# FOLDER holds the reports of one run, such as a copy of tmp/mutation.
+
+require "json"
+
+# A mutant, by the report and the file it is in, where it is, and what it changes.
+# Its ID isn't part of it, because nothing promises the same ID in another run.
+Mutant =
+  Data.define(:report, :path, :line, :column, :end_line, :end_column, :mutator, :replacement) do
+    # Returns the mutant that a report gives as a Hash from its JSON.
+    def self.from(report, path, mutant)
+      start, finish = mutant.fetch("location").values_at("start", "end")
+      new(
+        report,
+        path,
+        start["line"],
+        start["column"],
+        finish["line"],
+        finish["column"],
+        mutant["mutatorName"],
+        mutant["replacement"].to_s,
+      )
+    end
+
+    def to_s = "#{report} #{path}:#{line}:#{column} #{mutator} #{replacement}"
+  end
+
+# Returns the status of each mutant in the reports in the folder.
+def statuses(folder)
+  Dir
+    .glob("*.json", base: folder)
+    .flat_map do |report|
+      files = JSON.parse(File.read(File.join(folder, report))).fetch("files")
+      files.flat_map do |path, file|
+        file.fetch("mutants").map { |mutant| [Mutant.from(report, path, mutant), mutant["status"]] }
+      end
+    end
+    .to_h
+end
+
+abort "Usage: ruby bin/compare-mutation-reports FOLDER FOLDER" unless ARGV.size == 2
+first, second = ARGV.map { |folder| statuses(folder) }
+mutants = (first.keys | second.keys).sort_by { |mutant| mutant.to_h.values }
+abort "There is no mutant in either." if mutants.empty?
+
+differing = mutants.reject { |mutant| first[mutant] == second[mutant] }
+differing.each do |mutant|
+  puts "#{mutant}: #{first.fetch(mutant, "none")}, then #{second.fetch(mutant, "none")}"
+end
+if differing.empty?
+  puts "#{mutants.size} mutants have the same status in both."
+else
+  puts "#{differing.size} of #{mutants.size} mutants differ."
+  exit 1
+end
