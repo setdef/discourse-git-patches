@@ -151,7 +151,8 @@ RSpec.shared_examples "a runner of Git's programs" do
 
     it "fails for one that comes after others have taken the time" do
       program = GitPatches::GitProgram.new(runner: runner, seconds: 0.5)
-      Thread.pass until now > @started + 0.6
+      made = now
+      Thread.pass until now > made + 0.5
       expect { program.run("stripspace", folder: @folder, input: input) }.to failure(/too long/)
     end
 
