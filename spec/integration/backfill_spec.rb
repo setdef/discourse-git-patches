@@ -240,16 +240,31 @@ RSpec.describe GitPatches::Backfill do
   end
 
   describe "the task" do
-    before do
-      Rake::Task.clear
+    # A new application, as in the rake command, which loads each plugin's lib/tasks as it is
+    # told to by the plugin loader and again as a Rails engine, once for each application.
+    around do |example|
+      original = Rake.application
+      directory = Dir.pwd
       Rake::TaskManager.record_task_metadata = true
-      Discourse::Application.load_tasks
+      Rake.application = Rake::Application.new
+      Rake.application.options.rakelib = original.options.rakelib.dup
+      Rake.application.load_rakefile
+      example.run
+    ensure
+      Dir.chdir(directory)
+      Rake.application = original
     end
 
     def run = capture_stdout { Rake::Task["git_patches:save"].tap(&:reenable).invoke }
 
     it "says what it does in Rake's list of tasks" do
       expect(Rake::Task["git_patches:save"].comment).to include("SAVE=1")
+    end
+
+    it "has its body once, so that a run prints each post once" do
+      post = old_post("Something that was trimmed away")
+      expect(Rake::Task["git_patches:save"].actions.size).to eq(1)
+      expect(run.scan(post.full_url).size).to eq(1)
     end
 
     it "lists the posts, says what it would publish, and saves nothing" do

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `rake git_patches:save` without `SAVE=1` lists each post once, and its summary once. It listed everything twice.
+
 ## [0.2.0] - 2026-12-02
 
 ### Added
