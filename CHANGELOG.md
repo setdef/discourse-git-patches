@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-03
+
 ### Fixed
 
 - `rake git_patches:save` without `SAVE=1` lists each post once, and its summary once. It listed everything twice.
@@ -64,5 +66,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The plugin reads an email once, when it arrives, and for 20 seconds at most. It used to read the email again for each download of its post.
 - A patch whose message, subject, author, or date has a control character, which some terminals obey, isn't offered.
 
-[Unreleased]: https://github.com/setdef/discourse-git-patches/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/setdef/discourse-git-patches/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/setdef/discourse-git-patches/releases/tag/v0.2.1
 [0.2.0]: https://github.com/setdef/discourse-git-patches/releases/tag/v0.2.0
