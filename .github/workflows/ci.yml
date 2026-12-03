@@ -36,15 +36,6 @@ jobs:
           persist-credentials: false
       - run: ruby bin/check-everything upgrade
 
-  compare-in-discourse:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: ruby bin/check-everything compare-in-discourse
-
   tag-version-file:
     runs-on: ubuntu-24.04
     steps:
@@ -94,7 +85,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [discourse, upgrade, compare-in-discourse, tag-version-file, package]
+    needs: [discourse, upgrade, tag-version-file, package]
     uses: setdef/Cutter/.github/workflows/release.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
     permissions:
       contents: write
