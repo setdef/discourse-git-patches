@@ -2,7 +2,7 @@
 
 # name: discourse-git-patches
 # about: Posts emails in git format-patch form whole, with the diff in a code block, and offers each patch as a file for git am.
-# version: 0.2.0
+# version: 0.2.1
 # authors: setdef
 # url: https://github.com/setdef/discourse-git-patches
 
