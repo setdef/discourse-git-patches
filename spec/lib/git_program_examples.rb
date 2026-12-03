@@ -235,10 +235,24 @@ RSpec.shared_examples "a runner of Git's programs" do
       expect_gone
     end
 
+    # Runs the script in a thread, and stops the thread once the script has written child,
+    # with more time at each try until it writes child before its time is up. A runner may
+    # let the thread stop only when the program's time is up, so the program gets as little
+    # time as a busy machine allows.
+    def stop_while_running(code, seconds: 0.5)
+      written = File.join(@folder, "child")
+      loop do
+        FileUtils.rm_f(written)
+        waiting = Thread.new { failure_of { run_script(code, seconds: seconds) } }
+        sleep 0.01 until File.size?(written) || !waiting.alive?
+        return waiting.kill.join if waiting.alive?
+        raise "The program never wrote child within #{seconds} seconds" if seconds > longest
+        seconds *= 2
+      end
+    end
+
     it "is nothing when something stops the thread that waits for it" do
-      waiting = Thread.new { run_script("echo $$ >child; exec sleep 120", seconds: 3 * longest) }
-      Timeout.timeout(longest) { sleep 0.01 until File.size?(File.join(@folder, "child")) }
-      waiting.kill.join
+      stop_while_running("echo $$ >child; exec sleep 120")
       expect_gone
     end
   end
