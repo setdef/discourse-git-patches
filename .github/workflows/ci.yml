@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [trunk, "release/**"]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A push waits behind the run in progress for its branch or tag, and a newer
+# push may replace a push that is still waiting, so one run tests every
+# commit pushed meanwhile. A run is never canceled while it runs. A rerun of
+# a run's failed jobs and a run started by workflow_dispatch each get a group
+# of their own, so that no push replaces them while they wait.
+concurrency:
+  group: ci-${{ github.ref }}${{ (github.event_name == 'workflow_dispatch' || github.run_attempt != '1') && format('-{0}-{1}', github.run_id, github.run_attempt) || '' }}
+  cancel-in-progress: false
+
+jobs:
+  discourse:
+    # Discourse's reusable plugin workflow, pinned to a commit of discourse/.github. It
+    # lints the plugin, and runs its specs and its browser specs inside the latest
+    # Discourse.
+    uses: discourse/.github/.github/workflows/discourse-plugin.yml@9d7a97d72bcd9e5243436051bd4c66ae55f45368
+
+  upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The rehearsal starts from each of the repository's tags.
+          fetch-depth: 0
+          persist-credentials: false
+      - run: ruby bin/check-everything upgrade
+
+  compare-in-discourse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ruby bin/check-everything compare-in-discourse
