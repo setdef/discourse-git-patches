@@ -60,9 +60,11 @@ receive(:reply, as: "reply")
 SiteSetting.git_patches_public_download = false
 
 Post
+  .with_deleted
   .where(via_email: true)
   .find_each do |post|
     post.custom_fields["rehearsal_raw"] = post.raw
+    post.custom_fields["rehearsal_cooked"] = post.cooked
     post.custom_fields["rehearsal_version"] = post.version.to_s
     post.save_custom_fields
   end

@@ -11,6 +11,9 @@ class Rehearsal
   # Discourse may have converted the emails of these.
   CONVERTED = %w[other_author fences markup sent_other_author latin1].freeze
 
+  # How v0.1.0 and v0.1.1 started the note that they drew under a post, with its link.
+  OLD_NOTE = '<p class="git-patches-apply">'
+
   def initialize
     @failures = 0
   end
@@ -37,9 +40,17 @@ class Rehearsal
 
   def raw_before(name) = post(name).custom_fields["rehearsal_raw"]
 
+  def cooked_before(name) = post(name).custom_fields["rehearsal_cooked"]
+
   def unchanged?(name) = post(name).raw == raw_before(name) && patch_in(name).nil?
 
-  def upgrade = Jobs::GitPatchesSavePostedDiffs.new.execute({})
+  # Each job of this plugin that Discourse runs once, in the order that Discourse
+  # queues them.
+  def upgrade
+    jobs =
+      Jobs::Onceoff.onceoff_job_klasses.select { |job| job.name.start_with?("Jobs::GitPatches") }
+    jobs.each { |job| job.new.execute({}) }
+  end
 
   def run
     check("the old setting's value is carried over", !SiteSetting.git_patches_serve_files)
@@ -47,6 +58,7 @@ class Rehearsal
     once_on
     posted_whole
     left_alone
+    old_notes
     earlier
     @failures
   end
@@ -93,6 +105,22 @@ class Rehearsal
       check("#{name}: its text has its diff", post(name).raw.include?("diff --git"))
     end
     check("deleted: it is left alone", patch_in("deleted").nil?)
+  end
+
+  def old_notes
+    [*CONVERTED, "edited", "deleted"].each do |name|
+      check("#{name}: the old version drew its note", cooked_before(name).include?(OLD_NOTE))
+      check(
+        "#{name}: its old note is gone",
+        post(name).cooked.exclude?(OLD_NOTE),
+        post(name).cooked,
+      )
+      version = post(name).custom_fields["rehearsal_version"].to_i
+      check("#{name}: no edit is recorded", post(name).version == version)
+    end
+    saved = GitPatches::SavedPatch.fields.select(:post_id)
+    noted = Post.with_deleted.where.not(id: saved).select { |post| post.cooked.include?(OLD_NOTE) }
+    check("no post without a saved patch has a note", noted.empty?, noted.map(&:id))
   end
 
   # What rake git_patches:save does with SAVE=1.

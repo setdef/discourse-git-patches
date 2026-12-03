@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `rake git_patches:save` without `SAVE=1` lists each post once, and its summary once. It listed everything twice.
+- After an upgrade from v0.1.0 or v0.1.1, a post whose patch isn't saved no longer shows the "Download this patch" link of those versions, which answered with error 404. Once, while the plugin is on, Discourse makes the HTML of each such post again, and changes nothing in its text.
 
 ## [0.2.0] - 2026-12-02
 
