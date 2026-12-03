@@ -21,6 +21,12 @@ This page is for the forum's admins. The [changelog](../CHANGELOG.md) lists what
 
 The plugin stays at that version until you change the line. A rebuild can upgrade Discourse as well, so check [Compatibility](../README.md#compatibility) first, for the versions of Discourse and Git.
 
+## From v0.2.0
+
+v0.2.0 took the diff out of the text of the posts that v0.1.0 had made, and left the commit message there as ordinary text. Discourse shows such text as prose: a straight quotation mark shows as a curly one, an email address becomes a link, and spacing is not kept as the author wrote it.
+
+After the rebuild, within about ten minutes, Discourse starts a job that puts the message of each such post in a code block, as in the post of a new patch, so that Discourse shows it as its author wrote it. The job changes only posts whose text is still exactly the commit message, as v0.1.0 posted it. A post that someone has edited keeps its text. The job records no edit, and runs once. If `git patches enabled` is off, it waits until you turn it on.
+
 ## From v0.1.0 or v0.1.1
 
 These versions put the diff in the post's text, and read the original email again for each patch file. Later versions save the patch when it arrives, and show it under the text.
@@ -28,7 +34,7 @@ These versions put the diff in the post's text, and read the original email agai
 After the rebuild, three things happen by themselves:
 
 - **The setting `git patches public download` becomes `git patches serve files`**, and stays on or off as you had it.
-- **Posts with their diff in their text change once.** Within about ten minutes, Discourse starts a job that takes the diff and the author line out of the text of each such post, saves the patch, and shows it under the text. The rest of the text stays, and the job records no edit. If `git patches enabled` is off, the job waits until you turn it on.
+- **Posts with their diff in their text change once.** Within about ten minutes, Discourse starts a job that takes the diff and the author line out of the text of each such post, saves the patch, and shows it under the text. If the rest of the text is exactly the commit message, as v0.1.0 posted it, the job puts the message in a code block, as in the post of a new patch, so that Discourse shows it as its author wrote it. Any other text stays as it is, and the job records no edit. If `git patches enabled` is off, the job waits until you turn it on.
 - **Every other post loses the link to its patch file.** v0.1.0 and v0.1.1 showed a "Download this patch" link and a command under each post of a patch. At the same time, Discourse starts a second job, which makes the HTML of each post that still shows them, and has no saved patch, again without them. The text stays, and this job records no edit either. It too waits until you turn on `git patches enabled`.
 
 The first job changes only posts that still have exactly the diff that those versions posted. It leaves the text of other posts as it is. v0.1.0 and v0.1.1 also served patch files for most of those, at addresses that answer with error 404 after the upgrade. The task in [Save the patches of earlier posts](earlier-posts.md) can bring some of the files back. Read that page before you run it.

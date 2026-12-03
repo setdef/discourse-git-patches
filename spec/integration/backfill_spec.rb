@@ -37,6 +37,13 @@ RSpec.describe GitPatches::Backfill do
     end
   end
 
+  it "gives a post that v0.1.0 made the text of a new post, where Discourse shows the message as sent" do
+    post = old_post("#{sent.commit_message}\n\nAuthor: Ada Example\n\n#{diff_block}".chomp)
+    save_all
+    expect(post.reload.raw).to eq("```text\n#{sent.commit_message}\n```")
+    expect([post.version, post.revisions.count]).to eq([1, 0])
+  end
+
   it "saves the patch of a post that Discourse trimmed, and leaves its text" do
     post = old_post("Signed-off-by: someone with a long name")
     save_all

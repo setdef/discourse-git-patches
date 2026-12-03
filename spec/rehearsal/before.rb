@@ -44,6 +44,12 @@ PostRevisor.new(edited).revise!(
   { raw: edited.raw.sub("Hello", "Goodbye") },
   skip_validations: true,
 )
+retyped = receive(:single, as: "retyped")
+PostRevisor.new(retyped).revise!(
+  Discourse.system_user,
+  { raw: retyped.raw.sub("reads warmer", "is warmer") },
+  skip_validations: true,
+)
 replied = receive(:single, as: "replied")
 PostRevisor.new(replied).revise!(
   Discourse.system_user,

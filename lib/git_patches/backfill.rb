@@ -4,7 +4,8 @@ module GitPatches
   # Saves the patches of posts that were made from email with no saved patch:
   # before the plugin was installed, by a version that put the diff in the post's
   # text, or while Git wasn't working. It takes that diff out of the text, unless
-  # someone has changed it.
+  # someone has changed it. A commit message that v0.1.0 posted as Markdown,
+  # which Discourse shows as prose, gets the text of a new post of the patch.
   class Backfill
     BYLINE = /(?:^(?:<p>)?Author: [^\n]*\n\n)?/
 
@@ -33,6 +34,13 @@ module GitPatches
       post.rebake!
     end
 
+    # Gives the post the text of a new post of the patch, if its text is the commit
+    # message as v0.1.0 posted it, and nothing else.
+    def rewrite_message(post, patch)
+      text = as_sent(post.raw, patch)
+      revise(post, text) unless text == post.raw
+    end
+
     private
 
     def posts
@@ -58,7 +66,7 @@ module GitPatches
     end
 
     def text_without_diff(post, patch)
-      text = post.raw.sub(posted_diff(patch), "").strip
+      text = as_sent(post.raw.sub(posted_diff(patch), "").strip, patch)
       text.presence || I18n.t("git_patches.by_email")
     end
 
@@ -66,6 +74,15 @@ module GitPatches
       block = CodeBlock.new(patch.shown_diff, language: "diff").to_s.chomp
       /#{BYLINE}^#{Regexp.escape(TextCleaner.normalize_whitespaces(block))}$/
     end
+
+    # A text that someone has changed in any way stays as it is.
+    def as_sent(text, patch)
+      text == posted_message(patch) ? ReceiverExtension.post_text(patch) : text
+    end
+
+    # v0.1.0 posted the message with no space at either end, and Discourse kept a
+    # plain space in place of each other kind.
+    def posted_message(patch) = TextCleaner.normalize_whitespaces(patch.commit_message).strip
 
     def revise(post, text)
       options = { skip_revision: true, skip_validations: true }

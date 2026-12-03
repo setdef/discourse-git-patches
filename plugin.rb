@@ -33,6 +33,7 @@ after_initialize do
   require_relative "app/services/problem_check/git_patches_mirror_skips_sender_check"
   require_relative "app/jobs/onceoff/git_patches_save_posted_diffs"
   require_relative "app/jobs/onceoff/git_patches_redraw_old_notes"
+  require_relative "app/jobs/onceoff/git_patches_rewrite_moved_messages"
   require_relative "app/jobs/regular/git_patches_redraw"
 
   register_problem_check ProblemCheck::GitPatchesUncheckedSenders

@@ -13,7 +13,7 @@ For each post that it finds, the task:
 
 - **Shows the author's name and the diff** from the original email, under the post.
 - **Offers a patch file**, while `git patches serve files` is on. It has the author's name and address, the commit message, and the diff.
-- **Leaves the post's text as it is**, with one exception. When the text has exactly the diff of the email, as v0.1.0 and v0.1.1 posted it, the task takes that diff out of the text, and the author line with it, and the diff is shown under the text. It records no edit for that, and the topic doesn't move up in any list. A diff that someone edited stays in the text, and the one from the email is shown as well.
+- **Leaves the post's text as it is**, with one exception. When the text has exactly the diff of the email, as v0.1.0 and v0.1.1 posted it, the task takes that diff out of the text, and the author line with it, and the diff is shown under the text. If what is left is exactly the commit message, as v0.1.0 posted it, the task puts the message in a code block, as in the post of a new patch, so that Discourse shows it as its author wrote it. It records no edit for that, and the topic doesn't move up in any list. A diff that someone edited stays in the text, and the one from the email is shown as well.
 
 Three consequences matter to the people who sent those emails:
 

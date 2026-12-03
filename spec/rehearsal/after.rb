@@ -44,6 +44,17 @@ class Rehearsal
 
   def unchanged?(name) = post(name).raw == raw_before(name) && patch_in(name).nil?
 
+  # The text of the post, above the author line and the diff, before the upgrade.
+  def message_before(name) = raw_before(name).partition(/\n+(?:<p>)?Author: /).first
+
+  # The text that this version gives the post of a patch that arrives.
+  def written(name)
+    shortest = [SiteSetting.min_first_post_length, SiteSetting.min_post_length].max
+    lengths = shortest..SiteSetting.max_post_length
+    filler = I18n.t("git_patches.by_email")
+    GitPatches::PostText.new(patch_in(name), lengths: lengths, filler: filler).to_s
+  end
+
   # Each job of this plugin that Discourse runs once, in the order that Discourse
   # queues them.
   def upgrade
@@ -79,7 +90,7 @@ class Rehearsal
   end
 
   def posted_whole
-    [*WHOLE, "replied"].each do |name|
+    [*WHOLE, "replied", "retyped"].each do |name|
       check("#{name}: its patch is saved as it was sent", patch_in(name) == sent(name))
       check(
         "#{name}: its diff is out of its text",
@@ -94,6 +105,25 @@ class Rehearsal
     check(
       "replied: text added to the post is kept",
       post("replied").raw.include?("Applied, thank you."),
+    )
+    messages
+  end
+
+  # Discourse shows the message of a post that v0.1.0 made as Markdown, until it
+  # has the text that this version writes. Text that someone has changed stays.
+  def messages
+    WHOLE.each do |name|
+      check("#{name}: its text is this version's", post(name).raw == written(name), post(name).raw)
+    end
+    check(
+      "retyped: the message as someone changed it is kept",
+      post("retyped").raw == message_before("retyped"),
+      post("retyped").raw,
+    )
+    check(
+      "replied: the message is kept as it was",
+      post("replied").raw.start_with?(message_before("replied")),
+      post("replied").raw,
     )
   end
 

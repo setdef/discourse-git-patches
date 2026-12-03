@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `rake git_patches:save` without `SAVE=1` lists each post once, and its summary once. It listed everything twice.
 - After an upgrade from v0.1.0 or v0.1.1, a post whose patch isn't saved no longer shows the "Download this patch" link of those versions, which answered with error 404. Once, while the plugin is on, Discourse makes the HTML of each such post again, and changes nothing in its text.
+- After an upgrade, a post that v0.1.0 made shows its commit message as its author wrote it, in a code block, as the post of a new patch does. v0.2.0 left the message as ordinary text, which Discourse showed with curly quotation marks, with addresses as links, and without the author's spacing. Once, while the plugin is on, Discourse changes the text of each such post whose text is still exactly that message, and records no edit. [Upgrade](docs/upgrade.md#from-v020) says which posts change.
 
 ## [0.2.0] - 2026-12-02
 
