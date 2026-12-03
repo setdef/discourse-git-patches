@@ -436,7 +436,10 @@ RSpec.describe "git am on a patch file" do # rubocop:disable RSpec/DescribeClass
       expect(problem_with(parts(["image/png", "\x89PNG\n"], plain))).to eq(:charset)
     end
 
-    it "makes the same commit with hundreds of them inside each other" do
+    # The mail gem holds about a gigabyte to find the text in this email, and the
+    # process keeps that memory to the end, so each program that a later spec starts
+    # takes several times as long to start. It runs with the specs in Discourse.
+    it "makes the same commit with hundreds of them inside each other", :after_push do
       nested = (1..500).map { |n| "--b#{n}\nContent-Type: multipart/mixed; boundary=b#{n + 1}\n\n" }
       raw =
         email(
