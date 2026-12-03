@@ -42,7 +42,21 @@ class Rehearsal
 
   def cooked_before(name) = post(name).custom_fields["rehearsal_cooked"]
 
-  def unchanged?(name) = post(name).raw == raw_before(name) && patch_in(name).nil?
+  def version_before(name) = post(name).custom_fields["rehearsal_version"].to_i
+
+  # What Discourse kept of the post's patch before the upgrade, or nil.
+  def field_before(name) = JSON.parse(post(name).custom_fields["rehearsal_patch"])
+
+  def names = PostCustomField.where(name: "rehearsal").pluck(:value)
+
+  # Whether the old version saved the patches of the posts that it made, as v0.2.0
+  # did. v0.1.0 and v0.1.1 left the diff in the post's text.
+  def saved_before? = names.any? { |name| field_before(name) }
+
+  def unchanged?(name)
+    post(name).raw == raw_before(name) &&
+      post(name).custom_fields[GitPatches::SavedPatch::FIELD] == field_before(name)
+  end
 
   # The text of the post, above the author line and the diff, before the upgrade.
   def message_before(name) = raw_before(name).partition(/\n+(?:<p>)?Author: /).first
@@ -64,14 +78,37 @@ class Rehearsal
   end
 
   def run
-    check("the old setting's value is carried over", !SiteSetting.git_patches_serve_files)
+    check("the setting that serves files keeps its value", !SiteSetting.git_patches_serve_files)
     while_off
-    once_on
+    SiteSetting.git_patches_enabled = true
+    saved_before? ? saved_patches : posted_diffs
+    @failures
+  end
+
+  # What the upgrade does to the posts that v0.1.0 and v0.1.1 made.
+  def posted_diffs
+    SiteSetting.git_patches_serve_files = true
+    upgrade
     posted_whole
     left_alone
     old_notes
     earlier
-    @failures
+  end
+
+  # v0.2.0 saved each patch when its email arrived, and wrote the text of its posts,
+  # so the upgrade has nothing to change in them.
+  def saved_patches
+    upgrade
+    check("v0.2.0 saved the patches of these", WHOLE.all? { |name| field_before(name) })
+    names.each do |name|
+      check("#{name}: its text and its saved patch are as they were", unchanged?(name))
+      check("#{name}: its HTML is as it was", post(name).cooked == cooked_before(name))
+      check("#{name}: no edit is recorded", post(name).version == version_before(name))
+    end
+    WHOLE.each do |name|
+      patch = patch_in(name)
+      check("#{name}: it has the patch that was sent", patch && patch == sent(name))
+    end
   end
 
   def while_off
@@ -81,12 +118,6 @@ class Rehearsal
       "nothing changes while the plugin is off",
       [*WHOLE, *CONVERTED].all? { |name| unchanged?(name) },
     )
-  end
-
-  def once_on
-    SiteSetting.git_patches_enabled = true
-    SiteSetting.git_patches_serve_files = true
-    upgrade
   end
 
   def posted_whole
@@ -99,8 +130,7 @@ class Rehearsal
       )
       check("#{name}: its text is kept", post(name).raw.present?)
       check("#{name}: one diff is shown", diffs(name) == [sent(name)&.shown_diff], diffs(name).size)
-      version = post(name).custom_fields["rehearsal_version"].to_i
-      check("#{name}: no edit is recorded", post(name).version == version)
+      check("#{name}: no edit is recorded", post(name).version == version_before(name))
     end
     check(
       "replied: text added to the post is kept",
@@ -145,8 +175,7 @@ class Rehearsal
         post(name).cooked.exclude?(OLD_NOTE),
         post(name).cooked,
       )
-      version = post(name).custom_fields["rehearsal_version"].to_i
-      check("#{name}: no edit is recorded", post(name).version == version)
+      check("#{name}: no edit is recorded", post(name).version == version_before(name))
     end
     saved = GitPatches::SavedPatch.fields.select(:post_id)
     noted = Post.with_deleted.where.not(id: saved).select { |post| post.cooked.include?(OLD_NOTE) }
