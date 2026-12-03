@@ -8,6 +8,13 @@ module GitPatches
   # Every other email goes to Discourse, trimmed as before, and so does any that
   # the plugin fails on.
   module ReceiverExtension
+    # The text of the post that the patch arrives in, on this forum.
+    def self.post_text(patch)
+      shortest = [SiteSetting.min_first_post_length, SiteSetting.min_post_length].max
+      lengths = shortest..SiteSetting.max_post_length
+      PostText.new(patch, lengths: lengths, filler: I18n.t("git_patches.by_email")).to_s
+    end
+
     def initialize(mail_string, opts = {})
       super
       delivered = DeliveredEmails.new(Discourse.redis)
@@ -33,7 +40,7 @@ module GitPatches
     def select_body(...)
       @emailed_patch = carried_patch if SiteSetting.git_patches_enabled && !is_bounce?
       return super unless @emailed_patch
-      @git_patch_text = git_patch_text
+      @git_patch_text = ReceiverExtension.post_text(@emailed_patch.patch)
       [@git_patch_text.dup, "", ::Email::Receiver.formats[:plaintext]]
     end
 
@@ -52,16 +59,6 @@ module GitPatches
 
     def report(error)
       Discourse.warn_exception(error, message: "Failed to read an email as a patch")
-    end
-
-    def git_patch_text
-      shortest = [SiteSetting.min_first_post_length, SiteSetting.min_post_length].max
-      lengths = shortest..SiteSetting.max_post_length
-      PostText.new(
-        @emailed_patch.patch,
-        lengths: lengths,
-        filler: I18n.t("git_patches.by_email"),
-      ).to_s
     end
   end
 end
