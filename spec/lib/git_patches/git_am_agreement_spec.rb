@@ -48,9 +48,9 @@ RSpec.describe "git am on a patch file" do # rubocop:disable RSpec/DescribeClass
   # As Discourse has the email and the plugin gets it, over POP3.
   def emailed(raw) = GitPatches::MailReader.read(raw.dup.force_encoding("UTF-8").scrub, polled(raw))
 
+  # read: what the plugin read in the email, when it has read it already.
   # Returns the patch, which has to be offered.
-  def expect_the_same(raw)
-    read = emailed(raw)
+  def expect_the_same(raw, read = emailed(raw))
     expect(read&.problem).to be_nil
     file = GitPatches::PatchFile.new(read.patch).to_s
     commits = GitMailinfo.read(raw)
@@ -331,8 +331,9 @@ RSpec.describe "git am on a patch file" do # rubocop:disable RSpec/DescribeClass
 
       it "makes the same commit of a #{encoding} email with them at the end of every line" do
         body = send(encode, "Subject: Other\n\nWhy\n---\n#{diff}".gsub("\n", "\r\n"))
-        problem_with(email(body: body, encoding: encoding)) ||
-          expect_the_same(email(body: body, encoding: encoding))
+        raw = email(body: body, encoding: encoding)
+        read = emailed(raw)
+        read.problem || expect_the_same(raw, read)
       end
     end
 
@@ -491,11 +492,12 @@ RSpec.describe "git am on a patch file" do # rubocop:disable RSpec/DescribeClass
         it "makes the same commit of a diff in #{charset} labeled #{label}, or the same failure" do
           body = "Why\n---\n".b + diff.b.sub("+a\n".b, "+".b + letters.b)
           raw = email(body: body, type: "text/plain; charset=#{label}")
-          if problem_with(raw)
-            expect(problem_with(raw)).to eq(:unreadable)
+          read = emailed(raw)
+          if read.problem
+            expect(read.problem).to eq(:unreadable)
             expect { GitMailinfo.read(raw) }.to raise_error(/git mailinfo failed/)
           else
-            expect(expect_the_same(raw).changes).to include("+".b + letters.b)
+            expect(expect_the_same(raw, read).changes).to include("+".b + letters.b)
           end
         end
       end
@@ -591,7 +593,8 @@ RSpec.describe "git am on a patch file" do # rubocop:disable RSpec/DescribeClass
         message = Array.new(random.rand(0..6)) { lines.sample(random: random) }
         tail = Array.new(random.rand(0..4)) { lines.sample(random: random) }
         raw = email(body: [*message, "---\n#{diff}", *tail, ""].join("\n"))
-        problem_with(raw) || expect_the_same(raw)
+        read = emailed(raw)
+        read.problem || expect_the_same(raw, read)
       end
     end
   end

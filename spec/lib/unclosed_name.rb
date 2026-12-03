@@ -22,8 +22,9 @@ module UnclosedName
     end
   end
 
-  # Whether Git reads past the end of any.
-  def self.read_past? = read.values.any? { |authors| authors != authors.first(1).compact }
+  # Whether Git reads past the end of any, in a reading that read returned, or in a new one.
+  def self.read_past?(reading = read) =
+    reading.values.any? { |authors| authors != authors.first(1).compact }
 
   def self.author_of(name, time, folder)
     memory = { "MALLOC_PERTURB_" => (time * 10).to_s, "MallocPreScribble" => "1" }
