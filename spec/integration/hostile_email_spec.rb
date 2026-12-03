@@ -45,10 +45,15 @@ RSpec.describe "A hostile or malformed email" do
     head + "Message-ID: <#{SecureRandom.hex}@example.com>\n\n".b + body.b
   end
 
+  # Guards against a hang, and measures no speed. The plugin limits Git to 20
+  # seconds, and this limit covers all of Discourse's work as well, so it has
+  # room for a busy machine above that.
+  let(:hang_guard_seconds) { 60 }
+
   # The post an email makes, or the error Discourse refuses it with.
   def outcome(raw, plugin: true, source: :pop3_poll)
     SiteSetting.git_patches_enabled = plugin
-    Timeout.timeout(20) { Email::Receiver.new(raw, source: source).process! }
+    Timeout.timeout(hang_guard_seconds) { Email::Receiver.new(raw, source: source).process! }
   rescue Timeout::Error
     raise
   rescue StandardError => e
