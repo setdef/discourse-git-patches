@@ -21,7 +21,6 @@ RSpec.describe GitPatches::WaitingEmail do
   before do
     enable_current_plugin
     SiteSetting.email_in = true
-    SiteSetting.unique_posts_mins = 0
     RateLimiter.enable
     Jobs.run_later!
     freeze_time Time.zone.now.beginning_of_minute
@@ -231,7 +230,16 @@ RSpec.describe GitPatches::WaitingEmail do
       SiteSetting.max_topics_per_day = 0
       poll(patch(1))
       expect(refused).to eq([title(1)])
-      expect(answers.size).to eq(1)
+    end
+
+    it "becomes a post, or is refused, when the forum was down for longer than that" do
+      (1..4).each { |number| poll(patch(number)) }
+      forget_jobs
+      freeze_time 51.minutes.from_now
+      work_each_minute_for(1.minute)
+      expect(titles).to eq([title(1), title(2)])
+      expect(refused).to eq([title(3), title(4)])
+      expect(described_class.count).to eq(0)
     end
 
     it "has its last try in time when the limit is over later for the others" do
@@ -274,10 +282,12 @@ RSpec.describe GitPatches::WaitingEmail do
       poll(patch(1).sub("-1-ada", "-9-ada"))
       expect(answers.size).to eq(1)
       [2, 3].each { |number| poll(patch(number)) }
+      work_off
       expect(answers.size).to eq(2)
       freeze_time Time.zone.now.tomorrow.beginning_of_day
       RateLimiter.new(ada, "topics-per-day", 1, 1.day).tap(&:clear!).performed!
       poll(patch(4))
+      work_off
       expect(answers.last.text_part.body.to_s).to include(title(4))
       expect(answers.size).to eq(3)
     end
@@ -291,20 +301,31 @@ RSpec.describe GitPatches::WaitingEmail do
       expect(answers.map(&:to)).to contain_exactly(["ada@example.com"], ["cy@example.com"])
     end
 
-    it "is answered within the hour when the mail server fails" do
-      allow(Discourse).to receive(:warn_exception)
+    it "has one answer when several are refused at once, before that is sent" do
+      poll(patch(1))
+      freeze_time 1.minute.from_now
+      (2..4).each { |number| poll(patch(number)) }
+      expect(Jobs::GitPatchesAnswer.jobs.size).to eq(1)
+      work_off
+      expect(answers.first.text_part.body.to_s).to include(title(2))
+      expect(refused).to eq((2..4).map { |number| title(number) })
+    end
+
+    it "keeps back no other patch while the mail server fails, and is answered after" do
+      poll(patch(1))
+      freeze_time 1.minute.from_now
+      poll(patch(2))
       allow(Email::Sender).to receive(:new).and_raise(Errno::ECONNREFUSED)
-      (1..3).each { |number| poll(patch(number)) }
-      work_for(20.minutes)
-      expect(refused).to contain_exactly(title(2), title(3))
-      expect(Discourse).to have_received(:warn_exception).twice.with(
-        an_instance_of(Errno::ECONNREFUSED),
-        message: "Failed to answer the sender of a patch",
-      )
-      allow(Email::Sender).to receive(:new).and_call_original
-      work_each_minute_for(30.minutes)
-      expect(answers.size).to eq(1)
+      answer = Jobs::GitPatchesAnswer.jobs.first["args"].first
+      allow(Discourse).to receive(:handle_job_exception)
+      expect { Jobs::GitPatchesAnswer.new.perform(answer) }.to raise_error(StandardError)
+      SiteSetting.max_topics_per_day = 5
+      poll(patch(3))
+      expect(titles).to eq([title(1), title(3)])
       expect(described_class.count).to eq(0)
+      allow(Email::Sender).to receive(:new).and_call_original
+      work_off
+      expect(answers.size).to eq(1)
     end
 
     it "is among the refused emails for the staff, with the answer, and wasn't before" do
@@ -345,8 +366,10 @@ RSpec.describe GitPatches::WaitingEmail do
         copies.shift.try { |raw| poll(raw) }
         original.call
       end
-      expect_one_post_each
+      work_for(15.seconds)
       expect(copies).to be_empty
+      work_each_minute_for(1.minute)
+      expect_one_post_each
     end
 
     it "is one post when Discourse tries again by itself" do

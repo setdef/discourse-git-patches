@@ -23,12 +23,14 @@ module GitPatches
       @waiting = opts[:git_patches_waiting]
     end
 
-    # Has a patch wait in place of raising the error of a limit.
+    # Has a patch wait, or refuses it, in place of raising the error of a limit.
     def process!
       @waiting ? @waiting.try_again(raw_email) { super() } : super
+    rescue WaitingEmail::OthersWait
+      WaitingEmail.of(@arrival, mail).wait_until(Time.zone.now, incoming_email)
     rescue RateLimiter::LimitExceeded => e
       raise unless @waiting || @emailed_patch
-      (@waiting || WaitingEmail.of(@arrival, mail)).wait(e, incoming_email)
+      (@waiting || WaitingEmail.of(@arrival, mail)).wait_for(e, incoming_email)
     end
 
     # Notes the record of a further try with the email that waits, so that a try after this
@@ -44,8 +46,8 @@ module GitPatches
     # too, with other text.
     def create_post_with_attachments(options = {})
       if @git_patch_text && options[:raw].to_s.include?(@git_patch_text)
-        limit = WaitingEmail.limit_on(options[:user]) unless @waiting
-        raise limit if limit
+        others = WaitingEmail.where(user_id: options[:user].id)
+        raise WaitingEmail::OthersWait if !@waiting && others.exists?
         author_id = options[:user].id if @emailed_patch.patch.author.address.casecmp?(
           from_email.to_s,
         )

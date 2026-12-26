@@ -13,13 +13,21 @@ module GitPatches
     LONGEST = 50.minutes
 
     # What Discourse calls the answer to the sender of a refused patch.
-    ANSWER = :git_patches_limit_reached
-    private_constant :ANSWER
+    ANSWER = "git_patches_limit_reached"
 
-    # Those that it's time to receive, in the order in which they were sent.
+    # Other patches of the sender wait, and this one goes behind them.
+    class OthersWait < StandardError
+    end
+
+    # Those that it's time to receive, in the order in which they were sent. A limit is on
+    # a sender, so while it lasts for one of their emails, it does for the others.
     scope :due,
           -> do
-            where("try_at <= ? OR created_at <= ?", Time.zone.now, LONGEST.ago).order(:sent_at, :id)
+            limited = where("try_at > ?", Time.zone.now).select(:user_id)
+            where
+              .not(user_id: limited)
+              .or(where("created_at <= ?", LONGEST.ago))
+              .order(:sent_at, :id)
           end
 
     # arrival: the Arrival of the email.
@@ -31,14 +39,8 @@ module GitPatches
         encoding: arrival.bytes.encoding.name,
         source: arrival.source,
         sent_at: mail.date,
+        created_at: Time.zone.now,
       )
-    end
-
-    # Returns the limit on the emails of the user that wait, for another to wait behind them,
-    # or nil when none waits.
-    def self.limit_on(user)
-      try_at = where(user_id: user.id).pick(:try_at)
-      RateLimiter::LimitExceeded.new([try_at - Time.zone.now, 0].max) if try_at
     end
 
     # Has Discourse receive each that is due, unless another job does. One that fails keeps
@@ -79,13 +81,17 @@ module GitPatches
     # Has the email wait until a limit is over, or refuses it when that takes too long.
     # limit: the RateLimiter::LimitExceeded.
     # record: the IncomingEmail that Discourse has made of the email.
-    def wait(limit, record)
+    def wait_for(limit, record)
       over = limit.available_in.seconds.from_now
-      update!(user_id: record.user_id, incoming_email_id: record.id, try_at: over)
       return refuse(limit, record) if limit.available_in.negative? || over > created_at + LONGEST
-      self.class.where(user_id: user_id).update_all(try_at: over)
-      record.update_columns(error: nil)
+      wait_until(over, record)
       Jobs.enqueue_in(limit.available_in, :git_patches_receive_waiting)
+    end
+
+    # An error on Discourse's record of the email would have it among those refused.
+    def wait_until(time, record)
+      update!(user_id: record.user_id, incoming_email_id: record.id, try_at: time)
+      record.update_columns(error: nil)
     end
 
     private
@@ -109,21 +115,21 @@ module GitPatches
     end
 
     # Answers the sender once a day, as Discourse does for each of its reasons, so that no
-    # two programs answer each other without end. When the answer can't be sent, the email
-    # stays, to be refused again.
+    # two programs answer each other without end.
     def refuse(limit, record)
-      args = { former_title: record.subject, reason: limit.description }
-      answer = RejectionMailer.send_rejection(ANSWER, record.from_address, args)
-      text = answer.body.to_s
-      Email::Sender.new(answer, ANSWER).send unless answered_today?(record.from_address)
-      record.update!(rejection_message: text)
+      about = { former_title: record.subject, reason: limit.description }
+      answer = RejectionMailer.send_rejection(ANSWER, record.from_address, about)
+      record.update!(rejection_message: answer.body.to_s)
+      if first_today?(record.user_id)
+        Jobs.enqueue(:git_patches_answer, to: record.from_address, about: about)
+      end
       delete
-    rescue StandardError => e
-      Discourse.warn_exception(e, message: "Failed to answer the sender of a patch")
     end
 
-    def answered_today?(address)
-      EmailLog.exists?(email_type: ANSWER, to_address: address, created_at: Time.zone.now.all_day)
+    # Several patches can be refused at one moment, and Redis tells only one of them so.
+    def first_today?(user_id)
+      key = "git_patches_answered_#{user_id}_#{Time.zone.today}"
+      Discourse.redis.set(key, 1, nx: true, ex: 25.hours.to_i)
     end
   end
 end

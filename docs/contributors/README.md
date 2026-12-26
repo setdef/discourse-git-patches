@@ -82,6 +82,8 @@ A patch that arrives while others of its member wait goes in the line, even when
 
 Discourse answers the senders of the emails that it refuses, and the plugin writes to those whose patches a limit kept back. Raising Discourse's error for an invalid post, with the limit's text in it, would take one line. Discourse answers one such error a day for each sender, whatever was invalid, so a cover letter whose title is taken would use up the answer, and the sender wouldn't hear about the patches. For an error that it doesn't know, Discourse answers every time, and tells the sender to try again.
 
+A job sends the answer. A mail server that fails then doesn't hold up the refusal, or the member's other patches, and Sidekiq tries again. Whether the member had an answer that day looks like a question for Discourse's log of sent email. But a forum can refuse several patches at one moment, and the log has nothing about any of them until a mail server took the first answer. So each refusal tries to set one key in Redis, and Redis lets only one of them.
+
 ## Two programs for each patch, twice
 
 Ruby has a mail parser, and the plugin already uses it. Running `git mailsplit` and `git mailinfo` for a patch, and again for the file that the forum would serve, looks like a slow way to read what is in memory.

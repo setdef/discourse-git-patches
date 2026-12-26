@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-# The jobs that have Discourse receive email, run as Sidekiq runs them, each at its time,
-# while the clock is frozen.
+# The jobs that have Discourse receive email and answer it, run as Sidekiq runs them, each
+# at its time, while the clock is frozen.
 module EmailJobs
-  CLASSES = [Jobs::ProcessEmail, Jobs::GitPatchesReceiveWaiting].freeze
+  CLASSES = [Jobs::ProcessEmail, Jobs::GitPatchesReceiveWaiting, Jobs::GitPatchesAnswer].freeze
 
   # Queues the email as Discourse does one that a mail server delivers.
   def deliver(raw)
