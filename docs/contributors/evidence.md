@@ -16,7 +16,7 @@ Name checks to run only those, in quotes because some shells read square bracket
 | Is the Ruby as RuboCop and Syntax Tree have it? | `lint`, `format` | Before a push, and in CI | 1 |
 | Do the parts that need no Discourse do what they should, with every line and branch run? Does the Git here read a name to its end and no further? Do the links lead somewhere, and is no file private? | `specs` | Before a push, and in CI | 1 |
 | Would the documentation site still build? | `site` | In CI | 1 |
-| Do the Git commands in the pages run? | `commands` | By hand | 1 |
+| Do the Git commands in the pages run, and do the tutorials print what they show? | `commands` | By hand | 1 |
 | Does `git am` make the same commit of a patch file as of the email, with the Git here? | `compare` | By hand | 2 |
 | The same of what `git send-email` sends? | `compare-sent` | By hand | 4 |
 | The same with the Git in Discourse's image? | `compare-in-discourse` | By hand | 6 |
@@ -43,7 +43,7 @@ To find out whether a spec catches one mutant, give `bin/pym-in-discourse` the f
 - **Each day**, GitHub runs [.github/workflows/daily.yml](../../.github/workflows/daily.yml), which starts the two checks that follow on trunk, and files an issue when it can't.
 - **Mutation testing** is `mutants`, from [.github/workflows/mutation.yml](../../.github/workflows/mutation.yml). When it fails, a job files an issue, which stays open until a run passes.
 - **The newest Discourse** is tested in [.github/workflows/newest-discourse.yml](../../.github/workflows/newest-discourse.yml). Its `discourse` and `upgrade` jobs test what CI's jobs of those names test, in the newest commit of Discourse's `latest` branch and the newest test image. When they pass, a job commits that Discourse to trunk, in [.config/discourse.yml](../../.config/discourse.yml), and starts CI. After you pull such a commit, the next check in Discourse fetches Discourse and its gems again. When they fail, the file stays as it is, and a job files an issue, which stays open until a run passes. To choose a Discourse yourself, run `ruby bin/pin-discourse COMMIT NAME@sha256:DIGEST`, and commit the file.
-- **By hand**: `commands`, `compare`, and `compare-sent` ask the Git on your computer, and two of them need `git send-email`, so no CI job runs them. Run `commands` when you change a Git command in a page, and the comparisons when you change how the plugin reads an email.
+- **By hand**: `commands`, `compare`, and `compare-sent` ask the Git on your computer, and two of them need `git send-email`, so no CI job runs them. Run `commands` when you change a Git command in a page or a tutorial's output, and the comparisons when you change how the plugin reads an email.
 
 ## Look at the documentation site
 

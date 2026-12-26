@@ -2,8 +2,10 @@
 # frozen_string_literal: true
 
 # Runs each Git command that README.md and the pages in docs/ have, in a clone with
-# invented commits made for it, and says which fail. Sends no email: git send-email
-# hands it to a program that drops it. Exits 1 if one fails, or if there is none.
+# invented commits made for it, and says which fail. Runs each tutorial from top to
+# bottom, as a learner does, and says which lines that the page shows didn't come. Sends
+# no email: git send-email hands it to a program that keeps it in a file. Exits 1 if one
+# fails, or if there is none.
 #
 # Usage: ruby bin/run-documented-commands
 # Needs git send-email, which some systems have in another package than Git. It takes about
@@ -33,10 +35,23 @@ module DocumentedCommands
   # What a reader puts in place of a name.
   READERS = { "<encoding>" => "ISO-8859-1" }.freeze
 
-  # Returns the commands by the page that they are in.
+  TUTORIALS = "docs/tutorials/"
+
+  # Returns the commands by the page that they are in, but for the tutorials'.
   def self.all
-    pages = RepositoryFiles.matching("{README.md,docs/*.md}")
-    pages.transform_values { |text| commands_in(text.force_encoding("UTF-8")) }
+    pages
+      .reject { |path, _text| path.start_with?(TUTORIALS) }
+      .transform_values { |text| commands_in(text) }
+  end
+
+  # Returns the text of each tutorial, by its path.
+  def self.tutorials
+    pages.select { |path, text| path.start_with?(TUTORIALS) && text.match?(BLOCK) }
+  end
+
+  def self.pages
+    pattern = "{README.md,docs/*.md,docs/{tutorials,how-to,reference,explanation}/*.md}"
+    RepositoryFiles.matching(pattern).transform_values { |text| text.force_encoding("UTF-8") }
   end
 
   def self.commands_in(text)
@@ -44,7 +59,44 @@ module DocumentedCommands
     found += text.gsub(FENCED, "").scan(INLINE).flatten
     found.grep_v(SERVER).map { |command| command.strip.gsub(/<\w+>/, READERS) }.uniq
   end
-  private_class_method :commands_in
+  private_class_method :pages, :commands_in
+end
+
+# A tutorial, and a learner who types each of its commands.
+class Tutorial
+  # A block of commands or of output.
+  STEP = /^```(sh|text)\n(.*?)^```$/m
+  MARK = "== step"
+
+  # What differs each time, or from one Git to another: commit IDs, dates, the version, and the
+  # question that Git asks only at a terminal.
+  VARIES =
+    /\h{7,}|^(?:Commit)?Date: .*|\d+\.\d+\.\d+\S*|^Message-ID: .*|^Send this email\?.*|^hint: .*/
+
+  def initialize(text)
+    @steps = text.scan(STEP)
+  end
+
+  # Returns the lines that the page shows and that no command before them printed.
+  def missing_lines(folder)
+    printed = run(folder).split(/^#{MARK}\n/)
+    commands = -1
+    @steps.flat_map do |kind, text|
+      next (commands += 1) && [] if kind == "sh"
+      lines_of(text) - lines_of(printed.fetch(commands, ""))
+    end
+  end
+
+  private
+
+  def lines_of(text) = text.lines.map { |line| line.gsub(VARIES, "").strip }.reject(&:empty?)
+
+  def run(folder)
+    File.write(File.join(folder, ".gitconfig"), "[sendemail]\nconfirm = never\n")
+    script = @steps.filter_map { |kind, text| text if kind == "sh" }.join("\necho '#{MARK}'\n")
+    environment = { "HOME" => folder, "GIT_CONFIG_NOSYSTEM" => "1", "GIT_EDITOR" => "true" }
+    Open3.capture2e(environment, "sh", "-c", script, stdin_data: "", chdir: folder).first
+  end
 end
 
 # A clone of a project, with two commits to send.
@@ -61,11 +113,12 @@ class Reader
     git config sendemail.confirm never
     git config sendemail.to patches@forum.example.com
     for text in one two three; do
-      echo $text >a
-      git add a
+      echo $text >greeting.txt
+      git add greeting.txt
       git commit -q -m $text
     done
     git update-ref refs/remotes/origin/main HEAD~2
+    git remote add origin .
     mkdir ~/Downloads
     printf 'From: Ada <ada@example.com>\\nSubject: [PATCH] Greet\\n\\n---\\n' >~/Downloads/42.patch
     git diff -R HEAD~1 HEAD >>~/Downloads/42.patch
@@ -74,8 +127,8 @@ class Reader
   # Leaves git am where somebody has made the change that it couldn't.
   START_AM = <<~SH
     sed s/three/four/ ~/Downloads/42.patch | git am && exit 1
-    echo four >a
-    git add a
+    echo four >greeting.txt
+    git add greeting.txt
   SH
 
   def initialize(folder)
@@ -92,6 +145,7 @@ class Reader
   # Returns what the command prints when it fails.
   def failure_of(command)
     prepare(START_AM) if command.match?(/git am --(?:abort|continue)/)
+    prepare("git branch try-patch") if command.match?(/(?:merge|-D) try-patch/)
     command += " <~/Downloads/42.patch" if command == "git am --message-id"
     output, status = run(sends?(command) ? to_send(command) : command)
     return output unless status.success?
@@ -132,4 +186,10 @@ failed =
     problem
   end
 puts "#{commands.size} commands, #{failed.size} failed"
-exit(failed.empty?)
+unlike =
+  DocumentedCommands.tutorials.select do |page, text|
+    missing = Dir.mktmpdir { |folder| Tutorial.new(text).missing_lines(folder) }
+    puts "#{missing.any? ? "FAIL" : "ok  "} #{page}", missing
+    missing.any?
+  end
+exit(failed.empty? && unlike.empty?)
