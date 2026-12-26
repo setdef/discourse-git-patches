@@ -15,8 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The patches of a series that a member sends all at once are all posted, in the order in which they were sent. Discourse takes a topic every 15 seconds from a member, and lost each patch that came sooner, without telling anybody. Such a patch now waits for its turn. Meanwhile, it's on the **Received** tab of the email logs, and not on the **Rejected** tab.
-- A member's patch past Discourse's limit on topics in a day, or one that would wait longer than 50 minutes for any limit, is refused with an email to the member that says why. It used to be lost without a word.
+- The patches of a series that a member sends all at once are all posted, in the order in which they were sent. Discourse takes a topic every 15 seconds from a member, and lost each patch that came sooner, without telling anybody. Such a patch now waits for its turn. Meanwhile, it's on the **Received** tab of the email logs, and not on the **Rejected** tab. When the forum works on several patches of a member at the same moment, any one of them can be the first, and the others follow in order. A patch that was waiting still gets its turn after a restart, and after you turn `git_patches_enabled` off. A forum that was down for longer than 50 minutes can refuse it.
+- A member's patch past Discourse's limit on topics in a day, or one that would wait longer than 50 minutes for any limit, is refused with an email to the member that says why. A member has one such email in a day. The patch used to be lost without a word.
 
 ## [0.3.0] - 2026-12-26
 

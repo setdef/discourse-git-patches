@@ -60,13 +60,13 @@ By [its settings](settings.md#settings-of-discourse-that-matter-to-patches), Dis
 
 | | A patch that waits |
 | - | - |
-| Turn | The patches of one member are posted in the order in which they were sent, by the dates of the emails. `git send-email` dates the patches of a series in the order of their numbers. A patch that arrives when others wait goes in the same line. |
+| Turn | The patches of one member are posted in the order in which they were sent, by the dates of the emails. `git send-email` dates the patches of a series in the order of their numbers. A patch that arrives when others wait goes in the same line. When none waits yet and the forum works on several at the same moment, any one of them can be posted first. |
 | Longest wait | 50 minutes. When a limit lasts longer than that, the patch is refused at once, and its sender has [an email](messages.md#in-an-email-to-the-sender) that says why. |
 | For its sender | Nothing to do. The topic is there when its turn has come. With Discourse's default settings, a series of 20 patches takes five minutes or more. |
 | In **Admin > Email logs** | On the **Received** tab, and its subject there isn't a link, because it has no post. It isn't on the **Rejected** tab. A patch that was refused is, with the error `RateLimiter::LimitExceeded` and the text of the email to its sender. |
 | The post and the patch file | The same as if the patch hadn't waited |
 | A second copy of the email | Ignored, as Discourse ignores one after there is a post |
-| When the forum restarts or is upgraded | It goes on waiting. |
+| When the forum restarts or is upgraded | It goes on waiting. When the forum was down for longer than the longest wait, Discourse takes one of the member's patches, and those that the limit still holds back are refused. |
 | When `git_patches_enabled` is turned off | It goes on waiting. Discourse then posts it as ordinary email. |
 | When the sender's account is anonymized or deleted | The email is deleted, and there is no post. |
 | When the plugin is removed | It's lost. [Remove the plugin](../how-to/turn-off.md#remove-the-plugin) an hour after the last patch came. |
