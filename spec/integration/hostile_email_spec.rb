@@ -63,7 +63,7 @@ RSpec.describe "A hostile or malformed email" do
   def patch_in(post) = GitPatches::SavedPatch.of(Post.find(post.id))
 
   def with_own_id(raw) =
-    raw.sub(/^Message-ID: .*$/, "Message-ID: <#{SecureRandom.hex}@example.com>")
+    raw.sub(/^Message-ID: .*$/) { "Message-ID: <#{SecureRandom.hex}@example.com>" }
 
   def expect_taken(raw, **options)
     expect(outcome(with_own_id(raw), plugin: false, **options)).to be_a(Post)
@@ -517,7 +517,7 @@ RSpec.describe "A hostile or malformed email" do
     end
 
     it "takes 100,000 pipes on a line that could be a diffstat" do
-      expect_taken(email(body: patch_body.sub("\n---\n", "\n---\n #{"| " * 100_000}x\n")))
+      expect_taken(email(body: patch_body.sub("\n---\n") { "\n---\n #{"| " * 100_000}x\n" }))
     end
 
     it "takes a run of 100,000 backticks" do
@@ -730,7 +730,8 @@ RSpec.describe "A hostile or malformed email" do
     ["[PATCH] Greet people [image: x", "[PATCH] Greet cid:a@x people"].each do |subject|
       it "keeps its patch whole with a file attached, from a subject of #{subject}" do
         trust_the_sender
-        post = outcome(with_text("#{patch_body}+x]\n").sub(/^Subject: .*$/, "Subject: #{subject}"))
+        post =
+          outcome(with_text("#{patch_body}+x]\n").sub(/^Subject: .*$/) { "Subject: #{subject}" })
         expect(patch_in(post).subject).to eq(subject)
         expect(post.cooked.scan("lang-diff").size).to eq(1)
       end

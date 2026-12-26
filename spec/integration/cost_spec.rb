@@ -21,12 +21,11 @@ RSpec.describe "What a patch costs a forum" do
   # Emails that Discourse hasn't had.
   def emails(lines, count:)
     added = "+#{"a" * 98}\n" * lines
-    raw = FixtureEmail.raw(:single).sub(/^-- $/, "#{added}-- ")
+    raw = FixtureEmail.raw(:single).sub(/^-- $/) { "#{added}-- " }
     Array.new(count) do
-      raw.sub(/^Message-ID:.*$/i, "Message-ID: <#{number.next}@example.com>").sub(
-        "by name",
-        "person #{number.next}",
-      )
+      raw
+        .sub(/^Message-ID:.*$/i) { "Message-ID: <#{number.next}@example.com>" }
+        .sub("by name") { "person #{number.next}" }
     end
   end
 

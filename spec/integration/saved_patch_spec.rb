@@ -261,7 +261,7 @@ RSpec.describe GitPatches::SavedPatch do
   end
 
   describe "a diff too long to show" do
-    def long = FixtureEmail.raw(:single).sub("\n-- \n", "\n#{"+#{"a" * 79}\n" * 2_000}-- \n")
+    def long = FixtureEmail.raw(:single).sub("\n-- \n") { "\n#{"+#{"a" * 79}\n" * 2_000}-- \n" }
 
     it "is left out of the page whole, with its diffstat, a notice, and the note in its place" do
       post = deliver(long)
@@ -309,7 +309,7 @@ RSpec.describe GitPatches::SavedPatch do
     post = deliver(raw.sub("[PATCH 2/3]", "[PATCH] A greeting fixed:").sub("Fix", "x"))
     expect(diffs(post).size).to eq(1)
 
-    short = raw.sub("Fix", "a" * 1).sub(/^Message-ID: .*$/, "Message-ID: <s@x>")
+    short = raw.sub("Fix") { "a" * 1 }.sub(/^Message-ID: .*$/, "Message-ID: <s@x>")
     SiteSetting.min_topic_title_length = 5
     expect(deliver(short).raw).to end_with("This patch was sent by email.")
   end

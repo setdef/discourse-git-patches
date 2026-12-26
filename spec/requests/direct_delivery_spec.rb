@@ -136,7 +136,7 @@ RSpec.describe "An email by direct delivery" do
 
   it "has its patch offered when its file is in Latin-1 and has CRLF line endings" do
     body = email("+caf\xE9\r").partition("\n\n").last
-    raw = email("").sub("8bit", "base64").sub(/\n\n.*/m, "\n\n#{[body].pack("m")}")
+    raw = email("").sub("8bit", "base64").sub(/\n\n.*/m) { "\n\n#{[body].pack("m")}" }
     send_email(raw)
     post = work_off
     expect_offered(post, raw)
@@ -249,7 +249,7 @@ RSpec.describe "An email by direct delivery" do
     end
 
     it "has the patch of an email with its headers alone in Latin-1 refused for its author" do
-      raw = latin.sub("Ada", "Ad\xE9".b)
+      raw = latin.sub("Ada") { "Ad\xE9".b }
       send_email(raw)
       expect(GitPatches::SavedPatch.problem_of(work_off)).to eq("charset")
     end

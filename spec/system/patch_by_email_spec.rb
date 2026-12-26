@@ -70,7 +70,7 @@ RSpec.describe "A patch sent by email" do
     command = find("p.git-patches-apply code").text
     expect(command).to match(%r{\Acurl -fsSL http://\S+/git-patches/#{post.id}\.patch \| git am\z})
 
-    local = command.sub(Discourse.base_url, Capybara.current_session.server.base_url)
+    local = command.sub(Discourse.base_url) { Capybara.current_session.server.base_url }
     expect(commit_after(local)).to start_with("Ada Example <ada@example.com>\nGreet by name\n")
   end
 
@@ -107,7 +107,7 @@ RSpec.describe "A patch sent by email" do
 
   it "shows a notice, and no part of a diff that is too long" do
     long = "#{"+#{"a" * 79}\n" * 2_000}-- \n"
-    post = arrive(FixtureEmail.raw(:single).sub("-- \n", long))
+    post = arrive(FixtureEmail.raw(:single).sub("-- \n") { long })
     visit post.url
     expect(page).to have_css(".cooked", text: "This diff is too long to show here.")
     expect(page).to have_css("code.lang-plaintext", text: "greeting.rb | 4 ++--")

@@ -30,7 +30,7 @@ category.save!
 def receive(fixture, as:)
   raw = File.binread("#{FIXTURES}/#{fixture}.eml")
   raw = yield raw if block_given?
-  raw = raw.sub(/^Message-ID: .*\n/i, "").sub(/^To:/, "Message-ID: <#{as}@example.com>\nTo:")
+  raw = raw.sub(/^Message-ID: .*\n/i, "").sub(/^To:/) { "Message-ID: <#{as}@example.com>\nTo:" }
   raw = raw.sub(/^Subject: (.*)$/) { "Subject: #{Regexp.last_match(1)} (#{as})" }
   post = Email::Receiver.new(raw).process!
   post.custom_fields["rehearsal"] = as
@@ -43,7 +43,7 @@ end
 end
 receive(:sent_utf8_quoted, as: "encoded")
 receive(:sent_latin1, as: "latin1")
-receive(:sent_utf8, as: "tea") { |raw| raw.sub("+Zo".b, "+茶 Zo".b) }
+receive(:sent_utf8, as: "tea") { |raw| raw.sub("+Zo".b) { "+茶 Zo".b } }
 
 def revise(post, raw)
   version = post.version

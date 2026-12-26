@@ -269,7 +269,7 @@ class InventedEmail
   def to_s
     head = @headers.map { |name, value| "#{spelled(name)}: ".b + value.b + "\n".b }.join
     text = @before + head + "\n".b + @body + @after
-    @crlf ? text.gsub("\n".b, "\r\n".b) : text
+    @crlf ? text.gsub("\n".b) { "\r\n".b } : text
   end
 
   CHANGES = %i[

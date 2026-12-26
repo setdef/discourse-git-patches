@@ -192,7 +192,7 @@ def keep_formatted(repository)
   cover, _first, member = repository.format_patch("--thread", "--cover-letter", "HEAD~5..HEAD~2")
   cover = cover.sub("*** SUBJECT HERE ***", "Greet people by name")
   blurb = "This series greets people by name and documents how."
-  FixtureRepository.keep("cover_letter", cover.sub("*** BLURB HERE ***", blurb))
+  FixtureRepository.keep("cover_letter", cover.sub("*** BLURB HERE ***") { blurb })
   FixtureRepository.keep("series_member", member)
   { "single" => "HEAD~4", "fences" => "HEAD~2" }.each do |name, commit|
     FixtureRepository.keep(name, repository.format_patch("-1", commit).first)

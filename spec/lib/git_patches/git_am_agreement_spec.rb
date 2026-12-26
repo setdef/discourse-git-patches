@@ -304,7 +304,7 @@ RSpec.describe "git am on a patch file" do # rubocop:disable RSpec/DescribeClass
 
   ["\a", "\b", "\v", "\e[31m", "\x1A", "\x7F", "\u0085", "\u009B2K", "a\rb", "\r"].each do |control|
     it "makes the same commit of a file with #{control.inspect} in it" do
-      patch = expect_the_same(email(body: "Why\n---\n#{diff.sub("+a\n", "+#{control}b\n")}"))
+      patch = expect_the_same(email(body: "Why\n---\n#{diff.sub("+a\n") { "+#{control}b\n" }}"))
       expect(patch.shown_diff).to include("+#{control}b\n")
     end
   end
@@ -467,7 +467,7 @@ RSpec.describe "git am on a patch file" do # rubocop:disable RSpec/DescribeClass
     again =
       "Subject: [PATCH] Other\nDate: Mon, 2 Nov 2026 10:00:00 +0000\nFrom: Zoë <zoe@example.com>\n"
     expect(expect_the_same(again.b + email).summary).to eq("Greet by name")
-    expect(expect_the_same(email.sub("Content-Type", "#{again}Content-Type".b)).summary).to eq(
+    expect(expect_the_same(email.sub("Content-Type") { "#{again}Content-Type".b }).summary).to eq(
       "Other",
     )
   end
@@ -493,7 +493,7 @@ RSpec.describe "git am on a patch file" do # rubocop:disable RSpec/DescribeClass
     }.each do |charset, letters|
       ["UTF-8", charset, "us-ascii", "x"].each do |label|
         it "makes the same commit of a diff in #{charset} labeled #{label}, or the same failure" do
-          body = "Why\n---\n".b + diff.b.sub("+a\n".b, "+".b + letters.b)
+          body = "Why\n---\n".b + diff.b.sub("+a\n".b) { "+".b + letters.b }
           raw = email(body: body, type: "text/plain; charset=#{label}")
           read = emailed(raw)
           if read.problem
@@ -511,7 +511,7 @@ RSpec.describe "git am on a patch file" do # rubocop:disable RSpec/DescribeClass
       expect(expect_the_same(email(body: "Zo\xEB\n---\n#{diff}".b, type: latin)).message).to eq(
         "Zoë\n",
       )
-      changed = diff.b.sub("+a\n".b, "+caf\xE9\n".b)
+      changed = diff.b.sub("+a\n".b) { "+caf\xE9\n".b }
       utf8 = expect_the_same(email(body: "Zoë\n---\n".b + changed))
       expect([utf8.message, utf8.changes]).to match(["Zoë\n", include("+caf\xE9\n".b)])
       swapped = email(body: "Zo\xEB\n---\n".b + diff.sub("+a", "+é").b, type: latin)
@@ -534,7 +534,7 @@ RSpec.describe "git am on a patch file" do # rubocop:disable RSpec/DescribeClass
     end
 
     it "makes the same commit of a file in Latin-1 with CRLF line endings" do
-      body = "Why\n---\n".b + diff.b.sub("+a\n".b, "+caf\xE9\r\n".b)
+      body = "Why\n---\n".b + diff.b.sub("+a\n".b) { "+caf\xE9\r\n".b }
       [%w[m base64], %w[M quoted-printable]].each do |as, encoding|
         patch = expect_the_same(email(body: [body].pack(as), encoding: encoding))
         expect(patch.changes).to include("+caf\xE9\r\n".b)

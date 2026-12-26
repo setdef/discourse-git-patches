@@ -190,7 +190,7 @@ RSpec.describe GitPatches::Backfill do
       %w[UTF-8 café],
     ].each do |charset, word|
       type = "\nContent-Type: text/plain; charset=#{charset}\n\n"
-      sent = raw.sub("\n\n", type).b.sub("warmer", word.b)
+      sent = raw.sub("\n\n") { type }.b.sub("warmer") { word.b }
       old_post("Trimmed away", raw_email: Email::Receiver.new(sent).raw_email)
     end
     expect(found).to be_empty

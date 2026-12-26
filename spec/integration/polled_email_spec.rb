@@ -51,7 +51,7 @@ class OneEmailServer
     when /\ALIST/
       "+OK\r\n1 #{@email.bytesize}\r\n.\r\n"
     when /\ARETR/
-      "+OK\r\n".b + @email.gsub("\n".b, "\r\n".b) + ".\r\n".b
+      "+OK\r\n".b + @email.gsub("\n".b) { "\r\n".b } + ".\r\n".b
     else
       "+OK\r\n"
     end
@@ -71,7 +71,7 @@ RSpec.describe "An email that Discourse polls for" do
 
   # Discourse takes no email older than a week.
   def recent(fixture)
-    FixtureEmail.raw(fixture).b.sub(/^Date: .*$/n, "Date: #{1.hour.ago.rfc2822}")
+    FixtureEmail.raw(fixture).b.sub(/^Date: .*$/n) { "Date: #{1.hour.ago.rfc2822}" }
   end
 
   # The post that Discourse makes of the email.

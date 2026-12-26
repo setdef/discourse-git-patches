@@ -42,7 +42,7 @@ RSpec.describe GitPatches::PatchReader do
   end
 
   it "offers one whatever bytes are in its changes" do
-    changed = read(email.b.sub("+  \"Hello".b, "+  \"\xE9\0".b))
+    changed = read(email.b.sub("+  \"Hello".b) { "+  \"\xE9\0".b })
     expect(changed.problem).to be_nil
     expect(changed.patch.changes).to include("+  \"\xE9\0".b)
   end
@@ -70,7 +70,7 @@ RSpec.describe GitPatches::PatchReader do
 
   # It has room for a machine ten times as slow.
   it "reads an email of 9 MB in less than 3 seconds of processor time" do
-    long = email.sub("-- \n", "#{"+#{"é" * 49}\n" * 90_000}-- \n")
+    long = email.sub("-- \n") { "#{"+#{"é" * 49}\n" * 90_000}-- \n" }
     emailed = nil
     expect(ProcessorTime.of { emailed = read(long) }).to be < 3
     expect(emailed.offered.changes.bytesize).to be > 9_000_000
