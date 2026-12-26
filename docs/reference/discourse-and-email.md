@@ -62,7 +62,7 @@ Discourse answers with an email whose subject has "Email issue" and the reason. 
 | User Not Found | `UserNotFoundError` | The sender has no account, and `enable_staged_users` is off. | Sign up. |
 | Unrecognized Error | Any other | Discourse failed. The error is in `/logs`. | Ask the staff. |
 
-Discourse sends each address one such answer a day for each reason. It sends none for an email to a category that mirrors a mailing list.
+Discourse answers only the first email from an address that it refuses for a reason in a day, but each one that has an unrecognized error. The rest are on the **Rejected** tab all the same. An email to a category that mirrors a mailing list has no answer.
 
 ## Emails that Discourse drops without an answer
 

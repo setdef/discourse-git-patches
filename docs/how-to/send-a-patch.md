@@ -69,6 +69,8 @@ If they emailed you the patch, don't forward the email. Apply it in your clone w
 
 Open the category. Your patch is a topic with your commit's summary for a title, and the diff is under its message. It takes from a few seconds to a few minutes, by how the forum gets its email. For a member, each further patch of a series takes 15 seconds or more.
 
+Look for each patch that you sent. When Discourse refuses several of your emails for one reason, it answers only the first of them that day.
+
 If the topic isn't there, or has no diff, [find out what became of it](solve-a-sending-problem.md).
 
 ## What a forum doesn't take for a patch

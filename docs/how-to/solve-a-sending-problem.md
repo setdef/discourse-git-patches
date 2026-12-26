@@ -4,7 +4,7 @@ This guide helps you when a patch that you sent has no topic, or has a topic wit
 
 ## You got an email that says "Email issue"
 
-Discourse refused your patch. The subject has the reason:
+The forum refused your patch. Discourse answers only the first email that it refuses for a reason in a day, so if you sent others, such as the rest of a series, look for each of them on the forum too. The subject has the reason:
 
 | The subject has | What to do |
 | - | - |
@@ -21,7 +21,7 @@ Discourse refused your patch. The subject has the reason:
 
 ## There is no topic, and no answer
 
-1. Look in your spam folder for an answer from the forum. Discourse sends one a day for each kind of problem, so a second refused patch can go without.
+1. Look in your spam folder for an answer from the forum, and look at the answers that you had today. Discourse answers only the first email that it refuses for a reason in a day. That one can be about another of your emails, such as a cover letter, and the reason holds for your patch as well.
 2. Wait ten minutes. Some forums fetch their email every few minutes.
 3. If you sent a series and have an account, see whether topics are still being added. The forum posts a member's patches [one after another](send-a-patch.md#send-a-series), and the last of them can take most of an hour on a forum with strict limits.
 4. Ask the forum's staff. They can see whether the patch waits for a moderator, and they have [a guide for this](help-a-sender.md).
