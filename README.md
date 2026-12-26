@@ -68,11 +68,13 @@ The commit in Cy's clone has Ada Example as its author and Cy as its committer.
 
 | You need | Version |
 | - | - |
-| A self-hosted Discourse forum | 2026.12.0-latest or later: the commit in [`.config/discourse.yml`](.config/discourse.yml), or a later one |
+| A self-hosted Discourse forum | 2027.1.0-latest or later: the commit in [`.config/discourse.yml`](.config/discourse.yml), or a later one |
 | Incoming email on that forum | [Direct delivery](https://meta.discourse.org/t/configure-direct-delivery-incoming-email-for-self-hosted-sites/49487) or [POP3 polling](https://meta.discourse.org/t/set-up-reply-by-email-with-pop3-polling/14003) |
 | Git on the forum's server | 2.47 or later. Discourse's Docker image has 2.47.3. |
 | Git, for people who apply patches | 2.39.2 or later, which refuses patches that write in `.git` or beyond a symbolic link |
 | `curl`, for the command under each diff | Any |
+
+If your forum stays on Discourse 2026.12.0-latest, install v0.2.1 of the plugin, not the newest.
 
 The plugin finds a patch in the plain text of an email, as `git send-email` sends it, and not in attachments. [What a patch's post shows](docs/patch-posts.md#known-limits) lists its other limits.
 

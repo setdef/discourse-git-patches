@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Discourse 2027.1.0-latest is the version that the plugin supports.** For v0.2.1, it was 2026.12.0-latest. If your forum stays on 2026.12.0-latest, install v0.2.1.
+
 ## [0.2.1] - 2026-12-03
 
 ### Fixed
