@@ -268,6 +268,10 @@ RSpec.describe GitPatches::Backfill do
       expect(Rake::Task["git_patches:save"].comment).to include("SAVE=1")
     end
 
+    it "is in no folder that Rails would load tasks from as well" do
+      expect(GitPatches::Engine.paths["lib/tasks"].expanded).to eq([])
+    end
+
     it "has its body once, so that a run prints each post once" do
       post = old_post("Something that was trimmed away")
       expect(Rake::Task["git_patches:save"].actions.size).to eq(1)
