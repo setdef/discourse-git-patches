@@ -1,13 +1,16 @@
 # frozen_string_literal: true
 
-require "cgi"
 require_relative "../lib/fixture_email"
+require_relative "../lib/picture_gallery"
 
 # Keeps a picture of a patch's post in each of its states in tmp/screenshots, and a page of
 # all of them, index.html, to look at.
 RSpec.describe "The post of a patch" do
-  folder = File.expand_path("../../tmp/screenshots", __dir__)
-  pictures = {}
+  # The page of the pictures has those of every example that ran before, so the examples
+  # share it.
+  def self.gallery
+    @gallery ||= PictureGallery.new(File.expand_path("../../tmp/screenshots", __dir__))
+  end
 
   fab!(:category) do
     Fabricate(:category, email_in: "patches@example.com", email_in_allow_strangers: true)
@@ -24,30 +27,16 @@ RSpec.describe "The post of a patch" do
 
   def single = FixtureEmail.raw(:single)
 
-  # Puts a picture on the page, with what it is of.
-  keep =
-    lambda do |file, what|
-      pictures[file] = what
-      rows =
-        pictures.map { |name, text| "<h2>#{CGI.escapeHTML(text)}</h2>\n<img src=\"#{name}\">\n" }
-      head = "<!doctype html>\n<meta charset=\"utf-8\">\n<title>The post of a patch</title>\n"
-      style = "<style>img { border: 1px solid; max-width: 100% }</style>\n"
-      File.write(File.join(folder, "index.html"), head + style + rows.join)
-    end
-
   # Keeps a picture of the post that the block returns, once its page has the text.
   define_singleton_method(:picture) do |what, text, **metadata, &block|
     it what, **metadata do
       post = instance_exec(&block)
       visit post.url
       expect(page).to have_css("#post_#{post.post_number} .cooked", text: text)
-      file = "#{what.downcase.gsub(/[^a-z]+/, "-")}.png"
-      FileUtils.mkdir_p(folder)
       # A screenshot takes in the window alone, so the window has to be as tall as the page.
       resize_window(height: page.evaluate_script("document.documentElement.scrollHeight")) do
-        page.driver.save_screenshot(File.join(folder, file))
+        self.class.gallery.keep(what) { |file| page.driver.save_screenshot(file) }
       end
-      keep.call(file, what)
     end
   end
 

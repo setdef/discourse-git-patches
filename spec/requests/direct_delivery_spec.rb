@@ -105,7 +105,10 @@ RSpec.describe "An email by direct delivery" do
     end
   end
 
-  every_byte = (0..255).map(&:chr).join.delete("\0\r\n")
+  # The examples are made from it, and read it.
+  def self.every_byte = (0..255).map(&:chr).join.delete("\0\r\n")
+
+  let(:every_byte) { self.class.every_byte }
 
   ["+caf\xE9", "+Zo\xC3\xAB caf\xE9", "+\x97 \x80", "+#{every_byte}"].each do |line|
     it "has its patch offered when Discourse converts it, such as #{line.inspect[0, 30]}" do
