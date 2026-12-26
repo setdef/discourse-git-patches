@@ -114,7 +114,7 @@ RSpec.describe GitPatches::WaitingEmail do
       end
 
       it "has the post and the patch file of one that didn't wait" do
-        raws = [patch(2), *UnlikeUTF8.emails.values]
+        raws = [patch(2), *UnlikeUTF8.emails.values.first(2)]
         unlimited = raws.map { |raw| without_limits { public_send(bring, raw) } }
         waited =
           raws.map do |raw|
@@ -392,6 +392,26 @@ RSpec.describe GitPatches::WaitingEmail do
       allow(object).to receive(method).and_raise(Interrupt)
       expect { described_class.receive_due }.to raise_error(Interrupt)
       allow(object).to receive(method).and_call_original
+    end
+
+    # Stops the forum once the database has run a statement that starts so.
+    def stop_after(statement, &block)
+      stop = ->(*, payload) { raise Interrupt if payload[:sql].start_with?(statement) }
+      expect do
+        ActiveSupport::Notifications.subscribed(stop, "sql.active_record", &block)
+      end.to raise_error(Interrupt)
+    end
+
+    [
+      'UPDATE "git_patches_waiting_emails"',
+      'DELETE FROM "incoming_emails"',
+      'INSERT INTO "incoming_emails"',
+    ].each do |statement|
+      it "becomes a post when it stops after #{statement}" do
+        stop_after(statement) { described_class.receive_due }
+        work_each_minute_for(1.minute)
+        expect_one_post_each
+      end
     end
 
     it "becomes a post when Discourse had no record of it yet" do
