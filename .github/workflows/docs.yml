@@ -7,8 +7,8 @@
 name: Docs site
 
 # A push by a person or an agent starts this workflow. A release's tag, and a
-# commit pushed with a run's token, start no workflow, so the docs job of
-# ci.yml starts this one for those.
+# commit pushed with a run's token, don't, so the docs job of ci.yml starts this
+# one for those.
 on:
   push:
     branches: [trunk]

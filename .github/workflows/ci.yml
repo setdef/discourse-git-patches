@@ -81,6 +81,9 @@ jobs:
   # A forum installs the plugin from its tag, so a release has no files of its own.
   # Cutter counts the run's failed and skipped jobs itself, and files an issue for a
   # tag that it can't release, so the job starts unless the run is canceled.
+  # GitHub refuses the run's token a tag or a branch at a commit whose workflow
+  # files differ from the default branch's, so there Cutter uses a GitHub App.
+  # The App's key is a secret of the environment release, which this job alone uses.
   release:
     needs: [version, discourse, upgrade, site]
     if: ${{ !cancelled() }}
@@ -89,6 +92,11 @@ jobs:
       contents: write
       actions: write
       issues: write
+    with:
+      app-id: ${{ vars.RELEASE_APP_ID }}
+      app-environment: release
+    secrets:
+      app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
   # Starts the documentation site's build (docs.yml) where no push does: after a
   # release, and in a run started with workflow_dispatch, as Cutter and the build

@@ -148,9 +148,19 @@ The README is the exception. RDoculous serves it as `index.html` and as `README_
 
 CI's `site` job builds the site and releases wait for it. Publishing could be one more job of CI that calls RDoculous's workflow, after the release. A failure to publish would then turn CI's run red, and the build cop judges CI's runs. GitHub Pages can fail for a reason that no commit caused, so publishing has its own workflow.
 
-A release's tag starts no workflow, because Cutter pushes it with its run's token. GitHub sends `workflow_run` for some runs that such a token started and not for others, so CI's last job starts the publishing itself. That job's failure leaves CI's run green. After one, start **Docs site** from the Actions tab.
+A release's tag starts no build of the site: **Docs site** runs for pushes to trunk, and GitHub starts no workflow at all for a tag made with a run's token. GitHub sends `workflow_run` for some runs that such a token started and not for others, so CI's last job starts the publishing itself. That job's failure leaves CI's run green. After one, start **Docs site** from the Actions tab.
 
-A push to trunk publishes too, since it can change the settings. Such a build reads the pages from the release's tag, and what a new release of RDoculous does reaches the site only when somebody changes the pin.
+A push to trunk publishes too, since it can change the settings. RDoculous's workflow builds from the default branch, so once that is `stable`, a change to the settings reaches the site with the next release. Such a build reads the pages from the release's tag, and what a new release of RDoculous does reaches the site only when somebody changes the pin.
+
+## A GitHub App for releases
+
+The default branch is what a visitor reads, so from 1.0.0 on it should be `stable`, the branch that Cutter keeps at the highest release. Releases have to go on from trunk after that. GitHub refuses a run's own token a tag or a branch at a commit whose workflow files differ from the default branch's, and after a change to a workflow file, every commit on trunk differs until the next release. So CI's `release` job has a GitHub App, which Cutter uses only where GitHub refuses the run's token.
+
+Whoever has the App's private key can push to this repository and change its workflows. So it is a secret of the environment `release`, which only trunk, the release branches, and version tags may use, and no job but `release` uses that environment. A secret of the repository would be readable by every workflow. A new job on one of those branches could name the environment too, and [a spec](../../spec/lib/release_access_spec.rb) fails when one does.
+
+When GitHub refuses the App, as when it isn't installed, Cutter files an issue, and so it does when it gets neither the variable `RELEASE_APP_ID` nor the secret `RELEASE_APP_PRIVATE_KEY`. With only one of the two, or a secret that is no private key, the `release` job only warns, and releases nothing that needs the App.
+
+A release branch runs the workflows as they were at the tag that it was cut from. A change to how releases are made reaches it only when somebody makes the change there too.
 
 ## Questions and corrections
 
