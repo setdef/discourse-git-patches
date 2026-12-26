@@ -29,7 +29,7 @@ jobs:
     # Discourse's reusable plugin workflow, pinned to a commit of discourse/.github. It
     # lints the plugin, and runs its specs and its browser specs inside the latest
     # Discourse.
-    uses: discourse/.github/.github/workflows/discourse-plugin.yml@9d7a97d72bcd9e5243436051bd4c66ae55f45368
+    uses: discourse/.github/.github/workflows/discourse-plugin.yml@fe6821bdb0b55cb813183b1874b8f39669e7ff84
 
   upgrade:
     runs-on: ubuntu-24.04
