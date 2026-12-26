@@ -1,0 +1,141 @@
+# Tests the plugin in the newest Discourse each day. When every test passes, that
+# Discourse becomes the one in .config/discourse.yml, which CI tests in. When one
+# doesn't, an issue says so, and the file stays as it is.
+#
+# This has a workflow to itself, because the build cop and Cutter judge trunk by CI's
+# runs, and a change in Discourse must not turn those red.
+name: Newest Discourse
+
+on:
+  schedule:
+    - cron: "37 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: newest-discourse
+  cancel-in-progress: false
+
+jobs:
+  newest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      pinned: ${{ steps.newest.outputs.pinned }}
+      commit: ${{ steps.newest.outputs.commit }}
+      image: ${{ steps.newest.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # bin/pin-discourse fails the job when either answer isn't what it should be.
+      - id: newest
+        run: |
+          echo "pinned=$(sed -n 's/^commit: //p' .config/discourse.yml)" >>"$GITHUB_OUTPUT"
+          echo "Asking GitHub for Discourse's newest commit, and Docker Hub for its test image" >&2
+          commit=$(git ls-remote https://github.com/discourse/discourse.git refs/heads/latest | cut -f1)
+          name=docker.io/discourse/discourse_test
+          image=$name@$(docker buildx imagetools inspect "$name:release" --format '{{.Manifest.Digest}}')
+          ruby bin/pin-discourse "$commit" "$image"
+          printf 'commit=%s\nimage=%s\n' "$commit" "$image" >>"$GITHUB_OUTPUT"
+
+  # The same tests as CI's jobs of the same names. They don't run when the newest commit
+  # is the pinned one: CI tests each push in it, and Discourse's workflow, which cancels
+  # an older run for the same branch and commit of Discourse, would cancel CI's.
+  discourse:
+    needs: newest
+    if: needs.newest.outputs.commit != needs.newest.outputs.pinned
+    permissions:
+      contents: read
+    uses: discourse/.github/.github/workflows/discourse-plugin.yml@fe6821bdb0b55cb813183b1874b8f39669e7ff84
+    with:
+      core_ref: ${{ needs.newest.outputs.commit }}
+      container: ${{ needs.newest.outputs.image }}
+      runs_on: ubuntu-24.04
+
+  upgrade:
+    needs: newest
+    if: needs.newest.outputs.commit != needs.newest.outputs.pinned
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The rehearsal starts from each of the repository's tags.
+          fetch-depth: 0
+          persist-credentials: false
+      - env:
+          COMMIT: ${{ needs.newest.outputs.commit }}
+          IMAGE: ${{ needs.newest.outputs.image }}
+        run: ruby bin/pin-discourse "$COMMIT" "$IMAGE"
+      - run: ruby bin/rehearse-upgrade
+
+  # The only job that can write to trunk. It runs nothing of Discourse's.
+  pin:
+    needs: [newest, discourse, upgrade]
+    if: github.ref == 'refs/heads/trunk'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # GitHub refuses the request when the file on trunk is no longer the one that was
+      # here when the run started, so this never undoes somebody else's change to it.
+      - env:
+          COMMIT: ${{ needs.newest.outputs.commit }}
+          IMAGE: ${{ needs.newest.outputs.image }}
+        run: |
+          file=.config/discourse.yml
+          replaced=$(git rev-parse "HEAD:$file")
+          ruby bin/pin-discourse "$COMMIT" "$IMAGE"
+          echo "Asking GitHub to commit $file to trunk" >&2
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$file" --silent \
+            -f branch=trunk -f sha="$replaced" -f content="$(base64 -w 0 "$file")" \
+            -f message="build: test in Discourse $COMMIT
+
+          The plugin passed in it: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+      # GitHub doesn't start a workflow for a commit made with a run's token.
+      - run: gh workflow run ci.yml --ref trunk --repo "$GITHUB_REPOSITORY"
+
+  # A run with nothing newer to test passes. A canceled job fails the check, because
+  # GitHub may cancel one that runs out of time.
+  report:
+    needs: [newest, discourse, upgrade, pin]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ needs.newest.outputs.commit }}
+          JOBS: ${{ toJSON(needs) }}
+        run: |
+          failed=$(jq -r 'to_entries | map(select(.value.result | IN("failure", "cancelled")).key) | join(", ")' <<<"$JOBS")
+          if [ -z "$failed" ]; then
+            ruby bin/report-check passed "Newest Discourse"
+            exit
+          fi
+          passed=$(sed -n 's/^commit: //p' .config/discourse.yml)
+          ruby bin/report-check failed "Newest Discourse" <<MARKDOWN
+          - Jobs that failed: $failed
+          - Discourse commit that failed: ${COMMIT:-unknown}
+          - Newest Discourse commit that passed: $passed
+          - Changes between them: https://github.com/discourse/discourse/compare/$passed...${COMMIT:-latest}
+          MARKDOWN

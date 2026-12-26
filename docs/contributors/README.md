@@ -102,6 +102,18 @@ Anonymizing an account changes the author that the plugin stored, and leaves nam
 
 `git am` takes patches with no diffstat, in attachments, and in forms that `git format-patch` never writes. An email with a diff in it can also be people talking about one, and offering a review as somebody's commit is worse than leaving a patch to Discourse. A diffstat between a `---` line and a `diff --git` line is the cheapest sign that a program wrote the email.
 
+## A Discourse that a scheduled run chooses
+
+CI could test in whatever Discourse is newest, and nobody would have to keep a version up to date. Trunk then turns red when Discourse changes, and a contributor can't tell whether their commit did it. So CI tests in the one Discourse in `.config/discourse.yml`, and a run each day tests in the newest and moves the file when the plugin passes there. It moves the test image with the commit, because Discourse comes to need a newer Ruby or browser than an old image has.
+
+The run is a workflow of its own because the build cop and Cutter judge trunk by CI's runs. GitHub still shows a failed run beside the commit of trunk that it tested, as it does for every workflow.
+
+The job that commits to trunk uses the run's token, which can't change a workflow file, so the version is in a file of data. GitHub doesn't start a workflow for a commit made with that token, so the job starts CI. It gives GitHub the version of the file that the run started from, and GitHub refuses the commit if somebody has changed the file since. The jobs that run Discourse's code can only read.
+
+When the newest Discourse is the one in the file, the run tests nothing. CI has tested each push there, and Discourse's workflow cancels an older run for the same branch and the same Discourse, which would be CI's.
+
+GitHub runs a schedule from the default branch. If another branch becomes the default, the run tests that branch's plugin, and the file on trunk stays as it is even when the run passes.
+
 ## A site with no pages from trunk
 
 The documentation site has the pages of the newest release and nothing else, so a page that trunk changes waits for the next release. Trunk's pages describe code that nobody can install by version, and a site that has them too needs its readers to notice which they are on. The release's pages say what the plugin that the install command clones does.
