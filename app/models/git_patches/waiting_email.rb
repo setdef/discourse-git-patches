@@ -19,6 +19,9 @@ module GitPatches
     class OthersWait < StandardError
     end
 
+    # Discourse's record of the last try, or nil while there is none.
+    belongs_to :incoming_email, optional: true
+
     # Those that it's time to receive, in the order in which they were sent. A limit is on
     # a sender, so while it lasts for one of their emails, it does for the others.
     scope :due,
@@ -43,13 +46,11 @@ module GitPatches
       )
     end
 
-    # Has Discourse receive each that is due, unless another job does. One that fails keeps
-    # no other from its turn.
+    # Has Discourse receive each that is due, and still is when its turn comes. One that
+    # fails keeps no other from its turn. No two calls may run at once.
     def self.receive_due
       due.ids.each do |id|
-        DistributedMutex.synchronize("git_patches_waiting_email_#{id}") do
-          due.find_by(id: id)&.receive
-        end
+        due.where(id: id).each(&:receive)
       rescue StandardError => e
         Discourse.warn_exception(e, message: "Failed to post a patch that waited")
       end
@@ -57,7 +58,7 @@ module GitPatches
 
     # Has Discourse receive the email, as it did when the email arrived.
     def receive
-      email = bytes.force_encoding(encoding)
+      email = String.new(bytes, encoding: encoding)
       Email::Processor.process!(email, source: source&.to_sym, git_patches_waiting: self)
     end
 
@@ -90,7 +91,7 @@ module GitPatches
 
     # An error on Discourse's record of the email would have it among those refused.
     def wait_until(time, record)
-      update!(user_id: record.user_id, incoming_email_id: record.id, try_at: time)
+      update!(user_id: record.user_id, incoming_email: record, try_at: time)
       record.update_columns(error: nil)
     end
 
@@ -99,9 +100,9 @@ module GitPatches
     # Discourse doesn't make a post of an email that it has a record of.
     def forget_last_try
       transaction do
-        last = IncomingEmail.where(id: incoming_email_id)
-        update_columns(incoming_email_id: nil)
-        last.delete_all
+        last = incoming_email
+        update!(incoming_email: nil)
+        last&.delete
       end
     end
 
@@ -120,16 +121,16 @@ module GitPatches
       about = { former_title: record.subject, reason: limit.description }
       answer = RejectionMailer.send_rejection(ANSWER, record.from_address, about)
       record.update!(rejection_message: answer.body.to_s)
-      if first_today?(record.user_id)
+      if first_today?(record)
         Jobs.enqueue(:git_patches_answer, to: record.from_address, about: about)
       end
       delete
     end
 
     # Several patches can be refused at one moment, and Redis tells only one of them so.
-    def first_today?(user_id)
-      key = "git_patches_answered_#{user_id}_#{Time.zone.today}"
-      Discourse.redis.set(key, 1, nx: true, ex: 25.hours.to_i)
+    def first_today?(record)
+      key = "git_patches_answered_#{record.user_id}_#{Time.zone.today}"
+      Discourse.redis.set(key, record.id, nx: true, ex: 25.hours.to_i)
     end
   end
 end

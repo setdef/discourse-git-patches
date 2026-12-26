@@ -37,9 +37,7 @@ module GitPatches
     # one can remove it. Any other record is of a copy of the email.
     def create_incoming_email
       return super unless @waiting
-      WaitingEmail.transaction do
-        super.tap { |record| @waiting.update_columns(incoming_email_id: record.id) }
-      end
+      WaitingEmail.transaction { super.tap { |record| @waiting.update!(incoming_email: record) } }
     end
 
     # Discourse makes the posts of the email inside a forwarded one through here

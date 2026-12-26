@@ -164,6 +164,11 @@ RSpec.describe GitPatches::WaitingEmail do
       expect(titles).to eq([title(1), title(3), title(2)])
     end
 
+    it "comes for one that Discourse was given with no word of the way it came" do
+      (1..2).each { |number| Email::Processor.process!(patch(number)) }
+      expect_one_post_each
+    end
+
     [15.seconds, 40.seconds].each do |time|
       it "comes before one that arrives #{time.inspect} later, when the limit is over" do
         (1..3).each { |number| poll(patch(number)) }
@@ -395,10 +400,10 @@ RSpec.describe GitPatches::WaitingEmail do
       freeze_time 15.seconds.from_now
       other = nil
       allow(ScreenedEmail).to receive(:should_block?).and_wrap_original do |original, address|
-        other ||= Thread.new { described_class.receive_due }.tap { |thread| thread.join(0.5) }
+        other ||= Thread.new { receive_waiting }.tap { |thread| thread.join(0.5) }
         original.call(address)
       end
-      described_class.receive_due
+      receive_waiting
       other.join
       expect_one_post_each
     end

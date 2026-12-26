@@ -40,9 +40,11 @@ module EmailJobs
     duration.in_minutes.to_i.times do
       forget_jobs
       freeze_time 1.minute.from_now
-      Jobs::GitPatchesReceiveWaiting.new.perform({})
+      receive_waiting
     end
   end
+
+  def receive_waiting = Jobs::GitPatchesReceiveWaiting.new.perform({})
 
   def forget_jobs = CLASSES.each(&:clear)
 
