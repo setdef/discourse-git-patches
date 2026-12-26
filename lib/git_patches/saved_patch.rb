@@ -23,7 +23,7 @@ module GitPatches
 
     # What Discourse keeps of an EmailedPatch: the patch, or the reason that it
     # isn't offered, and nothing of it.
-    def self.dump_emailed(emailed, author_id: nil)
+    def self.dump_emailed(emailed, author_id:)
       problem = problem_with(emailed)
       problem ? { "problem" => problem.to_s } : dump(emailed.patch, author_id: author_id)
     end
