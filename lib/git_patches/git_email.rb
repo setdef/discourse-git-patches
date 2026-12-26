@@ -44,7 +44,7 @@ module GitPatches
         begin
           Dir.mkdir(@folder)
           File.binwrite(path("email"), @bytes)
-          count = Integer(git("mailsplit", "-b", "-o.", input: path("email")), 10, exception: false)
+          count = Integer(git("mailsplit", "-b", "-o.", input: path("email")), exception: false)
           raise GitProgram::Failed, "git mailsplit gave no number" unless count
           raise Unreadable, "Git reads #{count} emails in it" unless count == 1
           path("0001")

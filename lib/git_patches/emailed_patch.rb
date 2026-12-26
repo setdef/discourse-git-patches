@@ -9,7 +9,7 @@ module GitPatches
   # error: the error that the problem comes from, when the fault is the server's.
   EmailedPatch =
     Data.define(:patch, :problem, :error) do
-      def initialize(patch:, problem: nil, error: nil) = super
+      def initialize(patch:, problem:, error: nil) = super
 
       # The patch, when nothing keeps it from being offered.
       def offered = (patch unless problem)

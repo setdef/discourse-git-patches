@@ -23,6 +23,10 @@ RSpec.describe GitPatches::Arrival do
     end
   end
 
+  it "has no source and no DeliveredEmails, unless it's given them" do
+    expect(described_class.new(bytes: latin)).to have_attributes(source: nil, delivered: nil)
+  end
+
   describe "over POP3" do
     it "has the bytes of a mail server" do
       expect(sent(ambiguous.b, source: :pop3_poll)).to eq(ambiguous.b)

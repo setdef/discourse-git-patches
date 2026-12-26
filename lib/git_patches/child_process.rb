@@ -48,7 +48,7 @@ module GitPatches
     def kill
       Process.kill(:KILL, -@pid)
     rescue Errno::ESRCH, Errno::EPERM
-      nil
+      # All of it has ended.
     end
   end
 end

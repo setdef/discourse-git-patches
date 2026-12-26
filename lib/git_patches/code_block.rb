@@ -12,8 +12,8 @@ module GitPatches
     end
 
     def fence
-      longest = @content.scan(/#{BACKTICK}+/o).map(&:length).max || 0
-      BACKTICK * [3, longest + 1].max
+      runs = @content.scan(/#{BACKTICK}+/o).map(&:length)
+      BACKTICK * ([2, *runs].max + 1)
     end
 
     def to_s = "#{fence}#{@language}\n#{@content}#{fence}\n"
