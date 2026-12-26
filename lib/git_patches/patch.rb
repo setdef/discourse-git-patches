@@ -37,8 +37,7 @@ module GitPatches
 
       # The summary, a blank line, and the message, with no blank line at either end.
       def commit_message
-        # pym permit next-line MethodExpression: \A matches once, so sub and gsub agree
-        text = message.sub(/\A(?:[ \t]*\n)+/, "")
+        text = message.rpartition(/\A(?:[ \t]*\n)+/).last
         [summary, text.rstrip].reject(&:empty?).join("\n\n")
       end
 
@@ -52,8 +51,7 @@ module GitPatches
       # the `---` line, nor the carriage returns at the end of the files' lines, nor the
       # bytes of an attached file.
       def shown_diff
-        # pym permit next-line MethodExpression: SEPARATOR starts with \A, so sub and gsub agree
-        text = Attachment.cut_from(changes).sub(SEPARATOR, "")
+        text = Attachment.cut_from(changes).rpartition(SEPARATOR).last
         text.force_encoding(Encoding::UTF_8).scrub.gsub(CRLF, '\1')
       end
 
