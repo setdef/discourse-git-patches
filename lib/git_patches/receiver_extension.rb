@@ -29,8 +29,7 @@ module GitPatches
           from_email.to_s,
         )
         saved = SavedPatch.dump_emailed(@emailed_patch, author_id: author_id)
-        fields = options[:custom_fields].to_h.merge(SavedPatch::FIELD => saved)
-        options = options.merge(custom_fields: fields)
+        options = options.merge(custom_fields: { SavedPatch::FIELD => saved })
       end
       super(options)
     end
