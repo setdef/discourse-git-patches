@@ -142,9 +142,11 @@ RSpec.describe GitPatches::Backfill do
     expect(found).to be_empty
   end
 
-  it "reports nothing of a post whose email has no patch" do
+  it "reports nothing of a post whose email has no patch, or that Discourse erased" do
     allow(Discourse).to receive(:warn_exception)
-    old_post("Text of this post").update_columns(raw_email: FixtureEmail.raw(:reply))
+    [FixtureEmail.raw(:reply), nil].each do |raw_email|
+      old_post("Text of this post").update_columns(raw_email: raw_email)
+    end
     expect(found).to be_empty
     expect(Discourse).not_to have_received(:warn_exception)
   end

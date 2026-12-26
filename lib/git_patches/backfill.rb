@@ -47,7 +47,7 @@ module GitPatches
       saved = SavedPatch.fields.where.not(id: SavedPatch.fields_with_problem(:git)).select(:post_id)
       Post
         .where(via_email: true, user_deleted: false, post_type: Post.types[:regular])
-        .where.not(raw_email: nil)
+        .where("raw_email IS NOT NULL")
         .where.not(id: saved)
     end
 
