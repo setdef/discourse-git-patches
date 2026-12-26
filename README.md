@@ -90,7 +90,7 @@ Back up your forum before you install any plugin.
        - exec:
            cd: $home/plugins
            cmd:
-             - git clone --branch v0.2.1 https://github.com/setdef/discourse-git-patches.git
+             - git clone --branch v0.3.0 https://github.com/setdef/discourse-git-patches.git
    ```
 
    Use the newest version in the [list of tags](https://github.com/setdef/discourse-git-patches/tags).
