@@ -18,10 +18,12 @@ module ::GitPatches
       raise Discourse::NotFound unless patch
 
       send_data PatchFile.new(patch).to_s,
-                # pym permit next-line StringLiteral: Rails sends the same type for an empty one
-                type: "text/plain; charset=utf-8",
+                type: :text,
                 disposition: "inline",
                 filename: "#{post.id}.patch"
+      # send_data leaves the charset off :text. Written whole in type:, the header could be
+      # emptied unnoticed, since Rails then sends the same one.
+      response.charset = "utf-8"
     end
 
     private
