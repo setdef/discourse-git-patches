@@ -63,7 +63,7 @@ class MarkdownLinks
   def leads_somewhere?(link)
     to, _hash, anchor = link.partition("#")
     path = to.empty? ? @path : path_of(to)
-    return folder?(path) if anchor.empty?
+    return @files.key?(path) || page_of_folder?(path) if anchor.empty?
     @files.key?(path) && self.class.anchors_in(@files[path]).include?(anchor)
   end
 
@@ -72,6 +72,6 @@ class MarkdownLinks
     File.expand_path(File.join("/", folder, link)).delete_prefix("/")
   end
 
-  # Whether there is such a file, or a folder of files.
-  def folder?(path) = @files.keys.any? { |file| file == path || file.start_with?("#{path}/") }
+  # Whether the folder has a README, which is the page that a link to the folder leads to.
+  def page_of_folder?(path) = @files.key?([path, "README.md"].reject(&:empty?).join("/"))
 end

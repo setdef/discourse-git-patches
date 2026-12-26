@@ -86,6 +86,14 @@ RSpec.describe "The files of this repository" do # rubocop:disable RSpec/Describ
     expect(MarkdownLinks.anchors_in("# E\n# E\n```\n# F\n```\n")).to eq(%w[e e-1])
   end
 
+  # The documentation site has a page for a folder that has a README, and no other, and
+  # its build stops at a link that leads to no page.
+  it "finds a link to a folder that has no README" do
+    page = "[x](a) [x](a/) [x](b) [x](b/) [x](.) [x](..)\n"
+    some = { "docs/c.md" => page, "docs/a/README.md" => "", "docs/b/d.rb" => "", "README.md" => "" }
+    expect(MarkdownLinks.new("docs/c.md", page, some).broken).to eq(%w[b b/ .])
+  end
+
   it "knows an address, and a home folder, when it sees one" do
     domains = %w[pots.io notexample.com].map { |domain| "ivo@#{domain}"[address, 1] }
     expect(domains.grep(reserved)).to eq([])
