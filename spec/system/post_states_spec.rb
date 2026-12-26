@@ -79,7 +79,7 @@ RSpec.describe "The post of a patch" do
   end
 
   picture("too long to show", "too long to show") do
-    arrive(single.sub("-- \n", "#{"+#{"a" * 79}\n" * 2_000}-- \n"))
+    arrive(single.sub("-- \n") { "#{"+#{"a" * 79}\n" * 2_000}-- \n" })
   end
 
   picture("with text that an admin added", "Applied, thank you.") do
@@ -95,7 +95,7 @@ RSpec.describe "The post of a patch" do
     ],
     "its message isn't UTF-8" => [
       "isn't all UTF-8",
-      ->(raw) { raw.b.sub("A greeting".b, "A \xE9".b) },
+      ->(raw) { raw.b.sub("A greeting".b) { "A \xE9".b } },
     ],
   }.each do |why, (reason, change)|
     picture("not offered, because #{why}", reason) { arrive(change.call(single)) }
