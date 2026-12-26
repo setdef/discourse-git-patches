@@ -4,14 +4,24 @@ require "yaml"
 require_relative "markdown_links"
 
 RSpec.describe "The files of this repository" do # rubocop:disable RSpec/DescribeClass
-  files =
-    RepositoryFiles.matching("**/*").transform_values { |bytes| bytes.force_encoding("UTF-8") }
-  linking = files.select { |path, _text| path.match?(/\.md\z|locales.*\.yml\z/) }
+  # Read once, as examples are made from them too, and frozen, as the examples share them.
+  def self.files
+    @files ||=
+      RepositoryFiles
+        .matching("**/*")
+        .transform_values { |bytes| bytes.force_encoding("UTF-8").freeze }
+        .freeze
+  end
 
+  def self.linking = files.select { |path, _text| path.match?(/\.md\z|locales.*\.yml\z/) }
+
+  let(:files) { self.class.files }
   # A domain that nobody's address can be at, and the forum that takes this project's email.
-  reserved = /(?:\A|\.)(?:example(?:\.(?:com|net|org))?|invalid|test)\z|\Aforum\.setdef\.com\z/i
-  address = /[\w.+-]+@((?:[\w-]+\.)+[a-z]{2,})\b/i
-  home = %r{/(?:Users|home)/\w+|\b[A-Z]:\\+Users\\+\w+}
+  let(:reserved) do
+    /(?:\A|\.)(?:example(?:\.(?:com|net|org))?|invalid|test)\z|\Aforum\.setdef\.com\z/i
+  end
+  let(:address) { /[\w.+-]+@((?:[\w-]+\.)+[a-z]{2,})\b/i }
+  let(:home) { %r{/(?:Users|home)/\w+|\b[A-Z]:\\+Users\\+\w+} }
 
   linking.each do |path, text|
     it("has links in #{path} that lead somewhere") do
@@ -20,6 +30,7 @@ RSpec.describe "The files of this repository" do # rubocop:disable RSpec/Describ
   end
 
   it "has links to check" do
+    linking = self.class.linking
     links = linking.flat_map { |path, text| MarkdownLinks.new(path, text, files).all }
     expect(links.size).to be > 50
     expect(linking.keys).to include(
