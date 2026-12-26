@@ -50,19 +50,12 @@ module ProjectChecks
   # its command writes on standard error fails it. It prints nothing itself, so that
   # gates can run at once.
   class Gate < Check
-    # progress: matches the lines that the command writes on standard error to say
-    # how far it is, which are no warnings. By default, none does.
-    def initialize(name, command, progress: /(?!)/, **options)
-      super(name, command, **options)
-      @progress = progress
-    end
-
     # Runs it, and returns its Outcome, which has what the command wrote.
     def run
       outcome do
         output, complaint, status =
           Open3.capture3(@environment, *@command, chdir: @folder, binmode: true)
-        [status.success? && complaint.lines.grep_v(@progress).empty?, title.b + output + complaint]
+        [status.success? && complaint.empty?, title.b + output + complaint]
       end
     end
   end

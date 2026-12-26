@@ -120,15 +120,25 @@ A new page for one of the audiences goes in that section's list in the settings 
 
 Contributor documentation is hidden rather than left out, because the README and other pages link to it, and RDoculous stops the build at a link to a page that isn't there.
 
-## An older RDoculous than the newest
+## A site built in a container
 
-[mise.toml](../../mise.toml) has RDoculous 0.9.2, the newest release with an app for macOS. A later one builds on Linux and Windows alone, so a contributor on a Mac couldn't build the site that would be published.
+RDoculous has apps for Linux and Windows. [bin/build-site](../../bin/build-site) runs the Linux one in a container on every system, so that a contributor on a Mac builds with the release that publishes the site, and CI proves the same command that contributors run. An older release has an app for macOS and gets no more changes, and running RDoculous from its source on a Mac needs Rust to compile its extensions.
+
+The release is written in one place, in the comment after the pin in [docs.yml](../../.github/workflows/docs.yml). Change the commit and the comment together.
 
 ## Two sites, and one address for each page
 
 The documentation is at https://dgpatches.setdef.com/docs/, and GitHub Pages has a copy. Both are built with the same settings, whose `canonical-root` has each page of either site give its address at the first, so a search engine lists that one.
 
 The README is the exception. RDoculous serves it as `index.html` and as `README_md.html`, and each gives itself as its canonical address, so a search engine can list both.
+
+## A workflow of its own for publishing
+
+CI's `site` job builds the site and releases wait for it. Publishing could be one more job of CI that calls RDoculous's workflow, after the release. A failure to publish would then turn CI's run red, and the build cop judges CI's runs. GitHub Pages can fail for a reason that no commit caused, so publishing has its own workflow.
+
+A release's tag starts no workflow, because Cutter pushes it with its run's token. GitHub sends `workflow_run` for some runs that such a token started and not for others, so CI's last job starts the publishing itself. That job's failure leaves CI's run green. After one, start **Docs site** from the Actions tab.
+
+A push to trunk publishes too, since it can change the settings. Such a build reads the pages from the release's tag, and what a new release of RDoculous does reaches the site only when somebody changes the pin.
 
 ## Questions and corrections
 

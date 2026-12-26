@@ -76,13 +76,6 @@ RSpec.describe ProjectChecks::Checks do
       expect(passed?("warn 'careful'")).to be(false)
     end
 
-    it "passes over the lines on standard error that are only its command's progress" do
-      progress = /\Abuild: /
-      expect(passed?("warn 'build: a', 'build: b'", progress: progress)).to be(true)
-      expect(passed?("warn 'build: a', 'careful'", progress: progress)).to be(false)
-      expect(passed?("warn 'careful: build: a'", progress: progress)).to be(false)
-    end
-
     it "keeps what its command writes until it is asked for it, under its name" do
       outcome = nil
       written = capture { outcome = gate("it", "puts 'out'; warn \"c\\u00E9\"").run }

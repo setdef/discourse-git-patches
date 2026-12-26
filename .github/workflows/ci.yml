@@ -65,14 +65,47 @@ jobs:
           persist-credentials: false
       - run: ruby bin/rehearse-upgrade
 
+  # Fails a commit that would stop the documentation site from being built, before
+  # Cutter releases it. Publishing the site is docs.yml's.
+  site:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # RDoculous builds each release from its tag.
+          fetch-depth: 0
+          persist-credentials: false
+      - run: ruby bin/build-site
+
   # A forum installs the plugin from its tag, so a release has no files of its own.
   # Cutter counts the run's failed and skipped jobs itself, and files an issue for a
   # tag that it can't release, so the job starts unless the run is canceled.
   release:
-    needs: [version, discourse, upgrade]
+    needs: [version, discourse, upgrade, site]
     if: ${{ !cancelled() }}
     uses: setdef/Cutter/.github/workflows/release.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
     permissions:
       contents: write
       actions: write
       issues: write
+
+  # Starts the documentation site's build (docs.yml) where no push does: after a
+  # release, and in a run started with workflow_dispatch, as Cutter and the build
+  # cop start one for a commit that they pushed with a run's token. Its failure
+  # leaves this run green, so that the site never holds back a release or has a
+  # commit reverted.
+  docs:
+    needs: release
+    if: >-
+      ${{ !cancelled() && (needs.release.outputs.published == 'true' ||
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/trunk') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run docs.yml --ref trunk --repo "$GITHUB_REPOSITORY"

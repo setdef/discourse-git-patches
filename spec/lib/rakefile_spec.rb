@@ -28,7 +28,7 @@ RSpec.describe "bundle exec rake" do # rubocop:disable RSpec/DescribeClass
   end
 
   it "runs as quality gates the checks that need no Discourse and take seconds" do
-    expect(ProjectChecks.gates.names).to eq(%w[lint format site specs])
+    expect(ProjectChecks.gates.names).to eq(%w[lint format specs])
   end
 
   it "runs every check of the project in the complete command, the gates first" do
@@ -36,8 +36,8 @@ RSpec.describe "bundle exec rake" do # rubocop:disable RSpec/DescribeClass
       %w[
         lint
         format
-        site
         specs
+        site
         commands
         compare
         compare-sent

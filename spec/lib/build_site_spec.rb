@@ -1,52 +1,93 @@
 # frozen_string_literal: true
 
-require "fileutils"
 require "open3"
 require "rbconfig"
 require "tmpdir"
 require "yaml"
+require_relative "git_clone"
 require_relative "repository_files"
 
 RSpec.describe "bin/build-site" do # rubocop:disable RSpec/DescribeClass
   root = RepositoryFiles::ROOT
-  settings = File.read(File.join(root, ".config/rdoculous/config.kdl"))
+  copied = %w[
+    bin/build-site
+    .config/rdoculous/config.kdl
+    .config/rdoculous/Dockerfile
+    .github/workflows/docs.yml
+  ]
 
-  # A copy of the script and its settings, so that a build of the repository's site, which
-  # may be going on, keeps the copy of the settings that it reads.
+  # Stands in for podman and docker. It logs what it is told to do, and as the site that
+  # a run builds, it gives back what the run was given to build.
+  engine = <<~'RUBY'
+    log, status, *arguments = ARGV
+    File.write(log, "#{arguments.join(" ")}\n", mode: "a")
+    exit unless arguments.first == "run"
+    input = arguments[arguments.index("-v") + 1].delete_suffix(":/input:ro")
+    $stdout.binmode
+    Dir.chdir(input) { system("tar", "-cf", "-", "config.kdl", "repo.bundle") }
+    exit status.to_i
+  RUBY
+
   around do |example|
     Dir.mktmpdir do |folder|
-      %w[bin/build-site .config/rdoculous/config.kdl].each do |path|
-        FileUtils.mkdir_p(File.join(folder, File.dirname(path)))
-        FileUtils.cp(File.join(root, path), File.join(folder, path))
-      end
-      @script = File.join(folder, "bin/build-site")
+      @folder = folder
       example.run
     end
   end
 
-  # Stands in for RDoculous: prints what it is told to do, and the settings it is given.
-  def rdoculous(status = 0)
-    code = "puts ARGV.join(' '), File.read(ARGV[2]); exit #{status}"
-    [RbConfig.ruby, "-e", code, "--"]
+  let(:project) { File.join(@folder, "project") }
+  let(:log) { File.join(@folder, "log") }
+  let(:repository) do
+    copied.each do |path|
+      FileUtils.mkdir_p(File.dirname(File.join(project, path)))
+      FileUtils.cp(File.join(root, path), File.join(project, path))
+    end
+    clone = GitClone.new(project)
+    clone.git("add", "-A")
+    clone.git("commit", "-q", "-m", "Build the site")
+    clone.git("tag", "v1.0.0")
+    clone
   end
 
-  it "has RDoculous build trunk's pages beside the published ones" do
-    output, _complaint, status = Open3.capture3(RbConfig.ruby, @script, *rdoculous)
-    expect(output).to start_with("build --config tmp/site-settings.kdl --output tmp/site\n")
+  before { File.write(File.join(@folder, "engine.rb"), engine) }
+
+  def build(status = 0)
+    repository
+    fake = [RbConfig.ruby, File.join(@folder, "engine.rb"), log, status.to_s]
+    Open3.capture3(RbConfig.ruby, File.join(project, "bin/build-site"), *fake)
+  end
+
+  def built(path) = File.join(project, "tmp/site", path)
+
+  it "builds in an image with the release of RDoculous that publishes the site" do
+    build
+    release = File.read(File.join(root, ".github/workflows/docs.yml"))[%r{ # v([\d.]+)$}, 1]
+    expect(File.readlines(log).first).to include("build ", "--build-arg VERSION=#{release} ")
+    expect(release).not_to be_nil
+  end
+
+  it "has trunk's pages built beside the published ones, with every tag" do
+    _output, complaint, status = build
+    expect(status.exitstatus).to eq(0), complaint
+    settings = File.read(File.join(root, ".config/rdoculous/config.kdl"))
     checked = settings.sub(/^versions "latest"$/, 'versions "latest-and-trunk"')
-    expect(output.lines.drop(1).join).to eq(checked)
-    expect(output).to include(%(\nversions "latest-and-trunk"\n))
-    expect(status.exitstatus).to eq(0)
+    expect(File.read(built("config.kdl"))).to eq(checked)
+    expect(checked).to include(%(\nversions "latest-and-trunk"\n))
+    heads = repository.git("bundle", "list-heads", built("repo.bundle"))
+    expect(heads).to include("HEAD", "refs/tags/v1.0.0")
   end
 
   it "fails when the build fails" do
-    _output, _complaint, status = Open3.capture3(RbConfig.ruby, @script, *rdoculous(1))
+    _output, complaint, status = build(1)
+    expect(complaint).to end_with("The site didn't build\n")
     expect(status.exitstatus).to eq(1)
   end
 
-  it "says what to install when it can't start RDoculous" do
-    _output, complaint, status = Open3.capture3(RbConfig.ruby, @script, "no-such-program")
-    expect(complaint).to include("no-such-program didn't start. Install mise")
+  it "stops when the workflow doesn't give the release of RDoculous" do
+    repository
+    File.write(File.join(project, ".github/workflows/docs.yml"), "jobs: {}\n")
+    _output, complaint, status = build
+    expect(complaint).to include("doesn't give the release of RDoculous")
     expect(status.exitstatus).to eq(1)
   end
 
@@ -59,10 +100,40 @@ RSpec.describe "bin/build-site" do # rubocop:disable RSpec/DescribeClass
 
   it "lists in each audience's section the pages that the README lists for it" do
     readme = File.read(File.join(root, "README.md"))
+    settings = File.read(File.join(root, ".config/rdoculous/config.kdl"))
     ["For people who send, read, or apply patches", "For admins"].each do |audience|
       listed = readme[/^#{audience}:\n\n((?:- .*\n)+)/, 1].scan(%r{\]\(docs/([\w-]+)\.md\)}).flatten
       section = settings[/^section "#{audience}" path="docs\/\{([^}]+)\}\.md"/, 1].split(",")
       expect(section).to match_array(listed)
     end
+  end
+end
+
+RSpec.describe "The workflows of the documentation site" do # rubocop:disable RSpec/DescribeClass
+  root = RepositoryFiles::ROOT
+  workflow = ->(name) { YAML.safe_load_file(File.join(root, ".github/workflows", name)) }
+  jobs = workflow.("ci.yml")["jobs"]
+
+  it "has CI build the site before it releases" do
+    expect(jobs["site"]["steps"].last["run"]).to eq("ruby bin/build-site")
+    expect(jobs["release"]["needs"]).to include("site")
+  end
+
+  it "has CI start the publishing after a release, without failing CI's run" do
+    expect(jobs["docs"]["needs"]).to eq("release")
+    expect(jobs["docs"]["if"]).to include("needs.release.outputs.published == 'true'")
+    expect(jobs["docs"]["continue-on-error"]).to be(true)
+    expect(jobs["docs"]["steps"].first["run"]).to start_with(
+      "gh workflow run docs.yml --ref trunk ",
+    )
+  end
+
+  it "publishes in a workflow that the build cop doesn't follow" do
+    publisher = workflow.("docs.yml").dig("jobs", "docs", "uses")
+    expect(publisher).to start_with("setdef/RDoculous/.github/workflows/github-pages.yml@")
+    expect(File.read(File.join(root, ".github/workflows/build-cop.yml"))).to include(
+      "workflows: [CI]\n",
+    )
+    expect(jobs.values.filter_map { it["uses"] }).not_to include(publisher)
   end
 end

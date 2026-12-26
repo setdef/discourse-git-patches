@@ -12,11 +12,10 @@ module ProjectChecks
   COMPARE = [*BUNDLED, "ruby", "bin/compare-with-git-am"].freeze
   IN_DISCOURSE = "plugins/discourse-git-patches/bin/compare-with-git-am"
 
-  # What RDoculous says as it goes.
-  SITE_PROGRESS = /\Ardoculous: (?:building|wrote the site to) /
-
-  # The checks that take longer than a contributor can wait for before each push.
+  # The checks that aren't gates: those that take longer than a contributor can wait for
+  # before each push, and the documentation site's build, which CI runs after it.
   LONGER = {
+    "site" => %w[ruby bin/build-site],
     "commands" => %w[ruby bin/run-documented-commands],
     "compare" => [*COMPARE, "2000"],
     "compare-sent" => [*COMPARE, "--sent", "500"],
@@ -31,12 +30,7 @@ module ProjectChecks
   def self.gates
     files = ruby_files
     Checks.new(
-      [
-        gate("lint", lint(files)),
-        gate("format", [*BUNDLED, "stree", "check", *files]),
-        site,
-        specs,
-      ],
+      [gate("lint", lint(files)), gate("format", [*BUNDLED, "stree", "check", *files]), specs],
     )
   end
 
@@ -56,13 +50,6 @@ module ProjectChecks
     [*BUNDLED, "rubocop", *options, *files]
   end
 
-  # The documentation site. mise, which runs RDoculous, would draw its progress on
-  # standard error when it first downloads it.
-  def self.site
-    quiet = { "MISE_QUIET" => "1" }
-    gate("site", %w[ruby bin/build-site], progress: SITE_PROGRESS, environment: quiet)
-  end
-
   # The specs that need no Discourse, in as many processes as there are processors.
   # --options keeps RSpec from the settings of whoever runs them, and SimpleCov adds
   # up only what this run's processes ran.
@@ -79,5 +66,5 @@ module ProjectChecks
   end
 
   def self.gate(name, command, **options) = Gate.new(name, command, folder: ROOT, **options)
-  private_class_method :lint, :site, :specs, :gate
+  private_class_method :lint, :specs, :gate
 end

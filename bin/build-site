@@ -4,23 +4,54 @@
 # Builds the documentation site into tmp/site: the site as it is published, from
 # the newest release, and in tmp/site/trunk the pages of the commit that HEAD
 # points to, so that a page that would stop a later release's site fails now.
-# Exits 1 if the build fails. docs/contributors/evidence.md says more.
+# Exits 1 if the build fails. Needs podman or docker, and git.
 #
-# Usage: ruby bin/build-site [RDOCULOUS...]
-# RDOCULOUS is the command that runs RDoculous. The default is the release in
-# mise.toml.
+# Usage: ruby bin/build-site [ENGINE...]
+# ENGINE is the command that builds images and runs containers. The default is
+# podman, or else docker.
+
+require "fileutils"
 
 ROOT = File.expand_path("..", __dir__)
-PUBLISHED = /^versions "latest"$/
-CHECKED = 'versions "latest-and-trunk"'
-COPY = "tmp/site-settings.kdl"
+SETTINGS = ".config/rdoculous"
+INPUT = File.join(ROOT, "tmp/site-input")
+SITE = File.join(ROOT, "tmp/site")
+ARCHIVE = File.join(ROOT, "tmp/site.tar")
+IMAGE = "discourse-git-patches-site"
 
-settings = File.read(File.join(ROOT, ".config/rdoculous/config.kdl"))
+def read(path) = File.read(File.join(ROOT, path))
 
-Dir.mkdir(File.join(ROOT, "tmp")) unless Dir.exist?(File.join(ROOT, "tmp"))
-File.write(File.join(ROOT, COPY), settings.sub(PUBLISHED, CHECKED))
+def installed?(name) = system(name, "--version", out: File::NULL, err: File::NULL)
 
-rdoculous = ARGV.empty? ? %w[mise exec -- rdoculous] : ARGV
-built = system(*rdoculous, "build", "--config", COPY, "--output", "tmp/site", chdir: ROOT)
-abort "#{rdoculous.first} didn't start. Install mise: https://mise.jdx.dev/" if built.nil?
-exit(built)
+release = read(".github/workflows/docs.yml")[%r{setdef/RDoculous/\S+@\h{40} # v([\d.]+)$}, 1]
+abort ".github/workflows/docs.yml doesn't give the release of RDoculous" unless release
+
+engine = ARGV
+engine = [
+  %w[podman docker].find { installed?(it) } || abort("Needs podman or docker"),
+] if engine.empty?
+
+FileUtils.rm_rf([INPUT, SITE])
+FileUtils.mkdir_p([INPUT, SITE])
+bundle = File.join(INPUT, "repo.bundle")
+system("git", "-C", ROOT, "bundle", "create", "-q", bundle, "HEAD", "--tags", exception: true)
+settings = read("#{SETTINGS}/config.kdl").sub(/^versions "latest"$/, 'versions "latest-and-trunk"')
+File.write(File.join(INPUT, "config.kdl"), settings)
+
+warn "Building with RDoculous #{release}. The first time, this downloads it and its image."
+folder = File.join(ROOT, SETTINGS)
+image = ["build", "-q", "-t", IMAGE, "--build-arg", "VERSION=#{release}"]
+system(
+  *engine,
+  *image,
+  "-f",
+  File.join(folder, "Dockerfile"),
+  folder,
+  out: File::NULL,
+  exception: true,
+)
+built = system(*engine, "run", "--rm", "-v", "#{INPUT}:/input:ro", IMAGE, out: ARCHIVE)
+abort "The site didn't build" unless built
+# Relative names, because GNU tar reads the colon of a Windows path as a host's.
+system("tar", "-xf", "../#{File.basename(ARCHIVE)}", chdir: SITE, exception: true)
+warn "Built #{SITE}"
