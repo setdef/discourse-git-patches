@@ -180,6 +180,11 @@ RSpec.describe GitPatches::SavedPatch do
     expect(diffs(post)).to eq([sent.shown_diff])
   end
 
+  it "is kept with no account as its author, unless it's given one" do
+    expect(described_class.dump(sent)).to include("author_id" => nil)
+    expect(described_class.dump(sent, author_id: admin.id)).to include("author_id" => admin.id)
+  end
+
   describe "an account that an admin anonymizes" do
     it "has its new name and address as the author, and no other, of a patch it sent as its author" do
       post = deliver
@@ -194,6 +199,13 @@ RSpec.describe GitPatches::SavedPatch do
       expect(post.cooked).not_to include("Author: Ada")
       file = GitPatches::PatchFile.new(patch_in(post)).to_s
       expect(file).to start_with("From: #{author.name} <#{author.address}>\n")
+    end
+
+    it "has its old address nowhere in what is kept, but for what its owner wrote" do
+      post = deliver(FixtureEmail.raw(:single).sub(/^Signed-off-by: .*\n/, ""))
+      UserAnonymizer.new(post.user, admin).make_anonymous
+      kept = Post.find(post.id).custom_fields[described_class::FIELD]
+      expect(kept.to_json).not_to include("ada@example.com")
     end
 
     it "leaves the author of a patch it sent for someone else" do
