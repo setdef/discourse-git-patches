@@ -76,7 +76,8 @@ RSpec.describe "The files of this repository" do # rubocop:disable RSpec/Describ
     english = YAML.safe_load(files["config/locales/server.en.yml"])["en"]
     messages =
       leaves(english).map { |text| text.gsub(/<[^>]*>/, "").gsub(/{{setting:(\w+)}}/, '`\1`') }
-    parts = messages.flat_map { |text| text.split(/%{\w+}/).map { |part| part[/\w.*[\w:.]/] } }
+    parts =
+      messages.flat_map { |text| text.split(/%{\w+}/).filter_map { |part| part[/\w.*[\w:.]/] } }
     expect(parts.size).to be > 15
     expect(parts.reject { |part| reference.include?(part) }).to eq([])
   end

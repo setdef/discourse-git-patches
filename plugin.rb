@@ -35,6 +35,7 @@ after_initialize do
   require_relative "app/jobs/onceoff/git_patches_redraw_old_notes"
   require_relative "app/jobs/onceoff/git_patches_rewrite_moved_messages"
   require_relative "app/jobs/regular/git_patches_redraw"
+  require_relative "app/jobs/scheduled/git_patches_receive_waiting"
 
   register_problem_check ProblemCheck::GitPatchesUncheckedSenders
   register_problem_check ProblemCheck::GitPatchesMirrorSkipsSenderCheck

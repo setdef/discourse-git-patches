@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A release that needs a later Discourse, and changes nothing in the public API, is a minor version. Its entry here says which version to stay on until you upgrade Discourse.
 - An older minor version can get fixes too, such as 1.0 once 1.1 is out. [Supported versions](https://github.com/setdef/discourse-git-patches/blob/v1.0.0/SECURITY.md#supported-versions) says which versions do.
 
+### Fixed
+
+- The patches of a series that a member sends all at once are all posted, in the order in which they were sent. Discourse takes a topic every 15 seconds from a member, and lost each patch that came sooner, without telling anybody. Such a patch now waits for its turn. Meanwhile, it's on the **Received** tab of the email logs, and not on the **Rejected** tab.
+- A member's patch past Discourse's limit on topics in a day, or one that would wait longer than 50 minutes for any limit, is refused with an email to the member that says why. It used to be lost without a word.
+
 ## [0.3.0] - 2026-12-26
 
 ### Changed

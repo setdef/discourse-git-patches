@@ -68,7 +68,7 @@ Discourse sends each address one such answer a day for each reason. It sends non
 
 | Email | Error on the **Rejected** tab |
 | - | - |
-| A member's topic less than 15 seconds after their last one, or past 20 in a day. Discourse queues the email again, and then takes it for one that it has had. | `RateLimiter::LimitExceeded` |
+| A member's topic less than 15 seconds after their last one, or past 20 in a day, unless it's a patch, which [waits](patch-emails.md#patches-that-wait). When a mail server delivers the email, Discourse queues it again, and then takes it for one that it has had. | `RateLimiter::LimitExceeded` |
 | One with a `Message-ID` that Discourse has had | None |
 | One whose subject has a word of `ignore_by_title` | None |
 | One with no address in `From:` | `Email::Receiver::NoSenderDetectedError` |

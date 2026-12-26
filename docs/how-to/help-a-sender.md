@@ -13,11 +13,11 @@ You have to be an admin for this. Open **Admin > Email logs**.
 1. On the **Rejected** tab, look for the sender's address. Select the error to see the email, and the answer that Discourse sent. [What Discourse does with email](../reference/discourse-and-email.md#emails-that-discourse-refuses) has each error and what to do about it. The common ones for patches are:
 
    - `Email::Receiver::ReplyNotAllowedError`: a patch of a series, after the first. [Let a series arrive whole](accept-patches.md#let-a-series-arrive-whole), or ask the sender to use `--no-thread`.
-   - `RateLimiter::LimitExceeded`: a member sent patches less than 15 seconds apart. Nobody was told. Ask the sender to send again those that are missing.
+   - `RateLimiter::LimitExceeded`: the member has started as many topics as Discourse allows. For a patch, the forum sent them an email about it, or about another patch that day. Ask them to send it again when the limit is over, or raise [`max_topics_per_day`](../reference/settings.md#settings-of-discourse-that-matter-to-patches). For any other email, such as a cover letter, nobody was told.
    - `Email::Receiver::InsufficientTrustLevelError`: the member isn't in a group of `email_in_allowed_groups`.
    - `Email::Receiver::StrangersNotAllowedError`: the sender has no account, and the category doesn't take email from such people.
 
-2. On the **Received** tab, look for the subject. An email that is there and not on the other tab made a post, or waits for review.
+2. On the **Received** tab, look for the subject. If it's a link, it leads to the post. If it isn't, and the email isn't on the **Rejected** tab, the email is still waiting: in the review queue, or, for a member's patch, [for one of Discourse's limits to be over](../reference/patch-emails.md#patches-that-wait). A patch waits for a limit for less than an hour. Then it's a post, or on the **Rejected** tab.
 
 3. If the email is on neither tab, Discourse never had it, or it was one that Discourse ignores: a second one with the same `Message-ID`, or one with a subject that your settings say to ignore. Look at the logs of your mail server. With POP3 polling, Discourse also passes over an email whose date is more than a week ago.
 

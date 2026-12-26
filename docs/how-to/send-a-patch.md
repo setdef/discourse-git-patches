@@ -54,14 +54,10 @@ Each patch becomes a topic, whose title starts with `[PATCH 1/3]`, `[PATCH 2/3]`
 
 `--no-thread` matters. Without it, Git sends each patch after the first as an answer to the first, and a forum that doesn't take answers by email refuses all of those. Leave it out only when the project says that its category mirrors a mailing list, or that its forum takes replies by email.
 
-If you have an account on the forum and you aren't on its staff, also have Git wait between the emails:
-
-```sh
-git send-email --no-thread --batch-size=1 --relogin-delay=20 origin/main
-```
+If you have an account on the forum and you aren't on its staff, your patches become topics one after another. Discourse takes a topic every 15 seconds from a member, and 20 in a day, unless its admins have changed that. The rest of a series waits on the forum, so send it all at once. Within an hour, each patch is a topic, or the forum has refused it and sent you an email that says why. It sends that email once a day, so when you get one, look for your other patches too.
 
 > [!WARNING]
-> Discourse takes one topic every 15 seconds from a member, unless its admins have changed that. It drops a patch that comes sooner, and doesn't tell anybody.
+> A cover letter is ordinary email, which doesn't wait. Discourse drops one that comes less than 15 seconds after your last topic, and doesn't tell anybody. See that one series is on the forum before you send another with a letter.
 
 ## Send someone else's commit
 
@@ -71,7 +67,7 @@ If they emailed you the patch, don't forward the email. Apply it in your clone w
 
 ## See that it arrived
 
-Open the category. Your patch is a topic with your commit's summary for a title, and the diff is under its message. It takes from a few seconds to a few minutes, by how the forum gets its email.
+Open the category. Your patch is a topic with your commit's summary for a title, and the diff is under its message. It takes from a few seconds to a few minutes, by how the forum gets its email. For a member, each further patch of a series takes 15 seconds or more.
 
 If the topic isn't there, or has no diff, [find out what became of it](solve-a-sending-problem.md).
 

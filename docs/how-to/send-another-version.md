@@ -28,7 +28,7 @@ Send a patch as an answer to the first version, with `--in-reply-to`, only when 
 
 ## Send the same version again
 
-If the forum lost or refused your patch, and you've dealt with the cause, send it with a subject that says so:
+If the forum refused your patch, and you've dealt with the cause, send it with a subject that says so:
 
 ```sh
 git send-email --subject-prefix="PATCH RESEND" -1

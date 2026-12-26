@@ -56,7 +56,7 @@ Git sends the patches of a series as answers to the first one. A forum with Disc
 | Turn on **Category mirrors a mailing list** in the category's settings | One topic, with a post for each patch | Discourse stops checking senders there, and stops emailing answers to people with no account. Choose it for a real mirror. |
 | Leave both off | A topic for each patch, if the sender uses `--no-thread` | Tell senders to use it, and expect some to forget. |
 
-Members who aren't staff meet one more limit. Discourse drops a topic that comes less than 15 seconds after the member's last one, and a dropped patch isn't announced to anyone. To take a member's series sent all at once, set `rate_limit_create_topic` to `0`. That also lifts the limit for topics written on the site.
+Members who aren't staff can start a topic every 15 seconds, and 20 in a day. The patches of a series wait for their turn, so members can send one all at once. A patch over the day's limit is refused, and its sender gets an email that says so. If your project has longer series, raise `max_topics_per_day`, which counts topics written on the site too.
 
 There's a third way to have one topic: turn on `reply_by_email_enabled`, and turn off `find_related_post_with_key`. It weakens the whole forum, because anyone can then answer by email as the member whose address they write. If you choose it, have [senders checked](../check-senders.md) first.
 

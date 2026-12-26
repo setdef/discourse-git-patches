@@ -37,7 +37,7 @@ An answer that has a whole patch in it with no `>` before its lines is taken for
 - The message ends at the first line that Git takes for the start of a patch: one that is only `---`, or that starts with `diff -`, with `Index: `, or with `--- ` and a name. A line that is indented isn't one.
 - `Re:` and what is in square brackets at the start of the subject aren't in the commit's summary.
 - `From:`, `Date:`, and `Subject:` lines at the top of the text take the place of those in the email's headers, as `git send-email` writes them for a commit by someone else.
-- The plugin reads an email once, when it arrives. It never reads it again for a page or a file.
+- The plugin reads an email when Discourse receives it: once, and again after each time that the patch [waits](#patches-that-wait). It never reads the email for a page or a file.
 
 ## Emails that aren't in ASCII
 
@@ -53,6 +53,27 @@ This touches only an email in which every character outside ASCII is one of ISO-
 | In another way: in the deprecated parameter `email` of Discourse's API, or as the kept email of an earlier post | Never |
 
 For direct delivery, the plugin remembers the newest 10,000 emails that Discourse converted or could have made of another. It remembers each for three days at least and six at most, as [a digest, and nothing that the email says](../explanation/privacy.md#what-the-plugin-remembers-of-email). It doesn't remember emails that came while `git_patches_enabled` was off. When Discourse makes the same text of two emails, neither is offered.
+
+## Patches that wait
+
+By [its settings](settings.md#settings-of-discourse-that-matter-to-patches), Discourse limits how often a member who isn't on the staff can start a topic: by default, every 15 seconds, and 20 times in a day. A patch that comes too soon waits. The plugin keeps its email, and has Discourse receive it again when the limit is over. That is so however the email came, and for Discourse's limits on answers too.
+
+| | A patch that waits |
+| - | - |
+| Turn | The patches of one member are posted in the order in which they were sent, by the dates of the emails. `git send-email` dates the patches of a series in the order of their numbers. A patch that arrives when others wait goes in the same line. |
+| Longest wait | 50 minutes. When a limit lasts longer than that, the patch is refused at once, and its sender has [an email](messages.md#in-an-email-to-the-sender) that says why. |
+| For its sender | Nothing to do. The topic is there when its turn has come. With Discourse's default settings, a series of 20 patches takes five minutes or more. |
+| In **Admin > Email logs** | On the **Received** tab, and its subject there isn't a link, because it has no post. It isn't on the **Rejected** tab. A patch that was refused is, with the error `RateLimiter::LimitExceeded` and the text of the email to its sender. |
+| The post and the patch file | The same as if the patch hadn't waited |
+| A second copy of the email | Ignored, as Discourse ignores one after there is a post |
+| When the forum restarts or is upgraded | It goes on waiting. |
+| When `git_patches_enabled` is turned off | It goes on waiting. Discourse then posts it as ordinary email. |
+| When the sender's account is anonymized or deleted | The email is deleted, and there is no post. |
+| When the plugin is removed | It's lost. [Remove the plugin](../how-to/turn-off.md#remove-the-plugin) an hour after the last patch came. |
+
+A patch doesn't wait for an earlier one of its series that hasn't arrived. Topics that the member writes on the site count toward the same limits. Staff and people with no account have no such limits, so their patches never wait.
+
+Only patches wait. A cover letter is ordinary email, and Discourse [drops](discourse-and-email.md#emails-that-discourse-drops-without-an-answer) one that comes too soon.
 
 ## Limits
 

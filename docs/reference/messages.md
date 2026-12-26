@@ -38,6 +38,18 @@ The post says so when the plugin finds a patch, and `git am` might not make the 
 
 Neither shows while `git_patches_enabled` or `email_in` is off. On the page **Admin > Problem checks**, they are `git_patches_unchecked_senders` and `git_patches_mirror_skips_sender_check`, and you can ignore them there.
 
+## In an email to the sender
+
+The forum sends this email to a member whose patch it refused because [a limit of Discourse's](patch-emails.md#patches-that-wait) would keep the patch waiting too long. The subject has "Email issue -- Too Many Topics". This is the whole text, for a patch titled "[PATCH 21/25] Greet everyone":
+
+> We're sorry, but the forum didn't post your patch titled [PATCH 21/25] Greet everyone.
+>
+> You’ve reached the maximum new topics allowed per day. You can create more new topics in 23 hours.
+>
+> The forum sends an email like this once a day, so other patches of yours may have been refused too. Look for them at https://forum.example.com. When the limit is over, send again those that aren't there.
+
+The second paragraph is Discourse's, and has the limit and how long it lasts. An admin can change the rest in **Admin > Site texts**, under `system_messages.git_patches_limit_reached`. For any other reason to refuse a patch, the sender has [Discourse's answer](discourse-and-email.md#emails-that-discourse-refuses).
+
 ## In the log
 
 Discourse keeps these at `/logs`, each with the error that caused it. The email or the post isn't lost in any of them.
@@ -46,6 +58,8 @@ Discourse keeps these at `/logs`, each with the error that caused it. The email 
 | - | - | - |
 | "Failed to read an email as a patch" | Git didn't work, or the plugin failed on an email that arrived. When Git didn't work, the post says so. Otherwise, Discourse posted the email like any other. | If the error is about Git, a disk, or Redis, put that right, and [save the patch](../how-to/save-earlier-patches.md). If not, [report it](../README.md#help-and-mistakes). |
 | "Failed to read the email of post ID as a patch" | The same, while the task `git_patches:save` or an upgrade read an old email. The post was left as it was. | The same |
+| "Failed to post a patch that waited" | Discourse or the plugin failed on a patch whose turn had come. It's tried again each minute. | If the error is about the database or Redis, put that right. If not, report it. |
+| "Failed to answer the sender of a patch" | The forum refused a patch, and couldn't send [the email about it](#in-an-email-to-the-sender). It tries again within the hour. | Put right how the forum sends email. |
 | "Failed to draw a post's patch" | The page of a post was made without its patch, which is still saved. | Report it. Once it's fixed, rebuild the HTML of the post, from the wrench in the post's menu. |
 | "Failed to remember how an email arrived" | The plugin couldn't note how a delivered email came, most often because Redis failed. If the email isn't in ASCII, its patch may not be offered. | Put Redis right. |
 

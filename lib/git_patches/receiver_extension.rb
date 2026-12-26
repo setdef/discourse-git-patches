@@ -5,6 +5,7 @@ module GitPatches
   # select_body, which returns the body of the post as [text, elided text,
   # format], returns the commit message in place of the email as Discourse
   # trims it, and its create_post_with_attachments saves the patch with the post.
+  # Its process! has the patch wait when a limit of Discourse's keeps back the post.
   # Every other email goes to Discourse, trimmed as before, and so does any that
   # the plugin fails on.
   module ReceiverExtension
@@ -19,12 +20,34 @@ module GitPatches
       super
       delivered = DeliveredEmails.new(Discourse.redis)
       @arrival = Arrival.new(bytes: mail_string, source: opts[:source], delivered: delivered)
+      @waiting = opts[:git_patches_waiting]
+    end
+
+    # Returns the post that Discourse makes of the email, or nil, as for a patch that has
+    # to wait.
+    def process!
+      @waiting ? @waiting.try_again(raw_email) { super() } : super
+    rescue RateLimiter::LimitExceeded => e
+      raise unless @waiting || @emailed_patch
+      (@waiting || WaitingEmail.of(@arrival, mail)).wait(e, incoming_email)
+      nil
+    end
+
+    # Notes the record of a further try with the email that waits, so that a try after this
+    # one can remove it. Any other record is of a copy of the email.
+    def create_incoming_email
+      return super unless @waiting
+      WaitingEmail.transaction do
+        super.tap { |record| @waiting.update_columns(incoming_email_id: record.id) }
+      end
     end
 
     # Discourse makes the posts of the email inside a forwarded one through here
     # too, with other text.
     def create_post_with_attachments(options = {})
       if @git_patch_text && options[:raw].to_s.include?(@git_patch_text)
+        limit = WaitingEmail.limit_on(options[:user]) unless @waiting
+        raise limit if limit
         author_id = options[:user].id if @emailed_patch.patch.author.address.casecmp?(
           from_email.to_s,
         )

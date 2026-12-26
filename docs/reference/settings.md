@@ -46,8 +46,9 @@ The defaults are Discourse's.
 | `reply_by_email_enabled` | off | When off, Discourse refuses a patch sent as an answer to another, except in a category that mirrors a mailing list. |
 | `find_related_post_with_key` | on | When off, a patch sent as an answer to another becomes an answer in its topic, if `reply_by_email_enabled` is on. Discourse then lets anyone answer as the member whose address they write. |
 | `enable_staged_users` | on | When off, people with no account can't send patches. |
-| `rate_limit_create_topic` | 15 seconds | Discourse drops a member's patch that starts a topic sooner than this after the last one. |
-| `max_topics_per_day` | 20 | The same, for the topics of one day |
+| `rate_limit_create_topic` | 15 seconds | A member's patch that would start a topic sooner than this after their last one [waits](patch-emails.md#patches-that-wait). |
+| `max_topics_per_day` | 20 | A member's patch past this is refused, unless they can start another topic within the hour. |
+| `max_topics_in_first_day`, `tl1_max_topics_in_first_day` | 3, 6 | The same, for a member at trust level 0 or 1 whose account is less than a day old |
 | `min_topic_title_length` | 15 | Members' patches with a shorter subject are refused. |
 | `min_first_post_length`, `min_post_length` | 20 | A shorter commit message has "This patch was sent by email." under it. |
 | `max_post_length` | 32,000 | A longer commit message isn't shown. The diff has [another limit](patch-posts.md#where-the-page-differs-from-the-patch). |

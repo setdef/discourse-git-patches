@@ -32,6 +32,10 @@ For an email that comes by direct delivery and isn't all in ASCII, the plugin ha
 
 The digests are in the forum's Redis, beside the queue where Discourse itself keeps each whole email until it's posted. They're on no page of the forum and in no backup. The plugin forgets each within six days, or sooner when 10,000 others have come.
 
+## What it keeps while a patch waits
+
+A member's patch can have to [wait](../reference/patch-emails.md#patches-that-wait) until Discourse takes another topic from them. Until then, the plugin has the whole email in the forum's database, because Discourse keeps only a shortened copy of an email with no post. It's on no page of the forum, and it is in a backup that is made meanwhile. The email is gone from there once the patch is a post or is refused, which is within an hour, and when an admin anonymizes or deletes the sender's account.
+
 ## What it leaves alone
 
 If an email quotes a notification from the forum, it may have the reader's link to unsubscribe in it, and the secret address that posts in their name. Discourse trims those from what people send. The plugin keeps patches whole, so it would publish them. It looks for the forum's keys in every patch, however a mail program has broken them up, and leaves an email that has one to Discourse.

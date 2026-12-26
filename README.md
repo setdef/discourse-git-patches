@@ -54,6 +54,7 @@ Discourse can already make a topic of an email. When the email is a patch, thoug
 | The diff | Discourse cuts it off. | It's under the message, in a code block. |
 | A commit with a summary and no other message | Discourse refuses the email, because nothing is left of it. | It's posted like any other patch. |
 | The commit message | Discourse formats it as Markdown. | It's as the author typed it. |
+| A series that a member sends all at once | Discourse posts the first patch, drops each that comes within 15 seconds of it, and tells nobody. | Every patch is posted, one after another. |
 | Applying the patch | Someone on the staff opens the raw email and saves it to a file. | One command does it, for anyone who can see the post without logging in. Others download the patch file. |
 
 You could turn off Discourse's setting `trim_incoming_emails` instead. Discourse would then keep the diff and format it as Markdown, and it would leave the signatures and quotations in every other email to your forum.
@@ -177,7 +178,7 @@ A patch file has the author's email address in it, because the commit needs one,
 ## Limitations
 
 - **Series.** Each patch of a series becomes a separate post with a separate command, and there is no command for the whole series. Git sends the second and later patches as answers to the first, and Discourse refuses those while `reply_by_email_enabled` is off. Turn that on, or have people send a series with `git send-email --no-thread`.
-- **Several patches at once.** Discourse drops a member's topic that comes less than 15 seconds after the last one, and doesn't tell the member. [How to send a patch to a forum](docs/how-to/send-a-patch.md#send-a-series) has a command that waits between emails.
+- **Long series.** Discourse lets a member who isn't on the staff start a topic every 15 seconds, and 20 in a day. The forum posts the patches of a series at that pace. It refuses those over the day's limit, and sends the member an email that says so.
 - **Private categories.** The command works for posts that anyone can see. For others, open **Patch file** in the browser where you're logged in, save it, and give the file to `git am`.
 - **Patches in other forms.** The plugin finds patches in the text of an email, as `git send-email` writes them. Discourse treats an attached or forwarded patch as ordinary email.
 

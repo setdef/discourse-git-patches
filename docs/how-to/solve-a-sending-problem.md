@@ -10,6 +10,7 @@ Discourse refused your patch. The subject has the reason:
 | - | - |
 | Reply Not Allowed | Git sent the patch as an answer to another. [Send it again](send-another-version.md#send-the-same-version-again) with `--no-thread`. |
 | Posting error | The email says what is wrong. Most often, another topic has the title, or the title has fewer than 15 characters. Send the patch with `-v2`, or give the commit a longer summary. |
+| Too Many Topics | You've started as many topics as the forum takes from a member. Wait as long as the email says, and send again the patches that aren't on the forum. |
 | Insufficient Trust Level | Your account may not start topics by email yet. Ask the forum's staff. |
 | Invalid Access | The category doesn't take email from people with no account. Sign up with the address that you send from, and send the patch again. If you have an account, send from its address, or ask the staff whether you may post in the category. |
 | Unknown To: Address | The address isn't one that the forum takes email at. Check `git config sendemail.to`. |
@@ -22,7 +23,7 @@ Discourse refused your patch. The subject has the reason:
 
 1. Look in your spam folder for an answer from the forum. Discourse sends one a day for each kind of problem, so a second refused patch can go without.
 2. Wait ten minutes. Some forums fetch their email every few minutes.
-3. If you sent a series and have an account, compare the topics with what you sent. Discourse [drops patches that follow each other within 15 seconds](send-a-patch.md#send-a-series). Send the ones that are missing again.
+3. If you sent a series and have an account, see whether topics are still being added. The forum posts a member's patches [one after another](send-a-patch.md#send-a-series), and the last of them can take most of an hour on a forum with strict limits.
 4. Ask the forum's staff. They can see whether the patch waits for a moderator, and they have [a guide for this](help-a-sender.md).
 
 ## The topic says that the patch can't be offered

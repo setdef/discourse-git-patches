@@ -52,6 +52,24 @@ A list of one of the two kinds would be shorter, and would fail open: an email m
 
 It knows an email by a digest of the whole text. Discourse passes nothing on from the request to the job but the text and its source, and a mark in the email would be one that its sender can write.
 
+## The whole email again
+
+Discourse has read the email and made the text of its post when a limit stops it. Keeping the post, and making it later, would save doing all that twice. But Discourse does more than make the post. It links the post to the email, tells people, and triggers events, and the plugin would have to do the same and keep up with it. When Discourse receives the email again, it does all of it, by the settings and the rights that hold at that moment.
+
+Discourse doesn't make a post of an email that it has a record of, and it has one from the first try. The plugin removes that record just before the next try. It removes only the record that it noted with the waiting email, because one that it doesn't know is of a copy that another job may be receiving.
+
+The decision is in [ADR 0003](../decisions/0003-a-limited-patch-waits-and-is-received-again.md).
+
+## A look for the post before another try
+
+Once its patch is a post, a waiting email has to go, and the forum can stop between the two. A callback on `Post` could remove the email in the transaction that makes the post, and it would run for every post on the forum. Instead, before each further try, the plugin looks for a post or a queued post with this very email. Discourse saves the email with either, in one statement, so one is there exactly when the other is.
+
+## Patches in the order of their dates
+
+The patches of a member wait in the order in which they were sent, by the dates of their emails. An order by the numbers in their subjects seems closer to what people want. But two series can have the same numbers and the same prefix, and then nothing in a subject tells them apart. A patch that waited for number 1 would wait in vain when that one never comes. The dates have the order of the numbers anyway: `git send-email` dates the emails of a series a second apart.
+
+A patch that arrives while others of its member wait goes in the line, even when the limit is just over. Otherwise it would take the place of the first in line before the job runs.
+
 ## Two programs for each patch, twice
 
 Ruby has a mail parser, and the plugin already uses it. Running `git mailsplit` and `git mailinfo` for a patch, and again for the file that the forum would serve, looks like a slow way to read what is in memory.

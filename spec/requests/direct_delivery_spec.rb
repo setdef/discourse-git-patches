@@ -279,31 +279,27 @@ RSpec.describe "An email by direct delivery" do
     end
   end
 
-  describe "that Discourse has to try twice" do
-    # Before Discourse counts the email as received, after which it makes no post of it.
+  describe "that Discourse has to receive twice" do
+    # The limit that Discourse has on a member's topics.
     def limit_rate_once
+      Fabricate(:user, email: "ada@example.com", trust_level: 2, refresh_auto_groups: true)
       tries = 0
-      allow(Email::Validator).to receive(:ensure_valid!).and_wrap_original do |original, mail|
+      allow(NewPostManager).to receive(:new).and_wrap_original do |original, *args|
         raise RateLimiter::LimitExceeded.new(60) if (tries += 1) == 1
-        original.call(mail)
+        original.call(*args)
       end
     end
 
-    it "is as it was, after a rate limit" do
-      limit_rate_once
-      send_email(honest)
-      expect(work_off).to be_nil
-      expect(queued.map { |args| args.except("current_site_id") }).to eq(
-        [{ "mail" => honest.dup.force_encoding("UTF-8"), "source" => "handle_mail" }],
-      )
-      expect_offered(work_off, honest)
-    end
-
-    it "is as it was before Discourse converted it, after a rate limit" do
-      limit_rate_once
-      send_email(latin)
-      expect(work_off).to be_nil
-      expect_offered(work_off, latin)
+    %i[honest latin].each do |email|
+      it "is as it was sent, after a rate limit, when it is #{email}" do
+        limit_rate_once
+        raw = public_send(email)
+        send_email(raw)
+        expect(work_off).to be_nil
+        freeze_time 1.minute.from_now
+        GitPatches::WaitingEmail.receive_due
+        expect_offered(Post.where(via_email: true).last, raw)
+      end
     end
 
     it "is as it was, after a job that failed" do
