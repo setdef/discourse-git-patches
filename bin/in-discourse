@@ -14,13 +14,14 @@
 
 require "fileutils"
 require "open3"
+require "yaml"
 
 # Discourse's test image, and the Discourse it runs on.
 class Container
   # The Discourse commit and test image the plugin is built and tested against.
-  DISCOURSE_REF = "8b6d783806466e3ebdaa1aadd7e1bcb1795b1bee"
-  IMAGE =
-    "docker.io/discourse/discourse_test@sha256:7b3658bab05c8528db91d1d615039d9ec96e7f78031bb9358f055c38826ffc33"
+  PIN = YAML.safe_load_file(File.expand_path("../.config/discourse.yml", __dir__))
+  DISCOURSE_REF = PIN.fetch("commit")
+  IMAGE = PIN.fetch("image")
 
   REMOTE = "https://github.com/discourse/discourse.git"
   ROOT = "/var/www/discourse"
