@@ -8,7 +8,7 @@
 #
 # Usage: ruby bin/rehearse-upgrade [VERSION...]
 # VERSION is a tag or a commit of this repository, such as v0.1.1. The default is
-# every tag.
+# each tag of a version that is no newer than the one plugin.rb states.
 # bin/in-discourse says what this needs.
 
 require "fileutils"
@@ -51,7 +51,15 @@ def tags
   status.success? ? list.split : []
 end
 
-versions = ARGV.empty? ? tags : ARGV
+# A release branch has the tags of newer releases too. A forum doesn't upgrade from one
+# of those, which may need a newer Discourse than the branch is tested in.
+def earlier_tags
+  plugin = File.read(File.expand_path("../plugin.rb", __dir__))
+  this = Gem::Version.new(plugin[/^# version: (\S+)$/, 1])
+  tags.select { |tag| Gem::Version.new(tag.delete_prefix("v")) <= this }
+end
+
+versions = ARGV.empty? ? earlier_tags : ARGV
 abort "There is no tag to rehearse an upgrade from" if versions.empty?
 
 passed =

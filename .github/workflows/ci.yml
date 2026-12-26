@@ -60,7 +60,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The rehearsal starts from each of the repository's tags.
+          # The rehearsal starts from the tag of each earlier release.
           fetch-depth: 0
           persist-credentials: false
       - run: ruby bin/rehearse-upgrade
