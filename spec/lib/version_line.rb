@@ -4,7 +4,8 @@
 # gives it: the file's path, and the literal text before the version and after it.
 #
 # This class reads such an entry as Cutter does, after its guide "Check a version
-# file", because Cutter isn't a gem and `cutter lint` doesn't look for the line.
+# file", because a check before a push can't ask Cutter: it isn't a gem to load,
+# and its command line is a separate program that no other such check needs.
 # It knows the one form of entry that this project lists, so that nobody has to
 # follow what Cutter does with its other forms.
 class VersionLine
