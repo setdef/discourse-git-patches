@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- From this version on, you can rely on the [public API](https://github.com/setdef/discourse-git-patches/blob/v1.0.0/docs/reference/public-api.md) until 2.0.0: the address of a patch file, who can open it, and its errors; that `git am` of the file makes the commit that `git am` of the email makes; the two site settings; `rake git_patches:save`; and that a saved patch stays readable after an upgrade. A release that breaks one of these is a new major version.
+- A release that needs a later Discourse, and changes nothing in the public API, is a minor version. Its entry here says which version to stay on until you upgrade Discourse.
+- An older minor version can get fixes too, such as 1.0 once 1.1 is out. [Supported versions](https://github.com/setdef/discourse-git-patches/blob/v1.0.0/SECURITY.md#supported-versions) says which versions do.
+
 ## [0.3.0] - 2026-12-26
 
 ### Changed

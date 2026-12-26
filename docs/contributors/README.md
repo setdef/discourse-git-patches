@@ -170,6 +170,12 @@ A release's tag doesn't start a build of the site: **Docs site** runs for pushes
 
 A push to trunk publishes too, since it can change the settings. RDoculous's workflow builds from the default branch, so once that is `stable`, a change to the settings reaches the site with the next release. Such a build reads the pages from the release's tag, and what a new release of RDoculous does reaches the site only when somebody changes the pin.
 
+## Which entries make a major version
+
+Cutter makes a new major version for an entry under `### Removed`, and for one marked **Breaking**. From 1.0.0 on, a new major version tells people that the [public API](../reference/public-api.md) has changed, so use those two only for a change that could break what it covers. Put the removal of anything else under `### Changed`.
+
+A release that needs a later Discourse, and changes nothing in the public API, is a minor version. Put its entry under `### Changed` with no mark, and say in it which version to stay on. The mark on such an entry under 0.3.0 is from before 1.0.0, when a minor version could break anything.
+
 ## A GitHub App for releases
 
 The default branch is what a visitor reads, so from 1.0.0 on it should be `stable`, the branch that Cutter keeps at the highest release. Releases have to go on from trunk after that. GitHub refuses a run's own token a tag or a branch at a commit whose workflow files differ from the default branch's, and after a change to a workflow file, every commit on trunk differs until the next release. So CI's `release` job has a GitHub App, which Cutter uses only where GitHub refuses the run's token.

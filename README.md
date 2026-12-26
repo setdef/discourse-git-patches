@@ -85,7 +85,7 @@ For an older Discourse, [Requirements](docs/reference/requirements.md) lists the
            cd: $home/plugins
            cmd:
              - git clone https://github.com/discourse/docker_manager.git
-             - git clone --branch v0.3.0 https://github.com/setdef/discourse-git-patches.git
+             - git clone --branch v1.0.0 https://github.com/setdef/discourse-git-patches.git
    ```
 
    If the line for `docker_manager` has `sudo -E -u discourse` before `git`, put that in your line too.
@@ -187,7 +187,7 @@ The [documentation site](https://dgpatches.setdef.com/docs/) has these pages as 
 
 - [Tutorials](docs/tutorials/README.md) teach you to send a patch and to apply one, in a practice project on your computer.
 - [How-to guides](docs/how-to/README.md) have the steps of one task each, for people who send patches, people who apply them, and a forum's staff.
-- [Reference](docs/reference/README.md) has every setting and message, which emails count as patches, and the public API: what stays the same from one version to the next.
+- [Reference](docs/reference/README.md) has every setting and message, which emails count as patches, and the public API: what stays the same until the next major version.
 - [Explanation](docs/explanation/README.md) has the reasons: why people send patches by email, why some patches aren't offered, and what the plugin keeps about people.
 - [Changelog](CHANGELOG.md) lists what changed in each version. Read it before you [upgrade](docs/how-to/upgrade.md).
 

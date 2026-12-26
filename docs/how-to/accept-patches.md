@@ -13,7 +13,7 @@ You need:
 1. On the server, open `/var/discourse/containers/app.yml`. Under `hooks:`, find the `cmd:` list of `after_code:`, where other plugins may be already, and add this line to it:
 
    ```yaml
-             - git clone --branch v0.3.0 https://github.com/setdef/discourse-git-patches.git
+             - git clone --branch v1.0.0 https://github.com/setdef/discourse-git-patches.git
    ```
 
    Line it up with the lines that are there. [Discourse's guide to plugins](https://meta.discourse.org/t/19157) shows the file.

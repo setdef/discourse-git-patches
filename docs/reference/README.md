@@ -9,7 +9,7 @@ The pages describe the version of the plugin that they come with. On GitHub, pic
 - [Patch emails](patch-emails.md): which emails the plugin takes for patches, how it reads them, and its limits.
 - [Patch files](patch-files.md): the address of a patch file, who can open it, how it answers, and what is in it.
 - [Patch posts](patch-posts.md): what the post of a patch has, and what editing, moving, or deleting it does.
-- [Public API](public-api.md): what you can rely on from one version to the next.
+- [Public API](public-api.md): what you can rely on until the next major version.
 - [Requirements](requirements.md): versions of Discourse and Git.
 - [Settings](settings.md): the plugin's two settings, and the settings of Discourse that matter to patches.
 - [The task `git_patches:save`](save-task.md): what it does, and what it prints.
