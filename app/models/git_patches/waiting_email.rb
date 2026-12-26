@@ -131,3 +131,27 @@ module GitPatches
     end
   end
 end
+
+# == Schema Information
+#
+# Table name: git_patches_waiting_emails
+#
+#  id                :bigint           not null, primary key
+#  bytes             :binary           not null
+#  encoding          :string           not null
+#  sent_at           :datetime         not null
+#  source            :string
+#  try_at            :datetime         not null
+#  created_at        :datetime         not null
+#  incoming_email_id :integer
+#  user_id           :integer          not null
+#
+# Indexes
+#
+#  index_git_patches_waiting_emails_on_incoming_email_id  (incoming_email_id)
+#  index_git_patches_waiting_emails_on_user_id            (user_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (incoming_email_id => incoming_emails.id) ON DELETE => cascade
+#
