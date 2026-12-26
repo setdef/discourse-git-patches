@@ -139,6 +139,14 @@ RSpec.describe GitPatches::PatchesController do
     expect(response.status).to eq(200)
   end
 
+  it "sends a member who has yet to set up a second factor to do so, where the forum requires one" do
+    SiteSetting.enforce_second_factor = "all"
+    user = Fabricate(:user)
+    sign_in(user)
+    get "/git-patches/#{patch_post.id}.patch"
+    expect(response).to redirect_to("/u/#{user.username}/preferences/second-factor")
+  end
+
   it "answers 404 once the author deletes the post" do
     reply = Fabricate(:post, topic: patch_post.topic)
     save_patch(reply)
