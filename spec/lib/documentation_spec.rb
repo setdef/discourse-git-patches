@@ -24,6 +24,25 @@ RSpec.describe "The files of this repository" do # rubocop:disable RSpec/Describ
     expect(linking.keys).to include("README.md", "docs/upgrade.md", "config/locales/server.en.yml")
   end
 
+  # A release dates the entries under Unreleased as they are, and nobody may edit them after.
+  it "has links in the changelog that lead to a page as it was, and never follow a branch" do
+    expect(MarkdownLinks.new("CHANGELOG.md", files["CHANGELOG.md"], files).moving).to eq([])
+  end
+
+  it "knows a link that follows a branch" do
+    here = "https://github.com/setdef/discourse-git-patches/blob"
+    fixed = ["#{here}/v0.2.1/docs/a.md#b", "#{here}/#{"0a" * 20}/docs/a.md", "https://example.com"]
+    moving = [
+      "docs/a.md#b",
+      "#b",
+      "#{here}/trunk/docs/a.md",
+      "#{here}/v0.2/docs/a.md",
+      "https://dgpatches.setdef.com/docs/",
+    ]
+    page = [*fixed, *moving].map { |link| "[x](#{link})" }.join(" ")
+    expect(MarkdownLinks.new("a.md", page, {}).moving).to eq(moving)
+  end
+
   files.each do |path, text|
     it("has nobody's address, and no one's home folder, in #{path}") do
       expect(text.b.scan(address).flatten.grep_v(reserved)).to eq([])

@@ -10,6 +10,15 @@ class MarkdownLinks
   LINK = /\]\(([^)\s]+)\)|href=['"]([^'"]+)['"]/
   ELSEWHERE = /\A[a-z]+:/
 
+  # An address of a file here that leads to the same text for good: at a release's tag, or
+  # at a commit.
+  FIXED =
+    %r{\Ahttps://github\.com/setdef/discourse-git-patches/(?:blob|tree)/(?:v\d+\.\d+\.\d+|\h{40})/}
+
+  # This repository, and the sites that show its newest release.
+  HERE =
+    %r{\Ahttps://(?:github\.com/setdef/discourse-git-patches/(?:blob|tree|raw)|dgpatches\.setdef\.com|setdef\.github\.io)/}
+
   # Returns the anchors that GitHub makes of the headings in the text.
   def self.anchors_in(text)
     seen = Hash.new(-1)
@@ -36,15 +45,20 @@ class MarkdownLinks
     @files = files
   end
 
-  def all
-    links = @text.gsub(FENCED, "").scan(LINK).map { |found| found.compact.first }
-    links.map { |link| link.delete_prefix(SITE) }.grep_v(ELSEWHERE)
+  def all = links.map { |link| link.delete_prefix(SITE) }.grep_v(ELSEWHERE)
+
+  # Returns the links to files of this repository that lead to another text once a
+  # commit changes the file.
+  def moving
+    links.reject { |link| link.match?(FIXED) || (link.match?(ELSEWHERE) && !link.match?(HERE)) }
   end
 
   # Returns the links that lead to nothing.
   def broken = all.reject { |link| leads_somewhere?(link) }
 
   private
+
+  def links = @text.gsub(FENCED, "").scan(LINK).map { |found| found.compact.first }
 
   def leads_somewhere?(link)
     to, _hash, anchor = link.partition("#")

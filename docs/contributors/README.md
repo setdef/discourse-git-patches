@@ -134,6 +134,10 @@ RDoculous lists a section's pages in the order of their files' paths, after its 
 
 A new page for one of the audiences goes in that section's list in the settings file. Its name decides where in the section it lands.
 
+## Links in the changelog
+
+A release dates the entries under Unreleased as they are, and nobody edits a dated section. A link from an entry to a page of trunk would then follow the page, and break when the page goes. So an entry links to a page at a release's tag, or at a commit when no tag has it yet, and a spec fails for any other link to this repository.
+
 ## Pages that are on the site and not in the sidebar
 
 Contributor documentation is hidden rather than left out, because the README and other pages link to it, and RDoculous stops the build at a link to a page that isn't there.
