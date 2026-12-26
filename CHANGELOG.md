@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
 ### Changed
 
 - **Breaking:** Discourse 2027.1.0-latest is the version that the plugin supports. For v0.2.1, it was 2026.12.0-latest. If your forum stays on 2026.12.0-latest, install v0.2.1.
@@ -70,6 +72,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The plugin reads an email once, when it arrives, and for 20 seconds at most. It used to read the email again for each download of its post.
 - A patch whose message, subject, author, or date has a control character, which some terminals obey, isn't offered.
 
-[Unreleased]: https://github.com/setdef/discourse-git-patches/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/setdef/discourse-git-patches/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/setdef/discourse-git-patches/releases/tag/v0.3.0
 [0.2.1]: https://github.com/setdef/discourse-git-patches/releases/tag/v0.2.1
 [0.2.0]: https://github.com/setdef/discourse-git-patches/releases/tag/v0.2.0
