@@ -515,6 +515,12 @@ RSpec.describe GitPatches::WaitingEmail do
     end
   end
 
+  it "is received by a job that Discourse runs each minute" do
+    job = Jobs::GitPatchesReceiveWaiting
+    expect(MiniScheduler::Manager.discover_schedules).to include(job)
+    expect(job.every).to eq(1.minute)
+  end
+
   it "isn't looked for when a post isn't made of a patch" do
     author = Fabricate(:user, trust_level: 4, refresh_auto_groups: true)
     text = { title: "A greeting for everyone", raw: "Hello to everyone who reads this." }
