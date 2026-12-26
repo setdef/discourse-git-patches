@@ -12,6 +12,9 @@ if ARGV.include?("spec/lib") || ENV.key?("MEASURE_COVERAGE")
   SimpleCov.start do
     enable_coverage :branch
     skip "/spec/"
+    # The first of several processes waits for the others, and checks nothing when
+    # they take longer than this, as they may on a busy computer.
+    parallel_wait_timeout 3600
     # SimpleCov otherwise sums up a run that passed on standard error, as a warning would be.
     formatter SimpleCov::Formatter::HTMLFormatter.new(silent: true)
     coverage(:line) { minimum 100, per: :file }

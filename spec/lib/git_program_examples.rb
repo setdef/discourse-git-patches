@@ -46,6 +46,11 @@ RSpec.shared_examples "a runner of Git's programs" do
 
   def failure(message) = raise_error(GitPatches::GitProgram::Failed, message)
 
+  # Seconds that a machine may take to do what an example waits for, before the
+  # example fails: far more than a busy machine needs, and fewer than the programs that
+  # sleep below last.
+  def longest = 60
+
   it "returns what the program prints, given a file for its input and a folder to be in" do
     expect(run("stripspace")).to eq("Greet\n")
     program = %(while IFS= read -r line; do echo "$line"; done; pwd -P; printf %s "$*")
@@ -126,26 +131,32 @@ RSpec.shared_examples "a runner of Git's programs" do
 
     it "fails for one that hangs, once its time is up" do
       expect {
-        run_script("while read -r line; do :; done; exec sleep 20", seconds: 0.5)
+        run_script("while read -r line; do :; done; exec sleep 120", seconds: 0.5)
       }.to failure(/took too long/)
-      expect(now - @started).to be_between(0.5, 15)
+      expect(now - @started).to be_between(0.5, longest)
     end
 
     it "fails for one that writes without end" do
       expect {
-        run_script(repeat("printf %065536d 0", times: 2_000), bytes: 1_000_000, seconds: 5)
+        run_script(repeat("printf %065536d 0", times: 2_000), bytes: 1_000_000, seconds: longest)
       }.to failure(/SIGXFSZ|exceeded/)
     end
 
     it "fails for one that writes a file without end, and leaves the file within its size" do
       program = "exec >grown; #{repeat("printf %065536d 0", times: 2_000)}"
-      expect { run_script(program, bytes: 1_000_000, seconds: 5) }.to failure(/SIGXFSZ|exceeded/)
+      expect { run_script(program, bytes: 1_000_000, seconds: longest) }.to failure(
+        /SIGXFSZ|exceeded/,
+      )
       expect(File.size(File.join(@folder, "grown"))).to be <= 1_000_000
     end
 
     it "fails for one that says why without end" do
       expect {
-        run_script(repeat("printf %065536d 0 >&2", times: 2_000), bytes: 1_000_000, seconds: 5)
+        run_script(
+          repeat("printf %065536d 0 >&2", times: 2_000),
+          bytes: 1_000_000,
+          seconds: longest,
+        )
       }.to failure(/\A.{,600}\z/m)
     end
 
@@ -158,7 +169,7 @@ RSpec.shared_examples "a runner of Git's programs" do
 
     it "fails for one that uses its time without end" do
       expect { run_script(repeat(":"), seconds: 1) }.to failure(/SIGXCPU|SIGKILL|took too long/)
-      expect(now - @started).to be < 10
+      expect(now - @started).to be < longest
     end
   end
 
@@ -167,10 +178,6 @@ RSpec.shared_examples "a runner of Git's programs" do
   describe "what it leaves running" do
     # Starts another, which lasts, where it may, and writes the ID of one that does.
     let(:lasting) { "echo $$ >child; sleep 120 & echo $! >child; : >ready" }
-
-    # Seconds that a machine may take to do what an example waits for, before the
-    # example fails: far more than a busy machine needs, and fewer than the programs below last.
-    def longest = 30
 
     # Runs the script, which writes ready once it has got as far as these examples
     # need, with more time at each try until it does. Returns what the last run raised,
