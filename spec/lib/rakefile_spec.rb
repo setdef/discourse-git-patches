@@ -50,6 +50,11 @@ RSpec.describe "bundle exec rake" do # rubocop:disable RSpec/DescribeClass
     )
   end
 
+  it "compares in Discourse as the daily check does" do
+    command = ProjectChecks::LONGER.fetch("compare-in-discourse")
+    expect(command).to eq(%w[ruby bin/compare-in-discourse])
+  end
+
   it "has RuboCop and Syntax Tree read the Ruby files that Git tracks" do
     files = ProjectChecks.ruby_files
     expect(files).to include("Gemfile", "Rakefile", "plugin.rb", "bin/build-site")

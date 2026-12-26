@@ -1,0 +1,18 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Compares invented emails with git am in Discourse's test image, with its Git. It is
+# the check compare-in-discourse, which also runs each day.
+#
+# Usage: ruby bin/compare-in-discourse [COUNT [SEED]]
+# The default is 12,000 emails, from a seed of 1. "1 NUMBER" compares one of them again.
+# bin/compare-with-git-am says what it prints, and bin/in-discourse what this needs.
+
+require "rbconfig"
+
+COMPARISON = "plugins/discourse-git-patches/bin/compare-with-git-am"
+
+arguments = ARGV.empty? ? ["12000"] : ARGV
+command = ["bundle", "exec", "ruby", COMPARISON, *arguments]
+system(RbConfig.ruby, File.join(__dir__, "in-discourse"), *command)
+exit($?.exitstatus || 1)

@@ -23,7 +23,7 @@ RSpec.describe "The checks that run each day" do # rubocop:disable RSpec/Describ
 
   it "are each started on trunk, whatever became of the ones before them" do
     started = runs.scan(/gh workflow run (\S+) --ref trunk /).flatten
-    expect(started).to eq(%w[mutation.yml newest-discourse.yml])
+    expect(started).to eq(%w[mutation.yml newest-discourse.yml git-am.yml])
     expect(started.map { |name| triggers.(name).keys }).to all(include("workflow_dispatch"))
     later = steps.drop_while { |step| !step["run"].to_s.include?("mutation.yml") }.drop(1)
     expect(later.map { |step| step["if"] }).to all(eq("${{ !cancelled() }}"))
@@ -46,5 +46,28 @@ RSpec.describe "The checks that run each day" do # rubocop:disable RSpec/Describ
       'report-check passed "Mutation testing"',
       'report-check failed "Mutation testing"',
     )
+  end
+
+  it "compares with git am apart from CI, whose failures hold back releases" do
+    expect(workflows.fetch("ci.yml").to_s).not_to include("compare")
+    step = workflows.dig("git-am.yml", "jobs", "compare", "steps").last
+    # bash, so that the exit status is the comparison's and not tee's.
+    expect(step["shell"]).to eq("bash")
+    expect(step["run"]).to include("ruby bin/compare-in-discourse 2>&1 | tee", "GITHUB_OUTPUT")
+  end
+
+  it "reports what the comparison with git am on trunk says, however it ended" do
+    jobs = workflows.dig("git-am.yml", "jobs")
+    expect(jobs["report"].values_at("needs", "if")).to eq(
+      ["compare", "${{ !cancelled() && github.ref == 'refs/heads/trunk' }}"],
+    )
+    writers = jobs.select { |_name, job| job["permissions"].value?("write") }
+    expect(writers.keys).to eq(["report"])
+    step = jobs["report"]["steps"].last
+    expect(step["env"]).to include(
+      "RESULT" => "${{ needs.compare.result }}",
+      "VERDICT" => "${{ needs.compare.outputs.verdict }}",
+    )
+    expect(step["run"]).to eq('ruby bin/report-comparison "$RESULT"')
   end
 end

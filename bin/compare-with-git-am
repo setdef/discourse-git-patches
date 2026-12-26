@@ -17,8 +17,8 @@
 # repository at PATH, which stays as it is. Only give it one that you may copy. Both
 # need git send-email, which some systems have in another package than Git.
 #
-# To compare with the Git in Discourse's image:
-#   ruby bin/in-discourse bundle exec ruby plugins/discourse-git-patches/bin/compare-with-git-am
+# To compare with the Git in Discourse's image, which also runs each day:
+#   ruby bin/compare-in-discourse
 #
 # Prints the version of Git that it uses. It compares nothing, and its verdict says
 # why, when Git reads past the end of an unclosed parenthesis in a name, as

@@ -29,6 +29,8 @@ jobs:
       - run: gh workflow run mutation.yml --ref trunk --repo "$GITHUB_REPOSITORY"
       - if: ${{ !cancelled() }}
         run: gh workflow run newest-discourse.yml --ref trunk --repo "$GITHUB_REPOSITORY"
+      - if: ${{ !cancelled() }}
+        run: gh workflow run git-am.yml --ref trunk --repo "$GITHUB_REPOSITORY"
       # A check that never started can't file an issue of its own.
       - if: ${{ !cancelled() }}
         env:

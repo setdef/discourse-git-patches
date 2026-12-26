@@ -10,7 +10,6 @@ module ProjectChecks
   RUBY_FILE = %r{\A(?:Gemfile|Rakefile|bin/[^/]+)\z|\.(?:rb|rake|thor)\z}
   BUNDLED = %w[bundle exec].freeze
   COMPARE = [*BUNDLED, "ruby", "bin/compare-with-git-am"].freeze
-  IN_DISCOURSE = "plugins/discourse-git-patches/bin/compare-with-git-am"
 
   # The checks that aren't gates: those that take longer than a contributor can wait for
   # before each push, and the documentation site's build, which CI runs after it.
@@ -19,7 +18,7 @@ module ProjectChecks
     "commands" => %w[ruby bin/run-documented-commands],
     "compare" => [*COMPARE, "2000"],
     "compare-sent" => [*COMPARE, "--sent", "500"],
-    "compare-in-discourse" => ["ruby", "bin/in-discourse", *BUNDLED, "ruby", IN_DISCOURSE, "12000"],
+    "compare-in-discourse" => %w[ruby bin/compare-in-discourse],
     "specs-in-discourse" => %w[ruby bin/rspec-in-discourse],
     "browser" => %w[ruby bin/browse-in-discourse],
     "upgrade" => %w[ruby bin/rehearse-upgrade],

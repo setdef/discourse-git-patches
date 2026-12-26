@@ -114,7 +114,7 @@ When the newest Discourse is the one in the file, the run tests nothing. CI has 
 
 ## One schedule that starts the daily checks
 
-Mutation testing and the run in the newest Discourse could each have a schedule. GitHub runs a schedule with the files of the default branch, which is meant to be `stable`, the newest release. Checking out trunk in each job would serve mutation testing, but not the run in the newest Discourse, whose tests run in Discourse's plugin workflow, and that workflow checks out the commit that its run is for. So [daily.yml](../../.github/workflows/daily.yml) alone has the schedule, and starts each check on trunk, which then runs with trunk's workflow files too.
+Each daily check could have a schedule. GitHub runs a schedule with the files of the default branch, which is meant to be `stable`, the newest release. Checking out trunk in each job would serve mutation testing, but not the run in the newest Discourse, whose tests run in Discourse's plugin workflow, and that workflow checks out the commit that its run is for. So [daily.yml](../../.github/workflows/daily.yml) alone has the schedule, and starts each check on trunk, which then runs with trunk's workflow files too.
 
 It starts them the same way while trunk is the default branch, so each day tries what `stable` will rely on. Once `stable` is the default, daily.yml runs as the newest release has it: a change to the time or to what it starts waits for a release, and renaming a workflow that it starts breaks the start until then. Each check files an issue when it fails, so nobody has to watch its runs.
 

@@ -1,0 +1,51 @@
+# Compares what the plugin offers with git am, for many invented emails, with the Git
+# in Discourse's test image. daily.yml starts it on trunk each day. When they disagree,
+# or it can't finish, an issue says so.
+#
+# It isn't a job of CI, because the build cop and Cutter judge trunk by CI's runs, and
+# what it finds is to be fixed without holding back a release.
+name: Comparison with git am
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      verdict: ${{ steps.compare.outputs.verdict }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: compare
+        shell: bash
+        run: |
+          status=0
+          ruby bin/compare-in-discourse 2>&1 | tee "$RUNNER_TEMP/comparison" || status=$?
+          echo "verdict=$(grep -a '^Verdict ' "$RUNNER_TEMP/comparison" | tail -n 1)" >>"$GITHUB_OUTPUT"
+          exit "$status"
+
+  # A canceled job fails the check, because GitHub cancels one that runs out of time.
+  report:
+    needs: compare
+    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.compare.result }}
+          VERDICT: ${{ needs.compare.outputs.verdict }}
+        run: ruby bin/report-comparison "$RESULT"

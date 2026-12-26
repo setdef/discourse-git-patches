@@ -1,0 +1,49 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Reports on the daily comparison with git am, in the job that follows it. A
+# disagreement has an issue of its own, apart from the one for a comparison that
+# couldn't finish: bin/report-check adds nothing to an open issue, so one for a full
+# disk would hide a disagreement found later.
+#
+# Usage: ruby bin/report-comparison RESULT [GH...]
+# RESULT is the result of the comparison's job, as GitHub gives it, and the variable
+# VERDICT the last line of its comparison that starts with Verdict, or empty.
+# bin/report-check says what GH is, and what else it needs.
+
+require "rbconfig"
+
+AGREEMENT = "Comparison with git am"
+FINISHING = "Comparison with git am could not finish"
+
+result, *gh = ARGV
+abort "Usage: ruby bin/report-comparison RESULT [GH...]" unless result
+verdict = ENV.fetch("VERDICT", "")
+
+report = ->(outcome, check, details = "") do
+  command = [RbConfig.ruby, File.join(__dir__, "report-check"), outcome, check, *gh]
+  IO.popen(command, "w") { |check_input| check_input.write(details) }
+  exit(1) unless $?.success?
+end
+
+# A code block, in which GitHub mentions nobody.
+quoted = "\n      #{verdict.empty? ? "It gave no verdict." : verdict}\n"
+
+if result == "success"
+  [AGREEMENT, FINISHING].each { |check| report.("passed", check) }
+elsif verdict.match?(/ differs? from git am: /)
+  report.("failed", AGREEMENT, <<~MARKDOWN)
+    - What it found:
+    #{quoted}
+    - To compare one of those emails again, check out that commit, and run this with the
+      email's number in place of NUMBER. It needs podman or docker.
+
+          ruby bin/compare-in-discourse 1 NUMBER
+
+  MARKDOWN
+else
+  report.("failed", FINISHING, <<~MARKDOWN)
+    - This says nothing about whether the plugin and git am agree. The run's log has more.
+    #{quoted}
+  MARKDOWN
+end
