@@ -49,21 +49,29 @@ module ProjectChecks
     [*BUNDLED, "rubocop", *options, *files]
   end
 
-  # The specs that need no Discourse, in as many processes as there are processors.
-  # --options keeps RSpec from the settings of whoever runs them, and SimpleCov adds
-  # up only what this run's processes ran.
-  def self.specs
-    grouped = %w[--group-by filesize --serialize-stdout --test-options] << "--options .rspec"
+  # Returns the gate of the specs that need no Discourse, in as many processes as there
+  # are processors. --options keeps RSpec from the settings of whoever runs them, and
+  # SimpleCov adds up only what this run's processes ran.
+  # folder: the one whose spec/lib it runs.
+  def self.specs(folder = ROOT)
+    # Discourse, where CI runs the specs, runs them in a random order, and so does the
+    # gate. .rspec would give the order to mutation testing too, as pym reads it. After a
+    # failure, parallel_rspec then prints the command with the seed.
+    grouped = %w[--group-by filesize --serialize-stdout --verbose-rerun-command]
+    options = "--options .rspec --order random"
     gate(
       "specs",
-      [*BUNDLED, "parallel_rspec", *grouped, "spec/lib"],
+      [*BUNDLED, "parallel_rspec", *grouped, "--test-options", options, "spec/lib"],
       environment: {
         "MEASURE_COVERAGE" => "1",
       },
       discard: "coverage",
+      folder: folder,
     )
   end
 
-  def self.gate(name, command, **options) = Gate.new(name, command, folder: ROOT, **options)
-  private_class_method :lint, :specs, :gate
+  def self.gate(name, command, folder: ROOT, **options)
+    Gate.new(name, command, folder: folder, **options)
+  end
+  private_class_method :lint, :gate
 end

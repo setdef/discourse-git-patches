@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 
+require "fileutils"
 require "open3"
 require "rbconfig"
+require "shellwords"
+require "tmpdir"
 require_relative "../../rakelib/project_checks"
 
 RSpec.describe "bundle exec rake" do # rubocop:disable RSpec/DescribeClass
@@ -29,6 +32,41 @@ RSpec.describe "bundle exec rake" do # rubocop:disable RSpec/DescribeClass
 
   it "runs as quality gates the checks that need no Discourse and take seconds" do
     expect(ProjectChecks.gates.names).to eq(%w[lint format specs])
+  end
+
+  # Its twenty examples fail, so that the check says how to run them again, and it
+  # prints the order in which they ran.
+  def failing_specs(folder)
+    FileUtils.mkdir_p(File.join(folder, "spec/lib"))
+    File.write(File.join(folder, ".rspec"), "")
+    File.write(File.join(folder, "spec/lib/order_spec.rb"), <<~RUBY)
+      RSpec.describe "examples" do
+        ran = []
+        20.times { |number| it(number.to_s) { ran << number and raise } }
+        after(:context) { puts "ran \#{ran.join(",")}" }
+      end
+    RUBY
+  end
+
+  # Runs a line as a shell would, with the variables that it starts with.
+  def run_again(line, folder)
+    words = Shellwords.split(line)
+    variables = words.take_while { |word| word.include?("=") }
+    environment = variables.to_h { |word| word.split("=", 2) }
+    Open3.capture2e(environment, *words.drop(variables.size), chdir: folder).first
+  end
+
+  it "runs the specs in a random order, and says how to run them in that order again" do
+    Dir.mktmpdir do |folder|
+      failing_specs(folder)
+      output = ProjectChecks.specs(folder).run.output
+      order = output[/ran [\d,]+/]
+      expect(order.to_s.scan(/\d+/).size).to eq(20)
+      expect(order).not_to eq("ran #{(0..19).to_a.join(",")}")
+      command = output[/run the group again:\R\R(.+?)\R/, 1]
+      expect(command).to include("--seed")
+      expect(run_again(command, folder)[/ran [\d,]+/]).to eq(order)
+    end
   end
 
   it "runs every check of the project in the complete command, the gates first" do
