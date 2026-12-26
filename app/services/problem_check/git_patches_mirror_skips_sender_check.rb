@@ -9,7 +9,7 @@ class ProblemCheck::GitPatchesMirrorSkipsSenderCheck < ProblemCheck
   end
 
   def call
-    mirrors = Category.where(mailinglist_mirror: true).where.not(email_in: [nil, ""])
+    mirrors = Category.where(mailinglist_mirror: true).where.not(email_in: "")
     problem if mirrors.exists?
   end
 end

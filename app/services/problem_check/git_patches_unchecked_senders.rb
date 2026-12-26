@@ -6,7 +6,7 @@
 class ProblemCheck::GitPatchesUncheckedSenders < ProblemCheck
   def self.enabled?
     SiteSetting.git_patches_enabled && SiteSetting.email_in &&
-      Category.where.not(email_in: [nil, ""]).exists?
+      Category.where.not(email_in: "").exists?
   end
 
   def call
