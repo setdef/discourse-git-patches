@@ -103,10 +103,12 @@ RSpec.describe GitPatches::WaitingEmail do
       end
 
       it "is refused, with one answer, when the member is over the limit of a day" do
-        (1..23).each { |number| public_send(bring, patch(number)) }
+        # Each patch takes time to receive, and CI gives an example only so much.
+        SiteSetting.max_topics_per_day = 2
+        (1..5).each { |number| public_send(bring, patch(number)) }
         work_for(10.minutes)
-        expect(titles).to eq((1..20).map { |number| title(number) })
-        expect(refused).to eq((21..23).map { |number| title(number) })
+        expect(titles).to eq((1..2).map { |number| title(number) })
+        expect(refused).to eq((3..5).map { |number| title(number) })
         expect(described_class.count).to eq(0)
         expect(answers.size).to eq(1)
       end
