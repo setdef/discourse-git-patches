@@ -18,3 +18,26 @@ jobs:
         with:
           persist-credentials: false
       - run: ruby bin/pym-in-discourse
+
+  # A canceled job fails the check, because GitHub cancels one that runs out of time.
+  report:
+    needs: mutants
+    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.mutants.result }}
+        run: |
+          if [ "$RESULT" = success ]; then
+            ruby bin/report-check passed "Mutation testing"
+          else
+            ruby bin/report-check failed "Mutation testing" </dev/null
+          fi
