@@ -355,6 +355,12 @@ RSpec.describe GitPatches::SavedPatch do
       expect(other.reload.baked_at).to be < 1.hour.ago
     end
 
+    it "is cooked again after the forum's more urgent work" do
+      Jobs.run_later!
+      SiteSetting.git_patches_serve_files = false
+      expect(Jobs::GitPatchesRedraw.jobs.map { |job| job["queue"] }).to eq(["low"])
+    end
+
     it "is drawn without its note while the forum serves no files" do
       SiteSetting.git_patches_serve_files = false
       post = deliver
