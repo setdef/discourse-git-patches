@@ -60,7 +60,7 @@ module GitPatches
     # Puts the name and address that Discourse has given an anonymized account in
     # place of the author's, in every patch that the account sent as its author.
     def self.anonymize(user)
-      anonymous = { "name" => user.username, "address" => user.email, "author_id" => nil }
+      anonymous = { "name" => user.username, "address" => user.email }
       each_by(user) do |post|
         post.custom_fields[FIELD] = post.custom_fields[FIELD].merge(anonymous)
         post.save_custom_fields
