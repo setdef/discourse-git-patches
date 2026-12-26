@@ -1,0 +1,61 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Keeps one issue open in this repository while a check that runs on a schedule fails.
+# When the check failed, files an issue unless one is open. When it passed, closes the
+# issue. For a job of the check's workflow run: it reads the repository, the commit, and
+# the run from the variables that GitHub sets, and needs a token that can write issues.
+#
+# Usage: ruby bin/report-check failed|passed CHECK [GH...]
+# CHECK is the name of the check. Always give a check the same name.
+# GH is the command that talks to GitHub. The default is gh.
+# When the check failed, standard input is what else the issue says, in Markdown.
+
+require "json"
+require "open3"
+
+outcome, check, *gh = ARGV
+unless %w[failed passed].include?(outcome) && check
+  abort "Usage: ruby bin/report-check failed|passed CHECK [GH...]"
+end
+gh = ["gh"] if gh.empty?
+
+repository = ENV.fetch("GITHUB_REPOSITORY")
+run = "#{ENV.fetch("GITHUB_SERVER_URL")}/#{repository}/actions/runs/#{ENV.fetch("GITHUB_RUN_ID")}"
+# Finds the issue again. A person can give an issue another title.
+marker = "<!-- scheduled check: #{check} -->"
+
+warn "Asking GitHub for the open issues"
+list = %w[issue list --state open --label internal --limit 1000 --json number,body --repo]
+listed, status = Open3.capture2(*gh, *list, repository)
+abort "GitHub didn't list the issues" unless status.success?
+issues = JSON.parse(listed).select { |issue| issue["body"].start_with?(marker) }
+numbers = issues.map { |issue| issue["number"].to_s }
+
+if outcome == "passed"
+  numbers.each do |number|
+    warn "Closing issue #{number}"
+    comment = "The check passed in #{run}"
+    close = ["issue", "close", "--repo", repository, number, "--comment", comment]
+    system(*gh, *close, exception: true)
+  end
+elsif numbers.any?
+  warn "Issue #{numbers.join(", ")} is open"
+else
+  warn "Filing an issue"
+  title = "Internal (#{repository}): The scheduled check \"#{check}\" fails"
+  body = <<~MARKDOWN
+    #{marker}
+    A run of [#{check}](#{run}) failed.
+
+    - Commit of this repository: #{ENV.fetch("GITHUB_SHA")}
+    - Failing since: #{Time.now.utc.strftime("%Y-%m-%d %H:%M UTC")}
+    #{$stdin.read}
+    The next run that passes closes this issue. Until then, later runs that fail add nothing here.
+  MARKDOWN
+  create = %w[issue create --label internal --body-file -]
+  options = ["--repo", repository, "--title", title]
+  url, status = Open3.capture2(*gh, *create, *options, stdin_data: body)
+  abort "GitHub didn't file the issue" unless status.success?
+  puts url
+end
