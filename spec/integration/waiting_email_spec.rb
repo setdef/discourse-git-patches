@@ -163,13 +163,15 @@ RSpec.describe GitPatches::WaitingEmail do
       expect(titles).to eq([title(1), title(3), title(2)])
     end
 
-    it "comes before one that arrives when the limit is over" do
-      (1..3).each { |number| poll(patch(number)) }
-      freeze_time 15.seconds.from_now
-      poll(patch(4))
-      expect(titles).to eq([title(1)])
-      work_for(1.minute)
-      expect(titles).to eq((1..4).map { |number| title(number) })
+    [15.seconds, 40.seconds].each do |time|
+      it "comes before one that arrives #{time.inspect} later, when the limit is over" do
+        (1..3).each { |number| poll(patch(number)) }
+        freeze_time time.from_now
+        poll(patch(4))
+        expect(titles).to eq([title(1)])
+        work_for(1.minute)
+        expect(titles).to eq((1..4).map { |number| title(number) })
+      end
     end
 
     it "is at once for a patch whose series lacks the ones before it" do
@@ -276,6 +278,15 @@ RSpec.describe GitPatches::WaitingEmail do
       poll(patch(4))
       expect(answers.last.text_part.body.to_s).to include(title(4))
       expect(answers.size).to eq(3)
+    end
+
+    it "has an answer when another member had one that day" do
+      Fabricate(:user, email: "cy@example.com", trust_level: 2, refresh_auto_groups: true)
+      [patch(1), patch(2), patch(3).gsub("ada@", "cy@"), patch(4).gsub("ada@", "cy@")].each do |raw|
+        poll(raw)
+      end
+      work_for(15.seconds)
+      expect(answers.map(&:to)).to contain_exactly(["ada@example.com"], ["cy@example.com"])
     end
 
     it "is answered within the hour when the mail server fails" do
