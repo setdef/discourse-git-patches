@@ -135,9 +135,11 @@ RSpec.describe "bin/build-site" do # rubocop:disable RSpec/DescribeClass
 end
 
 RSpec.describe "The workflows of the documentation site" do # rubocop:disable RSpec/DescribeClass
-  root = RepositoryFiles::ROOT
-  workflow = ->(name) { YAML.safe_load_file(File.join(root, ".github/workflows", name)) }
-  jobs = workflow.("ci.yml")["jobs"]
+  def workflow(name)
+    YAML.safe_load_file(File.join(RepositoryFiles::ROOT, ".github/workflows", name))
+  end
+
+  let(:jobs) { workflow("ci.yml")["jobs"] }
 
   it "has CI build the site before it releases" do
     expect(jobs["site"]["steps"].last["run"]).to eq("ruby bin/build-site")
@@ -154,11 +156,11 @@ RSpec.describe "The workflows of the documentation site" do # rubocop:disable RS
   end
 
   it "publishes in a workflow that the build cop doesn't follow" do
-    publisher = workflow.("docs.yml").dig("jobs", "docs", "uses")
+    publisher = workflow("docs.yml").dig("jobs", "docs", "uses")
     expect(publisher).to start_with("setdef/RDoculous/.github/workflows/github-pages.yml@")
-    expect(File.read(File.join(root, ".github/workflows/build-cop.yml"))).to include(
-      "workflows: [CI]\n",
-    )
+    expect(
+      File.read(File.join(RepositoryFiles::ROOT, ".github/workflows/build-cop.yml")),
+    ).to include("workflows: [CI]\n")
     expect(jobs.values.filter_map { it["uses"] }).not_to include(publisher)
   end
 end

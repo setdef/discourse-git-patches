@@ -4,12 +4,13 @@ require "yaml"
 require_relative "repository_files"
 
 RSpec.describe "The scheduled run in the newest Discourse" do # rubocop:disable RSpec/DescribeClass
-  workflow = ->(name) do
+  def workflow(name)
     YAML.safe_load_file(File.join(RepositoryFiles::ROOT, ".github/workflows", name))
   end
-  newest = workflow.("newest-discourse.yml")
-  jobs = newest["jobs"]
-  ci = workflow.("ci.yml")["jobs"]
+
+  let(:newest) { workflow("newest-discourse.yml") }
+  let(:jobs) { newest["jobs"] }
+  let(:ci) { workflow("ci.yml")["jobs"] }
 
   it "runs what CI runs in Discourse, so that a Discourse that passes here passes there" do
     in_discourse = ci.select { |_name, job| job.to_s.match?(/discourse-plugin|rehearse-upgrade/) }

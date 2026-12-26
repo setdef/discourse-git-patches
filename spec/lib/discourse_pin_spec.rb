@@ -4,10 +4,10 @@ require "yaml"
 require_relative "repository_files"
 
 RSpec.describe "The Discourse that the project tests" do # rubocop:disable RSpec/DescribeClass
-  root = RepositoryFiles::ROOT
-  pin = YAML.safe_load_file(File.join(root, ".config/discourse.yml"))
-  discourse =
-    YAML.safe_load_file(File.join(root, ".github/workflows/ci.yml")).dig("jobs", "discourse")
+  def settings(path) = YAML.safe_load_file(File.join(RepositoryFiles::ROOT, path))
+
+  let(:pin) { settings(".config/discourse.yml") }
+  let(:discourse) { settings(".github/workflows/ci.yml").dig("jobs", "discourse") }
 
   it "is a full commit, and a test image by its digest" do
     expect(pin.keys).to eq(%w[commit image])

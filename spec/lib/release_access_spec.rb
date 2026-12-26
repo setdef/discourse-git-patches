@@ -4,11 +4,12 @@ require "yaml"
 require_relative "repository_files"
 
 RSpec.describe "The GitHub App that releases" do # rubocop:disable RSpec/DescribeClass
-  workflows =
+  let(:workflows) do
     RepositoryFiles
       .matching(".github/workflows/*.yml")
       .to_h { |path, text| [File.basename(path), YAML.safe_load(text)] }
-  release = workflows.dig("ci.yml", "jobs", "release")
+  end
+  let(:release) { workflows.dig("ci.yml", "jobs", "release") }
 
   it "tags and moves stable where the run's token can't" do
     expect(release["with"]).to eq(
