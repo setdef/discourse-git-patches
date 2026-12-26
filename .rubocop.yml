@@ -1,2 +1,9 @@
 inherit_gem:
   rubocop-discourse: stree-compat.yml
+
+# An example that uses a variable of its group or file can find what another example left
+# there, and pass or fail by their order. The cop reports nothing when an example writes to
+# the variable and only a later one in the file reads it, which the random order of the
+# specs can show.
+RSpec/LeakyLocalVariable:
+  Enabled: true
