@@ -27,11 +27,12 @@ module UnlikeUTF8
   # line: the bytes of the line that the patch adds.
   # message: the bytes of the message.
   # id: what the email has in its subject and its Message-ID.
+  # It was sent an hour ago: a commit of the last minute may have the time of git am.
   def self.email(line, label = "UTF-8", message: "A greeting reads warmer.", id: "a file")
     <<~EMAIL.b.sub("MESSAGE".b) { message.b }.sub("LINE".b) { line.b }
       From: Ada Example <ada@example.com>
       To: patches@example.com
-      Date: #{Time.now.rfc2822}
+      Date: #{(Time.now - 3600).rfc2822}
       Subject: [PATCH] Greet everyone by name in #{id}
       Message-ID: <#{id.tr(" ", "-")}@example.com>
       MIME-Version: 1.0
