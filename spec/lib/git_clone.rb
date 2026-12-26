@@ -5,7 +5,13 @@ require_relative "quick_git"
 
 # A repository in which git am makes a commit of an email.
 class GitClone
+  # git am and git commit start maintenance that detaches and outlives them. Over
+  # thousands of emails, those processes add up to the limit of a container, and one
+  # can still write in the folder when it's removed.
   ENVIRONMENT = {
+    "GIT_CONFIG_COUNT" => "1",
+    "GIT_CONFIG_KEY_0" => "maintenance.auto",
+    "GIT_CONFIG_VALUE_0" => "false",
     "GIT_CONFIG_GLOBAL" => File::NULL,
     "GIT_CONFIG_NOSYSTEM" => "1",
     "GIT_AUTHOR_NAME" => "Cy Reviewer",
