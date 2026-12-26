@@ -52,7 +52,7 @@ RSpec.shared_context "for an email with a patch" do
   # read: what the plugin read in the email, when it has read it already.
   # Returns the patch, which has to be offered.
   def expect_the_same(raw, read = emailed(raw))
-    expect(read&.problem).to be_nil, -> { "#{read.problem}: #{read.error&.message}" }
+    expect(read&.problem).to be_nil
     file = GitPatches::PatchFile.new(read.patch).to_s
     commits = GitMailinfo.read(raw)
     expect(commits.size).to eq(1)
