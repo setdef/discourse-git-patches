@@ -63,7 +63,7 @@ jobs:
           # The rehearsal starts from each of the repository's tags.
           fetch-depth: 0
           persist-credentials: false
-      - run: ruby bin/check-everything upgrade
+      - run: ruby bin/rehearse-upgrade
 
   # A forum installs the plugin from its tag, so a release has no files of its own.
   # Cutter counts the run's failed and skipped jobs itself, and files an issue for a

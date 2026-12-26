@@ -4,23 +4,30 @@ Anyone can check what this project says of itself. [Checks to run](#checks-to-ru
 
 ## Checks to run
 
-`ruby bin/check-everything` runs all of these in this order, and runs only those you name: `ruby bin/check-everything lint format site specs` runs the four that a change passes before its push. It needs `BUNDLE_PATH`, as [CONTRIBUTING.md](../../CONTRIBUTING.md#committing-to-the-trunk) says. The times are for a computer that has run the command before.
+There are two commands, and each needs `BUNDLE_PATH`, as [CONTRIBUTING.md](../../CONTRIBUTING.md#committing-to-the-trunk) says:
 
-| Question | Check | Command | When | Minutes |
-| - | - | - | - | - |
-| Is the Ruby as RuboCop and Syntax Tree have it? | `lint`, `format` | `bundle exec rubocop .`, and the `stree` command in [CONTRIBUTING.md](../../CONTRIBUTING.md#quality-gates) | Before a push, and in CI | 1 |
-| Would the documentation site still build? | `site` | `ruby bin/build-site` | Before a push | 1 |
-| Do the Git commands in the pages run? | `commands` | `ruby bin/run-documented-commands` | By hand | 1 |
-| Do the parts that need no Discourse do what they should, with every line and branch run? Does the Git here read a name to its end and no further? Do the links lead somewhere, and is no file private? | `specs` | `bundle exec rspec spec/lib` | Before a push, and in CI | 1 |
-| Does `git am` make the same commit of a patch file as of the email, with the Git here? | `compare` | `bundle exec ruby bin/compare-with-git-am` | By hand | 2 |
-| The same of what `git send-email` sends? | `compare-sent` | `bundle exec ruby bin/compare-with-git-am --sent 500` | By hand | 4 |
-| The same with the Git in Discourse's image? | `compare-in-discourse` | `ruby bin/in-discourse bundle exec ruby plugins/discourse-git-patches/bin/compare-with-git-am 12000` | By hand | 6 |
-| Does the plugin do what it should in Discourse, within its budgets of processor time? | `specs-in-discourse` | `ruby bin/rspec-in-discourse` | In CI | 8 |
-| Does a post show what it should in a browser? `tmp/screenshots/index.html` has a picture of each state to look at. | `browser` | `ruby bin/browse-in-discourse` | In CI | 3 |
-| Do posts that each earlier version made survive an upgrade? | `upgrade` | `ruby bin/rehearse-upgrade` | In CI | 3 |
-| Would a spec fail if the code were wrong? | `mutants` | `ruby bin/pym-in-discourse` | Each day | 240 |
+- `bundle exec rake` runs the quality gates, which are `lint`, `format`, `site`, and `specs`. Run it before each push.
+- `bundle exec rake everything` runs every check in this table, one after another, and takes hours.
 
-`commands` and `compare-sent` need `git send-email`, which some systems have in another package than Git. Every command that has `discourse` in its name, and `upgrade`, need podman or docker, and fetch Discourse and its gems the first time, which takes ten minutes more. `upgrade` also needs the repository's tags. Only one of them runs at a time with one copy of Discourse: another waits, and says so.
+Name checks to run only those, in quotes because some shells read square brackets themselves: `bundle exec rake "everything[commands,compare]"`. Each command runs every check it has, whichever fail, and then names those that failed. A quality gate also fails when it writes a warning on standard error. The times are for a computer that has run the check before.
+
+| Question | Check | When | Minutes |
+| - | - | - | - |
+| Is the Ruby as RuboCop and Syntax Tree have it? | `lint`, `format` | Before a push, and in CI | 1 |
+| Would the documentation site still build? | `site` | Before a push | 1 |
+| Do the parts that need no Discourse do what they should, with every line and branch run? Does the Git here read a name to its end and no further? Do the links lead somewhere, and is no file private? | `specs` | Before a push, and in CI | 1 |
+| Do the Git commands in the pages run? | `commands` | By hand | 1 |
+| Does `git am` make the same commit of a patch file as of the email, with the Git here? | `compare` | By hand | 2 |
+| The same of what `git send-email` sends? | `compare-sent` | By hand | 4 |
+| The same with the Git in Discourse's image? | `compare-in-discourse` | By hand | 6 |
+| Does the plugin do what it should in Discourse, within its budgets of processor time? | `specs-in-discourse` | In CI | 8 |
+| Does a post show what it should in a browser? `tmp/screenshots/index.html` has a picture of each state to look at. | `browser` | In CI | 3 |
+| Do posts that each earlier version made survive an upgrade? | `upgrade` | In CI | 3 |
+| Would a spec fail if the code were wrong? | `mutants` | Each day | 240 |
+
+`lint`, `format`, and the specs that read the repository's files take the files that Git tracks, so `git add` a new file before you run them. `site` builds what you've committed.
+
+`commands` and `compare-sent` need `git send-email`, which some systems have in another package than Git. `site` needs [mise](https://mise.jdx.dev/), as [Look at the documentation site](#look-at-the-documentation-site) says. Every check that has `discourse` in its name, and `browser`, `upgrade`, and `mutants`, need podman or docker, and fetch Discourse and its gems the first time, which takes ten minutes more. `upgrade` also needs the repository's tags. Only one of them runs at a time with one copy of Discourse: another waits, and says so.
 
 Give `bin/compare-with-git-am` a number of emails and a seed to try others: `bundle exec ruby bin/compare-with-git-am 2000 50000`. With `--repository=PATH` it sends the commits of a repository that you have the right to copy, in a clone, and changes nothing there.
 
@@ -30,8 +37,8 @@ To find out whether a spec catches one mutant, give `bin/pym-in-discourse` the f
 
 ### When each check runs
 
-- **Before a push**, `lint`, `format`, `site`, and `specs` take about a minute together. `specs` leaves out the examples marked `after_push`, which CI runs, and `bundle exec rspec spec/lib --tag after_push` runs them alone. Mark an example so only when it would slow the others, or hold more memory than a check before every push should. The one example marked so has the mail gem hold about a gigabyte, and each program that a spec starts after it then takes several times as long to start.
-- **In CI**, GitHub runs [.github/workflows/ci.yml](../../.github/workflows/ci.yml) for pushes to trunk, one run at a time, each for the newest commit pushed. Cutter releases a commit only when every other job of its run passed. When the changelog lists something new, a passing run for trunk first writes the version into the files that [.config/cutter.yml](../../.config/cutter.yml) lists, and the run of that commit releases it. The `discourse` job calls Discourse's plugin workflow, whose jobs run RuboCop and Syntax Tree on the Ruby files, and every spec in Discourse, the browser specs and the `after_push` examples among them, with no measure of coverage. CI and `bin/in-discourse` test in the Discourse commit and the test image in [.config/discourse.yml](../../.config/discourse.yml). The `upgrade` job runs that check with `bin/check-everything`.
+- **Before a push**, `bundle exec rake` runs the quality gates at once, and takes about a minute. `specs` runs the specs in as many processes as there are processors, and leaves out the examples marked `after_push`. CI runs those, and `bundle exec rspec spec/lib --tag after_push` runs them alone. Mark an example so only when it would slow the others, or hold more memory than a check before every push should. The one example marked so has the mail gem hold about a gigabyte, and each program that a spec starts after it then takes several times as long to start.
+- **In CI**, GitHub runs [.github/workflows/ci.yml](../../.github/workflows/ci.yml) for pushes to trunk, one run at a time, each for the newest commit pushed. Cutter releases a commit only when every other job of its run passed. When the changelog lists something new, a passing run for trunk first writes the version into the files that [.config/cutter.yml](../../.config/cutter.yml) lists, and the run of that commit releases it. The `discourse` job calls Discourse's plugin workflow, whose jobs run RuboCop and Syntax Tree on the Ruby files, and every spec in Discourse, the browser specs and the `after_push` examples among them, with no measure of coverage. CI and `bin/in-discourse` test in the Discourse commit and the test image in [.config/discourse.yml](../../.config/discourse.yml). The `upgrade` job runs `bin/rehearse-upgrade`, as the check of that name does.
 - **Each day**, GitHub runs `mutants` on trunk, from [.github/workflows/mutation.yml](../../.github/workflows/mutation.yml).
 - **By hand**: `commands`, `compare`, and `compare-sent` ask the Git on your computer, and two of them need `git send-email`, so no CI job runs them. Run `commands` when you change a Git command in a page, and the comparisons when you change how the plugin reads an email.
 
@@ -40,7 +47,7 @@ To find out whether a spec catches one mutant, give `bin/pym-in-discourse` the f
 [RDoculous](https://rdoculous.setdef.com/) builds [the site](https://setdef.github.io/discourse-git-patches/) from the pages of the newest release. To build it on your computer, install [mise](https://mise.jdx.dev/), commit your change, and run:
 
 ```sh
-ruby bin/build-site
+bundle exec rake "everything[site]"
 ```
 
 The first time, mise downloads the release of RDoculous that [mise.toml](../../mise.toml) lists, which has no app for Intel Macs. Then open one of these in a browser:
