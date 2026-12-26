@@ -65,9 +65,12 @@ RSpec.describe "A hostile or malformed email" do
   def with_own_id(raw) =
     raw.sub(/^Message-ID: .*$/) { "Message-ID: <#{SecureRandom.hex}@example.com>" }
 
-  def expect_taken(raw, **options)
-    expect(outcome(with_own_id(raw), plugin: false, **options)).to be_a(Post)
+  def expect_post(raw, **options) =
     outcome(raw, **options).tap { |post| expect(post).to be_a(Post) }
+
+  def expect_taken(raw, **options)
+    expect_post(with_own_id(raw), plugin: false, **options)
+    expect_post(raw, **options)
   end
 
   def expect_refused_alike(raw)
@@ -406,14 +409,28 @@ RSpec.describe "A hostile or malformed email" do
       expect(GitPatches::SavedPatch.each_post.map(&:id)).to eq([post.id])
     end
 
-    it "is offered up to the size that it is kept in" do
-      count = GitPatches::SavedPatch::LIMIT * 3 / 4 / 100
-      lines = "+#{"\xFF" * 98}\n".b
-      post = expect_taken(encoded(patch_body.b + lines * (count - 10)))
-      expect(patch_in(post).changes.bytesize).to be > (count - 10) * 100
-      larger = encoded(patch_body.b + lines * count)
-      post = expect_taken(with_own_id(larger).sub("everyone", "everybody"))
-      expect(GitPatches::SavedPatch.problem_of(post)).to eq("size")
+    # Discourse takes many seconds to receive an email of this size, and gives an
+    # example 45 in CI, so each time that it receives one is an example of its own.
+    describe "at the size that it is kept in" do
+      # The lines of 100 bytes whose Base64 is as long as what Discourse keeps.
+      let(:lines_that_fill) { GitPatches::SavedPatch::LIMIT * 3 / 4 / 100 }
+
+      def with_lines(count) = encoded(patch_body.b + "+#{"\xFF" * 98}\n".b * count)
+
+      it "is an email that Discourse takes without the plugin" do
+        expect_post(with_lines(lines_that_fill), plugin: false)
+      end
+
+      it "is offered when it is just under" do
+        count = lines_that_fill - 10
+        post = expect_post(with_lines(count))
+        expect(patch_in(post).changes.bytesize).to be > count * 100
+      end
+
+      it "isn't offered when it is just over" do
+        post = expect_post(with_lines(lines_that_fill))
+        expect(GitPatches::SavedPatch.problem_of(post)).to eq("size")
+      end
     end
 
     def with_attached(type, bytes)
