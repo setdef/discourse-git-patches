@@ -80,7 +80,8 @@ RSpec.describe ProjectChecks::Checks do
       outcome = nil
       written = capture { outcome = gate("it", "puts 'out'; warn \"c\\u00E9\"").run }
       expect(written).to eq("")
-      expect(outcome.output.b).to start_with("== it: ".b).and include("out\n".b, "cé\n".b)
+      # The lines end as the system ends them.
+      expect(outcome.output.b).to start_with("== it: ".b).and include("out".b, "cé".b)
     end
 
     it "runs in its folder, with its environment" do
