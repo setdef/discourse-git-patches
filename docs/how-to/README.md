@@ -18,9 +18,12 @@ A how-to guide has the steps of one task, for someone who knows the basics and h
 
 - [How to set up a forum that takes patches](accept-patches.md): install the plugin, open a category to email, choose who may send, and try it.
 
-## Look after a forum
+## Check who sends email
 
 - [How to check who sends your forum's email](../check-senders.md): keep people from posting as your members. The plugin's warnings on the dashboard link here.
+
+## Look after a forum
+
 - [How to help someone whose patch didn't arrive](help-a-sender.md): find the email, and tell its sender what to do.
 - [How to show the patches of earlier emails](save-earlier-patches.md): for emails from before the plugin was installed, or while it was off.
 - [How to take down a patch](take-down-a-patch.md): remove one that shouldn't be on the forum, or a person's name and address.

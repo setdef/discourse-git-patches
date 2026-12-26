@@ -134,6 +134,8 @@ The user documentation follows [Diátaxis](https://diataxis.fr/): a page is a tu
 
 The audiences come back in the sidebar, where the how-to guides have a section for each heading of [their index](../how-to/README.md). One section with a group for each audience would keep the guides together. RDoculous shows a group as a folder, and a reader would have to open it to see that there is a guide.
 
+Each section has its pages in one folder of the repository. RDoculous puts a page that is deeper than the folders written in full at the start of its section's `path` in a folder of the sidebar, which a reader has to open. So the index of the how-to guides, which is a folder below the index of the documentation, has a section to itself. [The guide outside its folder](#one-guide-outside-its-folder) has a section and a heading of its own, and the README, the page that the site opens on, is under "The project". One section for guides in two folders would read better, and RDoculous has no setting for it. A style sheet that shows the folders open would leave their names between the pages, and would depend on the HTML of a theme. A spec fails when a page would be in a folder.
+
 RDoculous lists a section's pages in the order of their files' paths. So the names of the guides decide their order, and are chosen for it. A rename breaks the links that people have to the page. Add a guide to the index and to its section, and a spec fails when the two differ.
 
 ## One guide outside its folder

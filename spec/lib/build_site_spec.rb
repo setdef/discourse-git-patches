@@ -98,13 +98,31 @@ RSpec.describe "bin/build-site" do # rubocop:disable RSpec/DescribeClass
     expect(File.read(File.join(root, "README.md"))).to include("](#{main})")
   end
 
+  # RDoculous puts a page in a folder, which the sidebar shows closed, when the page is
+  # deeper than the folders written in full at the start of its section's path.
+  it "has no page of the documentation in a closed folder of the sidebar" do
+    settings = File.read(File.join(root, ".config/rdoculous/config.kdl"))
+    sections = settings.scan(/^section "[^"]+" path="([^"]+)"/).flatten
+    left_out = settings.scan(/^(?:hide|exclude) (.+)$/).join(" ").scan(/"([^"]+)"/).flatten
+    pages = RepositoryFiles.matching("{*,docs/**/*}.md", root: root).keys
+    pages.reject! { |page| left_out.any? { |path| "#{page}/".start_with?("#{path}/") } }
+    flags = File::FNM_PATHNAME | File::FNM_EXTGLOB
+    in_folders =
+      pages.reject do |page|
+        section = sections.find { |path| File.fnmatch?(path, page, flags) }.to_s
+        page.count("/") <= section[%r!\A[^*?\[{\\]*/!].to_s.count("/")
+      end
+    expect(pages).to include("README.md", "docs/check-senders.md")
+    expect(in_folders).to eq([])
+  end
+
   it "has a section for each heading of the how-to guides, with the pages listed there" do
     index = File.read(File.join(root, "docs/how-to/README.md"))
     settings = File.read(File.join(root, ".config/rdoculous/config.kdl"))
     headings = index.split(/^## /).drop(1)
     sections = settings.scan(/^section "([^"]+)" path="([^"]+)"/).to_h
     expect(sections.keys & headings.map { |text| text.lines.first.chomp }).to have_attributes(
-      size: 4,
+      size: 5,
     )
     headings.each do |text|
       listed = text.scan(/^- \[[^\]]+\]\(([^)]+)\)/).flatten

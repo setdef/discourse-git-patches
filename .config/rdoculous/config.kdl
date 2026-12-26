@@ -20,20 +20,19 @@ hide "CONTRIBUTING.md" "docs/contributors" "docs/decisions"
 // RDoculous lists a section's pages by the paths of their files. The sections come in
 // the order in which readers need them, and the how-to guides have a section for each
 // heading of docs/how-to/README.md, with the pages that it lists there.
-call "docs/{tutorials,reference,explanation}/README.md" "Overview"
-call "docs/how-to/README.md" "All how-to guides"
-section "Start here" path="{README,docs/README,docs/how-to/README}.md"
+//
+// A page that is deeper than the folders written in full at the start of its section's
+// path goes in a folder, which the sidebar shows closed. So the pages of one section
+// are in one folder, and the README, above the others, is under "The project".
+call "docs/{tutorials,how-to,reference,explanation}/README.md" "Overview"
+section "Start here" path="docs/README.md"
 section "Tutorials" path="docs/tutorials/**"
+section "How-to guides" path="docs/how-to/README.md"
 section "Send patches" path="docs/how-to/{send-a-patch,send-another-version,solve-a-sending-problem,take-back-a-patch}.md"
 section "Apply patches" path="docs/how-to/{apply-a-patch,resolve-a-conflict}.md"
 section "Set up a forum" path="docs/how-to/accept-patches.md"
-section "Look after a forum" path="docs/{check-senders,how-to/help-a-sender,how-to/save-earlier-patches,how-to/take-down-a-patch,how-to/turn-off,how-to/upgrade}.md"
+section "Check who sends email" path="docs/check-senders.md"
+section "Look after a forum" path="docs/how-to/{help-a-sender,save-earlier-patches,take-down-a-patch,turn-off,upgrade}.md"
 section "Reference" path="docs/reference/**"
 section "Explanation" path="docs/explanation/**"
-
-// These settings also apply to the newest release, which can be one from before
-// docs/how-to. A section without pages doesn't show. Once a release has docs/how-to,
-// these two sections can go from this file.
-section "For people who send, read, or apply patches" path="docs/{send-patches,apply-patches,patch-posts,patches-not-offered}.md"
-section "For admins" path="docs/{set-up-category,take-down,earlier-posts,upgrade}.md"
 section "The project"
