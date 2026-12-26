@@ -25,11 +25,34 @@ jobs:
     permissions:
       contents: read
 
+  # The call of Discourse's workflow can't read a file, so this job reads it.
+  pin:
+    runs-on: ubuntu-24.04
+    outputs:
+      commit: ${{ steps.pin.outputs.commit }}
+      image: ${{ steps.pin.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # fetch fails the job for a missing key. An empty input would have Discourse's
+      # workflow test in another Discourse.
+      - id: pin
+        run: |
+          ruby -ryaml -e 'pin = YAML.safe_load_file(".config/discourse.yml")
+          %w[commit image].each { |key| puts "#{key}=#{pin.fetch(key)}" }' >>"$GITHUB_OUTPUT"
+
   discourse:
     # Discourse's reusable plugin workflow, pinned to a commit of discourse/.github. It
-    # lints the plugin, and runs its specs and its browser specs inside the latest
-    # Discourse.
+    # lints the plugin, and runs its specs and its browser specs in the Discourse and
+    # the image in .config/discourse.yml.
+    needs: pin
     uses: discourse/.github/.github/workflows/discourse-plugin.yml@fe6821bdb0b55cb813183b1874b8f39669e7ff84
+    with:
+      core_ref: ${{ needs.pin.outputs.commit }}
+      container: ${{ needs.pin.outputs.image }}
+      # The default, ubuntu-latest, moves to another release of Ubuntu in time.
+      runs_on: ubuntu-24.04
 
   upgrade:
     runs-on: ubuntu-24.04
