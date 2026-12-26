@@ -14,7 +14,7 @@ Name checks to run only those, in quotes because some shells read square bracket
 | Question | Check | When | Minutes |
 | - | - | - | - |
 | Is the Ruby as RuboCop and Syntax Tree have it? | `lint`, `format` | Before a push, and in CI | 1 |
-| Do the parts that need no Discourse do what they should, with every line and branch run? Does the Git here read a name to its end and no further? Do the links lead somewhere, and is no file private? | `specs` | Before a push, and in CI | 1 |
+| Do the parts that need no Discourse do what they should, with every line and branch run? Does the Git here read a name to its end and no further? Do the links lead somewhere, is no file private, and can Cutter write the next version? | `specs` | Before a push, and in CI | 1 |
 | Would the documentation site still build? | `site` | In CI | 1 |
 | Do the Git commands in the pages run, and do the tutorials print what they show? | `commands` | By hand | 1 |
 | Does `git am` make the same commit of a patch file as of the email, with the Git here? | `compare` | By hand | 2 |

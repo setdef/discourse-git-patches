@@ -1,6 +1,6 @@
 # Cutter writes each release's version into these lines before it tags the release,
 # so that the tree of a tag states the tag's version, and the install and upgrade
-# commands clone the latest release.
+# commands clone the latest release. A spec fails when the next release couldn't write one.
 version-files:
   - path: plugin.rb
     before: "# version: "
