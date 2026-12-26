@@ -20,22 +20,17 @@ RSpec.describe "StopRequest.watch" do # rubocop:disable RSpec/DescribeClass
     puts "not reached"
   RUBY
 
-  # How this system ends a process by a signal, which Windows gives an exit status.
-  def ending(status) = [status.termsig, status.exitstatus]
-
-  let(:ended_by_int) do
-    run('Signal.trap(:INT, "SYSTEM_DEFAULT"); Process.kill(:INT, Process.pid); sleep')
-  end
-
-  it "lets the block end what it is doing, and then ends the process by the signal" do
+  # The comparison is the first process of its container, where Linux drops a signal that
+  # the process sends itself and has no handler for. So it exits, as a shell would say that
+  # the signal ended it.
+  it "lets the block end what it is doing, and then exits as the signal's number says" do
     output, complaint, status = run(stopped)
     expect(output).to eq("finished what it was at, then saw SIGINT\n")
     expect(complaint).to eq("")
-    expect(ending(status)).to eq(ending(ended_by_int.last))
-    expect(status.success?).to be_falsey
+    expect(status.exitstatus).to eq(128 + Signal.list.fetch("INT"))
   end
 
-  it "ends the process at a second signal, for a block that doesn't end" do
+  it "exits at a second signal, for a block that doesn't end" do
     output, _complaint, status = run(<<~RUBY)
       StopRequest.watch do |stop|
         Process.kill(:TERM, Process.pid)
@@ -45,7 +40,7 @@ RSpec.describe "StopRequest.watch" do # rubocop:disable RSpec/DescribeClass
       end
     RUBY
     expect(output).to eq("")
-    expect(status.success?).to be_falsey
+    expect(status.exitstatus).to eq(128 + Signal.list.fetch("TERM"))
   end
 
   it "returns what the block returns, when nothing asked it to stop" do
