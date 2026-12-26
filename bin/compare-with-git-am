@@ -5,7 +5,8 @@
 # that it makes of the patch file that the plugin would offer. Says what became of
 # them, shows each that is offered and differs, and ends with a line that starts with
 # Verdict, even when something stops it. Exits 0 when none that is offered differs, 1
-# when one does, and 2 when there is no verdict.
+# when one does, and 2 when there is no verdict. SIGINT and SIGTERM stop it after the
+# email that it is at, and a second one at once, which can leave files behind.
 #
 # Usage: bundle exec ruby bin/compare-with-git-am [--sent | --repository=PATH] [COUNT [SEED]]
 # The default is 2,000 emails, from a seed of 1. It takes about two minutes on Linux.
@@ -19,18 +20,19 @@
 # To compare with the Git in Discourse's image:
 #   ruby bin/in-discourse bundle exec ruby plugins/discourse-git-patches/bin/compare-with-git-am
 #
-# Prints the version of Git that it uses. It stops with status 2, and says why on
-# standard error, when Git reads past the end of an unclosed parenthesis in a name, as
+# Prints the version of Git that it uses. It compares nothing, and its verdict says
+# why, when Git reads past the end of an unclosed parenthesis in a name, as
 # Git 2.43.0 does: git am credits such an email to a random author, and the difference
 # that this finds is Git's. It asks Git, and not for its version, because a system's
 # package of an old version can have the fix.
 
 require "mail"
 require "optparse"
-require "tmpdir"
 require_relative "../lib/git_patches/mail_reader"
 require_relative "../spec/comparison/findings"
+require_relative "../spec/comparison/scratch_folder"
 require_relative "../spec/comparison/sent_commits"
+require_relative "../spec/comparison/stop_request"
 require_relative "../spec/lib/git_clone"
 require_relative "../spec/lib/memory_redis"
 require_relative "../spec/lib/unclosed_name"
@@ -125,12 +127,16 @@ rescue Mail::UnknownEncodingType
   "not a patch: Discourse can't decode it"
 end
 
-system("git", "--version")
-if UnclosedName.read_past?
-  warn "This git reads past the end of an unclosed parenthesis in a name, so git am " \
-         "credits a random author, and differences found here would be its own. Put a " \
-         "newer git first in PATH."
-  exit 2
+# Why the Git that runs here can't compare these emails, or nil.
+def unusable(kind)
+  system("git", "--version")
+  if UnclosedName.read_past?
+    "This git reads past the end of an unclosed parenthesis in a name, so git am " \
+      "credits a random author, and differences found here would be its own. Put a " \
+      "newer git first in PATH."
+  elsif kind != :invented && !SentCommits.possible?
+    "git send-email is needed, which some systems have in another package than Git."
+  end
 end
 
 kind = :invented
@@ -144,22 +150,22 @@ OptionParser
   .parse!
 flags -= ARGV
 count, seed = (ARGV.map { |argument| Integer(argument) } + [2_000, 1].drop(ARGV.size)).first(2)
-again = ["bundle exec ruby", $PROGRAM_NAME, *flags, "1 NUMBER"].join(" ")
-findings = Findings.new(seed...seed + count, again: again)
+again = ["bundle exec ruby bin/compare-with-git-am", *flags, "1 NUMBER"].join(" ")
 status =
-  Dir.mktmpdir do |folder|
-    Dir.mkdir(File.join(folder, "clone"))
-    clone = GitClone.new(File.join(folder, "clone"), source: source)
-    if kind != :invented && !SentCommits.possible?
-      warn "git send-email is needed, which some systems have in another package than Git."
-      exit 2
-    end
-    commits = SentCommits.new(clone, folder)
-    findings.gather do |number|
-      random = Random.new(number)
-      way = %i[polled polled delivered forgotten stored].sample(random: random)
-      bytes, onto = Emails.public_send(kind, random, commits: commits, clone: clone)
-      [way, bytes, outcome(clone, bytes, onto, way)]
+  StopRequest.watch do |stop|
+    findings = Findings.new(seed...seed + count, again: again, stop: stop)
+    ScratchFolder.open do |folder|
+      problem = unusable(kind)
+      next findings.refuse(problem) if problem
+      Dir.mkdir(File.join(folder, "clone"))
+      clone = GitClone.new(File.join(folder, "clone"), source: source)
+      commits = SentCommits.new(clone, folder)
+      findings.gather do |number|
+        random = Random.new(number)
+        way = %i[polled polled delivered forgotten stored].sample(random: random)
+        bytes, onto = Emails.public_send(kind, random, commits: commits, clone: clone)
+        [way, bytes, outcome(clone, bytes, onto, way)]
+      end
     end
   end
 exit(status)

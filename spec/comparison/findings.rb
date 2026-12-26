@@ -19,30 +19,35 @@ class Findings
 
   # numbers: the emails to compare.
   # again: the command that compares one of them again, with NUMBER for its number.
+  # stop: a StopRequest, whose signal stops it between two emails.
   # out: where it writes.
-  def initialize(numbers, again:, out: $stdout)
+  def initialize(numbers, again:, stop:, out: $stdout)
     @numbers = numbers
     @again = again
+    @stop = stop
     @out = out
     @counts = Hash.new(0)
     @different = []
   end
 
   # Yields the number of each email, and takes from the block the way that it came, its
-  # bytes, and what became of it. Then says what it found, however it ends, and returns
-  # the exit status: 0 when every offered patch is as git am has it, 1 when one differs,
-  # and 2 when there is no verdict. What isn't a StandardError, as the signal that stops
-  # it, goes on up.
+  # bytes, and what became of it. Then says what it found, whether it compared them all
+  # or something stopped it, and returns the exit status: 0 when every offered patch is
+  # as git am has it, 1 when one differs, and 2 when there is no verdict.
   def gather
-    @numbers.each { |number| add(number, *yield(number)) }
-    status
+    @numbers.each do |number|
+      email = yield(number)
+      break if @stop.signal
+      add(number, *email)
+    end
+    report
   rescue StandardError => e
-    @out.puts e.full_message(highlight: false)
-    stopped = e
-    status(stopped)
-  ensure
-    report(stopped || $!)
+    @out.puts e.full_message(highlight: false) unless @stop.signal
+    report(e)
   end
+
+  # Says why no email is compared, and returns the exit status.
+  def refuse(why) = report(why: why)
 
   private
 
@@ -56,33 +61,35 @@ class Findings
 
   def applied? = @counts.keys.grep(/the same/).any?
 
-  def status(stopped = nil)
-    return 1 if @different.any?
-    stopped || !applied? ? 2 : 0
-  end
-
-  def report(stopped)
+  # Returns the exit status.
+  def report(error = nil, why: nil)
+    stopped = @stop.signal || described(error)
     @out.puts
     @counts.sort.each { |outcome, count| @out.puts "#{count.to_s.rjust(6)} #{outcome}" }
     @different.each { |email| show(*email) }
     @out.puts "", "To compare one of them again:", @again if @different.any?
-    @out.puts "", "Verdict after #{compared} of #{@numbers.size} emails: #{verdict(stopped)}"
+    @out.puts "", "Verdict after #{compared} of #{@numbers.size} emails: #{verdict(stopped, why)}"
     @out.flush
+    return 1 if @different.any?
+    stopped || !applied? ? 2 : 0
   end
+
+  def described(error) = error && "#{error.class}: #{error.message.split.join(" ")}"
 
   def show(number, way, bytes)
     @out.puts "", "== #{number}, #{way}", bytes.inspect.gsub("\\n", "\n")
   end
 
-  def verdict(stopped)
+  def verdict(stopped, why)
     return interrupted(stopped) if stopped
+    return "none compared. #{why}" if why
     return "#{differing} from git am: #{numbers_listed}" if @different.any?
     return "no offered patch differs from git am." if applied?
     "none is offered and applied, so nothing was compared."
   end
 
-  def interrupted(error)
-    stopped = "stopped by #{error.class}: #{error.message.split.join(" ")}"
+  def interrupted(stopped)
+    stopped = "stopped by #{stopped}"
     return "#{stopped}, not by a disagreement. None differed so far." if @different.empty?
     "#{stopped}, and #{differing} from git am: #{numbers_listed}"
   end

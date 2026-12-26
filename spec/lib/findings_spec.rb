@@ -5,11 +5,13 @@ require_relative "../comparison/findings"
 
 RSpec.describe Findings do
   let(:out) { StringIO.new }
+  # What asks a comparison to stop, with the signal it came with.
+  let(:stop) { Struct.new(:signal).new }
 
   # Compares so many emails, of which the block says what became of each. Returns the
   # exit status.
   def compare(count, &outcome)
-    findings = described_class.new(1..count, again: "compare 1 NUMBER", out: out)
+    findings = described_class.new(1..count, again: "compare 1 NUMBER", stop: stop, out: out)
     findings.gather { |number| [:polled, "email #{number}\n".b, outcome.(number)] }
   end
 
@@ -51,16 +53,32 @@ RSpec.describe Findings do
     )
   end
 
-  it "says how far it got when somebody stops it, and lets the signal end the process" do
-    expect do
-      compare(9) { |number| number < 2 ? "not a patch" : raise(SignalException, "TERM") }
-    end.to raise_error(SignalException)
+  # The signal can have cut short what Git did for that email.
+  it "stops when asked to, and leaves out the email that it was at" do
+    stopped =
+      compare(9) do |number|
+        stop.signal = "SIGTERM" if number == 3
+        number < 3 ? "not a patch" : "offered, and DIFFERENT"
+      end
+    expect(stopped).to eq(2)
     expect(verdict).to eq(
       [
-        "Verdict after 1 of 9 emails: stopped by SignalException: SIGTERM, " \
-          "not by a disagreement. None differed so far.",
+        "Verdict after 2 of 9 emails: stopped by SIGTERM, not by a disagreement. " \
+          "None differed so far.",
       ],
     )
+  end
+
+  it "says SIGINT stopped it when the signal made Git fail" do
+    stopped =
+      compare(9) do |number|
+        next "not a patch" if number < 3
+        stop.signal = "SIGINT"
+        raise IOError, "git am: killed"
+      end
+    expect(stopped).to eq(2)
+    expect(verdict.first).to include("stopped by SIGINT, not by a disagreement.")
+    expect(out.string).not_to include("git am: killed")
   end
 
   it "exits 2 when Git fails on an email, which then was never compared" do
@@ -79,6 +97,19 @@ RSpec.describe Findings do
     expect(verdict).to eq(
       ["Verdict after 2 of 2 emails: none is offered and applied, so nothing was compared."],
     )
+  end
+
+  it "has a verdict too when there is no comparison to make, with why" do
+    findings = described_class.new(1..9, again: "compare 1 NUMBER", stop: stop, out: out)
+    expect(findings.refuse("git send-email is needed.")).to eq(2)
+    expect(verdict).to eq(["Verdict after 0 of 9 emails: none compared. git send-email is needed."])
+  end
+
+  it "says that a signal stopped it, not why it made no comparison, when one came" do
+    stop.signal = "SIGINT"
+    findings = described_class.new(1..9, again: "compare 1 NUMBER", stop: stop, out: out)
+    findings.refuse("Git is odd.")
+    expect(verdict.first).to include("stopped by SIGINT, not by a disagreement.")
   end
 
   it "lists no more emails in a verdict than an issue has room for" do
