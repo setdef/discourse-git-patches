@@ -138,7 +138,9 @@ class Reader
     keeper = program(folder, "keep.rb", SentCommits::KEEPER)
     editor = program(folder, "edit.rb", EDITOR)
     programs = { "GIT_EDITOR" => editor, "SENDMAIL" => "#{keeper} \"#{@email}\"" }
-    @environment = GitClone::ENVIRONMENT.merge(programs, "HOME" => folder)
+    # git config --global writes in this file.
+    home = { "HOME" => folder, "GIT_CONFIG_GLOBAL" => File.join(folder, ".gitconfig") }
+    @environment = GitClone::ENVIRONMENT.merge(programs, home)
     prepare(PREPARE)
   end
 
