@@ -9,7 +9,7 @@ This page is for the forum's admins. The [changelog](../CHANGELOG.md) lists what
 3. In `/var/discourse/containers/app.yml`, change the version in the plugin's line to the newest in the [list of tags](https://github.com/setdef/discourse-git-patches/tags):
 
    ```yaml
-             - git clone --branch v0.2.0 https://github.com/setdef/discourse-git-patches.git
+             - git clone --branch v0.2.1 https://github.com/setdef/discourse-git-patches.git
    ```
 
 4. Rebuild the forum:

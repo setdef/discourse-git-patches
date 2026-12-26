@@ -1,6 +1,13 @@
 # Cutter writes each release's version into these lines before it tags the release,
-# so that the tree of a tag states the tag's version.
+# so that the tree of a tag states the tag's version, and the install and upgrade
+# commands clone the latest release.
 version-files:
   - path: plugin.rb
     before: "# version: "
     after: ""
+  - path: README.md
+    before: "git clone --branch v"
+    after: " https://github.com/setdef/discourse-git-patches.git"
+  - path: docs/upgrade.md
+    before: "git clone --branch v"
+    after: " https://github.com/setdef/discourse-git-patches.git"

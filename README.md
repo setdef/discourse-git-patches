@@ -2,7 +2,7 @@
 
 A [Discourse](https://www.discourse.org/) plugin for forums that take patches by email. People send their commits with [`git send-email`](https://git-scm.com/docs/git-send-email), read each other's diffs in a topic, and apply them with [`git am`](https://git-scm.com/docs/git-am).
 
-[![Discourse Plugin](https://github.com/setdef/discourse-git-patches/actions/workflows/discourse-plugin.yml/badge.svg)](https://github.com/setdef/discourse-git-patches/actions/workflows/discourse-plugin.yml)
+[![CI](https://github.com/setdef/discourse-git-patches/actions/workflows/ci.yml/badge.svg?branch=trunk)](https://github.com/setdef/discourse-git-patches/actions/workflows/ci.yml?query=branch%3Atrunk)
 
 Discourse can turn an email into a topic, but it trims what it takes for signatures and quotations, and that takes the diff out of a patch. Its setting `trim incoming emails` can turn that off, but for every email on the forum, and the diff is then Markdown, in text that people can edit. With this plugin, a patch arrives whole, and other email is trimmed as before:
 
@@ -88,7 +88,7 @@ Back up your forum before you install any plugin.
        - exec:
            cd: $home/plugins
            cmd:
-             - git clone --branch v0.2.0 https://github.com/setdef/discourse-git-patches.git
+             - git clone --branch v0.2.1 https://github.com/setdef/discourse-git-patches.git
    ```
 
    Use the newest version in the [list of tags](https://github.com/setdef/discourse-git-patches/tags).
