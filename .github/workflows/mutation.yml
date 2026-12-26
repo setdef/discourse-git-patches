@@ -1,9 +1,8 @@
 name: Mutation testing
 
-# Mutation testing takes hours, so it runs once a day on trunk, and not for each push.
+# Mutation testing takes hours, so daily.yml starts it once a day on trunk, and no
+# push starts it.
 on:
-  schedule:
-    - cron: "23 7 * * *"
   workflow_dispatch:
 
 permissions:

@@ -106,13 +106,19 @@ Anonymizing an account changes the author that the plugin stored, and leaves nam
 
 CI could test in whatever Discourse is newest, and nobody would have to keep a version up to date. Trunk then turns red when Discourse changes, and a contributor can't tell whether their commit did it. So CI tests in the one Discourse in `.config/discourse.yml`, and a run each day tests in the newest and moves the file when the plugin passes there. It moves the test image with the commit, because Discourse comes to need a newer Ruby or browser than an old image has.
 
-The run is a workflow of its own because the build cop and Cutter judge trunk by CI's runs. GitHub still shows a failed run beside the commit of trunk that it tested, as it does for every workflow.
+The daily run is a workflow of its own because the build cop and Cutter judge trunk by CI's runs. GitHub still shows a failed run beside the commit of trunk that it tested, as it does for every workflow.
 
 The job that commits to trunk uses the run's token, which can't change a workflow file, so the version is in a file of data. GitHub doesn't start a workflow for a commit made with that token, so the job starts CI. It gives GitHub the version of the file that the run started from, and GitHub refuses the commit if somebody has changed the file since. The jobs that run Discourse's code can only read.
 
 When the newest Discourse is the one in the file, the run tests nothing. CI has tested each push there, and Discourse's workflow cancels an older run for the same branch and the same Discourse, which would be CI's.
 
-GitHub runs a schedule from the default branch. If another branch becomes the default, the run tests that branch's plugin, and the file on trunk stays as it is even when the run passes.
+## One schedule that starts the daily checks
+
+Mutation testing and the run in the newest Discourse could each have a schedule. GitHub runs a schedule with the files of the default branch, which is meant to be `stable`, the newest release. Checking out trunk in each job would serve mutation testing, but not the run in the newest Discourse, whose tests run in Discourse's plugin workflow, and that workflow checks out the commit that its run is for. So [daily.yml](../../.github/workflows/daily.yml) alone has the schedule, and starts each check on trunk, which then runs with trunk's workflow files too.
+
+It starts them the same way while trunk is the default branch, so each day tries what `stable` will rely on. Once `stable` is the default, daily.yml runs as the newest release has it: a change to the time or to what it starts waits for a release, and renaming a workflow that it starts breaks the start until then. Each check files an issue when it fails, so nobody has to watch its runs.
+
+The build cop keeps its schedule. It reads CI's runs of trunk and of the release branches from whichever branch it runs on, and takes the newest release's settings from `stable`.
 
 ## A site with no pages from trunk
 
@@ -148,7 +154,7 @@ The README is the exception. RDoculous serves it as `index.html` and as `README_
 
 CI's `site` job builds the site and releases wait for it. Publishing could be one more job of CI that calls RDoculous's workflow, after the release. A failure to publish would then turn CI's run red, and the build cop judges CI's runs. GitHub Pages can fail for a reason that no commit caused, so publishing has its own workflow.
 
-A release's tag starts no build of the site: **Docs site** runs for pushes to trunk, and GitHub starts no workflow at all for a tag made with a run's token. GitHub sends `workflow_run` for some runs that such a token started and not for others, so CI's last job starts the publishing itself. That job's failure leaves CI's run green. After one, start **Docs site** from the Actions tab.
+A release's tag doesn't start a build of the site: **Docs site** runs for pushes to trunk, and GitHub doesn't start any workflow for a tag made with a run's token. GitHub sends `workflow_run` for some runs that such a token started and not for others, so CI's last job starts the publishing itself. That job's failure leaves CI's run green. After one, start **Docs site** from the Actions tab.
 
 A push to trunk publishes too, since it can change the settings. RDoculous's workflow builds from the default branch, so once that is `stable`, a change to the settings reaches the site with the next release. Such a build reads the pages from the release's tag, and what a new release of RDoculous does reaches the site only when somebody changes the pin.
 
@@ -157,6 +163,8 @@ A push to trunk publishes too, since it can change the settings. RDoculous's wor
 The default branch is what a visitor reads, so from 1.0.0 on it should be `stable`, the branch that Cutter keeps at the highest release. Releases have to go on from trunk after that. GitHub refuses a run's own token a tag or a branch at a commit whose workflow files differ from the default branch's, and after a change to a workflow file, every commit on trunk differs until the next release. So CI's `release` job has a GitHub App, which Cutter uses only where GitHub refuses the run's token.
 
 Whoever has the App's private key can push to this repository and change its workflows. So it is a secret of the environment `release`, which only trunk, the release branches, and version tags may use, and no job but `release` uses that environment. A secret of the repository would be readable by every workflow. A new job on one of those branches could name the environment too, and [a spec](../../spec/lib/release_access_spec.rb) fails when one does.
+
+Two commits reach trunk with the run's token and no App: the record of a release, and the Discourse of the daily run. Neither changes a workflow file. Whether GitHub accepts them while trunk's workflow files differ from those on `stable` isn't known. A refused Discourse shows as the `pin` job in the daily run's issue, and gets through after the next release. A refused record makes Cutter file an issue and leave `stable` where it is: write the release's `## [X.Y.Z]` heading in the changelog yourself and push it, and the next run for trunk moves `stable`.
 
 When GitHub refuses the App, as when it isn't installed, Cutter files an issue, and so it does when it gets neither the variable `RELEASE_APP_ID` nor the secret `RELEASE_APP_PRIVATE_KEY`. With only one of the two, or a secret that is no private key, the `release` job only warns, and releases nothing that needs the App.
 

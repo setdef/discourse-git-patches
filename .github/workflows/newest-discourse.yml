@@ -1,14 +1,13 @@
-# Tests the plugin in the newest Discourse each day. When every test passes, that
-# Discourse becomes the one in .config/discourse.yml, which CI tests in. When one
-# doesn't, an issue says so, and the file stays as it is.
+# Tests the plugin in the newest Discourse. daily.yml starts it on trunk each day. When
+# every test passes, that
+# Discourse becomes the one in .config/discourse.yml, which CI
+# tests in. When one doesn't, an issue says so, and the file stays as it is.
 #
 # This has a workflow to itself, because the build cop and Cutter judge trunk by CI's
 # runs, and a change in Discourse must not turn those red.
 name: Newest Discourse
 
 on:
-  schedule:
-    - cron: "37 3 * * *"
   workflow_dispatch:
 
 permissions: {}

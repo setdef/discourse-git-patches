@@ -1,0 +1,41 @@
+# Starts each check that runs once a day, on trunk.
+#
+# GitHub runs a schedule with the files of the default branch. Once stable is the
+# default branch, a check with a schedule of its own would test the newest release, so
+# this workflow has the schedule, and starts each check on trunk.
+name: Daily checks
+
+on:
+  schedule:
+    - cron: "37 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  start:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: gh workflow run mutation.yml --ref trunk --repo "$GITHUB_REPOSITORY"
+      - if: ${{ !cancelled() }}
+        run: gh workflow run newest-discourse.yml --ref trunk --repo "$GITHUB_REPOSITORY"
+      # A check that never started can't file an issue of its own.
+      - if: ${{ !cancelled() }}
+        env:
+          STATUS: ${{ job.status }}
+        run: |
+          if [ "$STATUS" = success ]; then
+            ruby bin/report-check passed "Daily checks"
+          else
+            ruby bin/report-check failed "Daily checks" </dev/null
+          fi
