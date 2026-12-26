@@ -18,7 +18,8 @@ module ::GitPatches
       raise Discourse::NotFound unless patch
 
       send_data PatchFile.new(patch).to_s,
-                type: :text,
+                # pym permit next-line StringLiteral: Rails sends the same type for an empty one
+                type: "text/plain; charset=utf-8",
                 disposition: "inline",
                 filename: "#{post.id}.patch"
     end
