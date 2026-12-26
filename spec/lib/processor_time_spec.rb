@@ -4,9 +4,10 @@ require "rbconfig"
 require_relative "processor_time"
 
 RSpec.describe ProcessorTime do
-  work =
+  let(:work) do
     "t = Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID) + 0.2; " \
       "nil while Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID) < t"
+  end
 
   it "has the time of this process, and of the programs that it runs" do
     expect(described_class.of { eval(work) }).to be_between(0.15, 1) # rubocop:disable Security/Eval
