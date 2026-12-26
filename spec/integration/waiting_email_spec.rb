@@ -54,7 +54,9 @@ RSpec.describe GitPatches::WaitingEmail do
 
   def refused = IncomingEmail.errored.order(:id).pluck(:subject)
 
-  def waiting = IncomingEmail.where(id: described_class.select(:incoming_email_id)).pluck(:subject)
+  def waiting
+    IncomingEmail.where(id: described_class.select(:incoming_email_id)).order(:id).pluck(:subject)
+  end
 
   # Has two patches arrive, of which the second waits.
   def make_one_wait
