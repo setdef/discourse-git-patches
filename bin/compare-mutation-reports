@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Compares the status of each mutant in two runs of bin/stryker-in-discourse, by the
+# Compares the status of each mutant in two runs of bin/pym-in-discourse, by the
 # JSON reports that each left in tmp/mutation. Shows each mutant whose status differs,
 # or that only one of the runs has, and exits 1 if there is one, or if neither run has
 # a mutant.

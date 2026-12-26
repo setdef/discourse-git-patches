@@ -1,0 +1,11 @@
+// For the files that the specs in spec/lib test without Discourse.
+// bin/pym-in-discourse gives pym their paths, and runs it where a mutant can't fill the disk.
+test-runner rspec
+rspec {
+    test-files "spec/lib/**/*_spec.rb"
+}
+// The specs of the mutants that run at once slow one another. With pym's default of 1.5, a
+// mutant that survives could run out of time, and count as caught.
+timeout-factor 5
+reporters clear-text json progress
+andon 0

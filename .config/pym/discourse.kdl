@@ -1,0 +1,14 @@
+// For the files whose specs need Discourse. The paths are relative to Discourse's root.
+// bin/pym-in-discourse gives pym the files' paths, and how many processes run at once:
+// each needs a database, which that script makes.
+test-runner rspec
+rspec {
+    test-files "plugins/discourse-git-patches/spec/integration/**/*_spec.rb" "plugins/discourse-git-patches/spec/requests/**/*_spec.rb" "plugins/discourse-git-patches/spec/services/**/*_spec.rb"
+}
+// The specs take longer in Discourse than the five minutes that pym allows by default.
+green-rabbit-test-timeout-minutes 30
+// The specs of the mutants that run at once slow one another. With pym's default of 1.5, a
+// mutant that survives could run out of time, and count as caught.
+timeout-factor 5
+reporters clear-text json progress
+andon 0

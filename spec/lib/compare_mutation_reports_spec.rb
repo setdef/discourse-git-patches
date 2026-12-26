@@ -30,7 +30,7 @@ RSpec.describe "bin/compare-mutation-reports" do # rubocop:disable RSpec/Describ
       files:
         files.transform_values { |mutants| { language: "ruby", source: "", mutants: mutants } },
     }
-    File.write(File.join(folder, "stryker.config.yml.json"), JSON.generate(report))
+    File.write(File.join(folder, "config.kdl.json"), JSON.generate(report))
     folder
   end
 
@@ -64,9 +64,9 @@ RSpec.describe "bin/compare-mutation-reports" do # rubocop:disable RSpec/Describ
     )
     output, _complaint, status = compare("alone", "together")
     expect(output).to eq(<<~TEXT)
-      stryker.config.yml.json lib/a.rb:2:3 BooleanLiteral false: Killed, then Survived
-      stryker.config.yml.json lib/a.rb:3:3 BooleanLiteral false: none, then Killed
-      stryker.config.yml.json lib/a.rb:4:3 BooleanLiteral false: Killed, then none
+      config.kdl.json lib/a.rb:2:3 BooleanLiteral false: Killed, then Survived
+      config.kdl.json lib/a.rb:3:3 BooleanLiteral false: none, then Killed
+      config.kdl.json lib/a.rb:4:3 BooleanLiteral false: Killed, then none
       3 of 4 mutants differ.
     TEXT
     expect(status.exitstatus).to eq(1)
@@ -77,7 +77,7 @@ RSpec.describe "bin/compare-mutation-reports" do # rubocop:disable RSpec/Describ
     report("together", "lib/a.rb" => [mutant(1, "Killed"), mutant(1, "Survived", mutator: "Regex")])
     output, _complaint, status = compare("alone", "together")
     expect([output.lines.first, status.exitstatus]).to eq(
-      ["stryker.config.yml.json lib/a.rb:1:3 Regex false: Killed, then Survived\n", 1],
+      ["config.kdl.json lib/a.rb:1:3 Regex false: Killed, then Survived\n", 1],
     )
   end
 

@@ -33,7 +33,7 @@ class Container
   }.freeze
 
   # A folder with a limit on its size, for what may write without end.
-  LIMITED = "/limited:rw,exec,mode=1777,size=8g"
+  LIMITED = "/limited:rw,exec,mode=1777,size=2g"
 
   # Runs in the container, before the command that its arguments are.
   SETUP = <<~BASH

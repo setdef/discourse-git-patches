@@ -30,7 +30,7 @@ checks = {
   "specs-in-discourse" => %w[ruby bin/rspec-in-discourse],
   "browser" => %w[ruby bin/browse-in-discourse],
   "upgrade" => %w[ruby bin/rehearse-upgrade],
-  "mutants" => %w[ruby bin/stryker-in-discourse],
+  "mutants" => %w[ruby bin/pym-in-discourse],
 }
 
 if ARGV.intersect?(%w[-h --help])

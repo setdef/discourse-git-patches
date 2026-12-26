@@ -38,7 +38,7 @@ RSpec.shared_examples "a runner of Git's programs" do
 
   # Runs the code a number of times, or for 5 seconds of processor time, whichever ends
   # first, so that a program that nothing stops ends by itself, soon enough that a mutant
-  # which stops nothing still fails its spec before Stryker's limit, however busy the
+  # which stops nothing still fails its spec before pym's limit, however busy the
   # machine. A program that writes 64 KiB each time writes 128 MiB at most. A runner's own
   # limit may be lower, and the shell then keeps it.
   def repeat(code, times: 20_000_000) =

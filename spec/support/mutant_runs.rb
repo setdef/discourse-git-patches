@@ -1,18 +1,18 @@
 # frozen_string_literal: true
 
-# Stryker (for Ruby) runs the specs of several mutants at once, each run in a process
-# that forks from one that has already read Discourse's settings, and gives each run that
-# is going at the same moment another number in STRYKER_MUTATOR_WORKER. Run 0 keeps
-# Discourse's database and Redis database. Each other run takes those of its number, as
-# each process of Discourse's parallel specs does: the copy of the database that
-# bin/stryker-in-discourse makes with Discourse's parallel:clone task, a Redis database
-# after Discourse's, and Discourse's folders for that number.
+# Poka-Yoke Mutation (pym) runs the specs of several mutants at once, each run in a
+# process of its own, and gives each run that is going at the same moment another number
+# in PYM_WORKER. Most of the processes fork from one that has already read Discourse's
+# settings, and has no number. Run 0 keeps Discourse's database and Redis database. Each
+# other run takes those of its number, as each process of Discourse's parallel specs does:
+# the copy of the database that bin/pym-in-discourse makes with Discourse's parallel:clone
+# task, a Redis database after Discourse's, and Discourse's folders for that number.
 #
-# A run that Stryker stops in the middle of an example leaves what it put in Redis for
+# A run that pym stops in the middle of an example leaves what it put in Redis for
 # the next run with its number, so each run starts by emptying it.
 RSpec.configure do |config|
   config.before(:suite) do
-    next unless (worker = ENV["STRYKER_MUTATOR_WORKER"])
+    next unless (worker = ENV["PYM_WORKER"])
     run = Integer(worker, 10)
     if run.positive?
       ENV["TEST_ENV_NUMBER"] = worker

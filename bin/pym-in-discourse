@@ -1,0 +1,190 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Runs Poka-Yoke Mutation (pym) inside Discourse on every file in lib and app: first on
+# the files whose specs need no Discourse, with .config/pym/config.kdl, and then on the
+# others, with .config/pym/discourse.kdl. Exits 1 when a mutant survives, and when a file
+# has no mutant that ran.
+#
+# Usage: ruby bin/pym-in-discourse [--concurrency=N] [FILE...]
+# FILE is the path of a file to mutate, such as lib/git_patches/patch.rb. The default
+# is every file, which takes hours.
+# N is how many mutants' specs run at once, from 1 to 15. The default is as many as the
+# processors, and the memory at the start, have room for.
+# bin/in-discourse says what this needs.
+
+require "fileutils"
+require "json"
+require "optparse"
+require "rbconfig"
+
+VERSION = "0.2.8"
+
+# The SHA-256 of pym's gem for each platform that Discourse's image has.
+SHA256 = {
+  "x86_64" => "6f6ae9042db3b6346f9db35e9e6566e3820be1e1709d56ce8ad7f4bfce7fe07b",
+  "aarch64" => "e46817945f5fc19c081e5a53dd5e6654b5310b2da1a5065595a9e415207af032",
+}.freeze
+
+# What each process may hold, in KiB. Discourse has to have room in it for the 2 GB that
+# Ruby takes to look for keys in 9 MB of digits, as a spec does.
+MEMORY = 4 * 1024 * 1024
+
+# Discourse's specs use Redis's second database, which leaves 15 of its 16 for runs.
+MOST_RUNS = 15
+
+# Runs in the container. A mutant can take a limit off a program that writes without
+# end. So each process here has limits on the size of a file and on its memory, the
+# temporary folder has one on its size, and pym gives each mutant a time. A mutant
+# that writes in the folder it runs in does so in a copy of this plugin, where it can.
+#
+# Each run may hold all the memory that a process may hold, and the temporary folder is in
+# memory, so there are no more runs than the memory has room for beside a full folder. In
+# Discourse, each run after the first needs a database of its own, which Discourse's
+# parallel:clone task copies from the one that bin/in-discourse migrated, and
+# spec/support/mutant_runs.rb connects it to.
+INSTALL_AND_RUN = <<~BASH
+  concurrency=$1; shift
+  case $(uname -m) in
+    #{SHA256.map { |machine, sum| "#{machine}) sum=#{sum} ;;" }.join("\n    ")}
+    *) echo "There is no pym for $(uname -m)" >&2; exit 1 ;;
+  esac
+  gem=pym-#{VERSION}-$(uname -m)-linux.gem
+  echo "Downloading $gem from GitHub" >&2
+  curl -fsSL --max-time 300 -o "/opt/$gem" "https://github.com/setdef/PokaYokeMutation/releases/download/v#{VERSION}/$gem"
+  echo "$sum  /opt/$gem" | sha256sum -c --quiet
+  gem install --local --no-document --silent --install-dir /opt/pym "/opt/$gem"
+  export GEM_PATH="/opt/pym:$(gem env gempath)"
+  export BUNDLE_GEMFILE="$PWD/Gemfile" TMPDIR=/limited
+
+  plugin=$PWD/plugins/discourse-git-patches
+  copy=/limited/plugin
+  mkdir "$copy"
+  tar -C "$plugin" --exclude=./.git --exclude=./tmp --exclude=./coverage -c . | tar -x -C "$copy"
+  if [ -z "$concurrency" ]; then
+    concurrency=$(nproc)
+    limited=$(df --output=size -k /limited | tail -n 1)
+    memory=$(awk -v limited="$limited" '/^MemAvailable:/ { print int(($2 - limited) / #{MEMORY}) }' /proc/meminfo)
+    concurrency=$(( memory < concurrency ? memory : concurrency ))
+    concurrency=$(( concurrency < #{MOST_RUNS} ? concurrency : #{MOST_RUNS} ))
+    concurrency=$(( concurrency > 1 ? concurrency : 1 ))
+  fi
+  ulimit -S -f #{512 * 1024} -d #{MEMORY}
+  failed=0
+  while [ $# -gt 0 ]; do
+    folder=$1 config=$2 files=$3; shift 3
+    echo "== $config, $concurrency at once" >&2
+    if [ "$folder" = copy ]; then
+      folder=$copy
+    elif [ "$concurrency" -gt 1 ]; then
+      bin/rake "parallel:clone[$((concurrency - 1))]"
+    fi
+    (cd "$folder" && rm -rf reports/mutation && /opt/pym/bin/pym verify --config-file "$config" --scope "$files" --concurrency "$concurrency") || failed=1
+    report=$plugin/tmp/mutation/$(basename "$config").json
+    mkdir -p "$(dirname "$report")"
+    cp "$folder/reports/mutation/mutation.json" "$report" || failed=1
+    rm -rf "$folder/reports/mutation"
+    df -h $TMPDIR >&2
+  done
+  exit $failed
+BASH
+
+# Files of this plugin that pym mutates in one run, with one configuration.
+class Verification
+  ROOT = File.expand_path("..", __dir__)
+
+  # config: the configuration's path in this plugin.
+  # files: the paths of the files in this plugin.
+  # folder: the one that pym runs in.
+  # prefix: what the plugin's paths have before them there.
+  def initialize(config, files, folder:, prefix: "")
+    @config = config
+    @files = files
+    @folder = folder
+    @prefix = prefix
+  end
+
+  def any? = @files.any?
+
+  # Returns the folder, the configuration, and the files, as the container takes them.
+  def arguments = [@folder, @prefix + @config, @files.map { |file| @prefix + file }.join(",")]
+
+  # Returns the paths of the files that had a mutant with one of these statuses, as the
+  # report has them.
+  def files_with(*statuses)
+    @files.select { |file| mutants[@prefix + file]&.any? { |it| statuses.include?(it["status"]) } }
+  end
+
+  # Returns the paths of the files that had no mutant that ran.
+  def unverified = @files - files_with("Killed", "Survived", "Timeout")
+
+  # Returns the paths of the files where a mutant survived, or no spec ran its code.
+  def missed = files_with("Survived", "NoCoverage")
+
+  def forget_report = FileUtils.rm_f(report)
+
+  private
+
+  def report = File.join(ROOT, "tmp/mutation", "#{File.basename(@config)}.json")
+
+  # The mutants of each file, by the path that pym had for it.
+  def mutants
+    @mutants ||=
+      JSON.parse(File.read(report)).fetch("files").transform_values { |file| file["mutants"] }
+  rescue Errno::ENOENT
+    {}
+  end
+end
+
+def files(*patterns) = Dir.glob(patterns, base: Verification::ROOT)
+
+# The files whose specs need Discourse. Each other file's specs are in spec/lib.
+IN_DISCOURSE =
+  files(
+    "app/**/*.rb",
+    "lib/tasks/*.rake",
+    "lib/git_patches/{backfill,delivery_extension,drawn_patch,engine,forum_secrets}.rb",
+    "lib/git_patches/{receiver_extension,sandbox,saved_patch}.rb",
+  ).freeze
+
+concurrency = nil
+OptionParser
+  .new("Usage: ruby bin/pym-in-discourse [--concurrency=N] [FILE...]") do |options|
+    options.on("--concurrency=N", Integer, "How many mutants' specs run at once") do |n|
+      concurrency = n
+    end
+  end
+  .parse!
+unless concurrency.nil? || (1..MOST_RUNS).cover?(concurrency)
+  abort "--concurrency takes a number from 1 to #{MOST_RUNS}"
+end
+
+all = files("{lib,app}/**/*.{rb,rake}")
+unknown = ARGV - all
+abort "These aren't files in lib or app:\n#{unknown.join("\n")}" if unknown.any?
+wanted = ARGV.empty? ? all : ARGV.uniq
+
+verifications = [
+  Verification.new(".config/pym/config.kdl", wanted - IN_DISCOURSE, folder: "copy"),
+  Verification.new(
+    ".config/pym/discourse.kdl",
+    wanted & IN_DISCOURSE,
+    folder: ".",
+    prefix: "plugins/discourse-git-patches/",
+  ),
+].select(&:any?)
+verifications.each(&:forget_report)
+
+bash = ["bash", "-euo", "pipefail", "-c", INSTALL_AND_RUN, "pym-in-discourse"]
+in_discourse = File.join(__dir__, "in-discourse")
+arguments = [concurrency.to_s, *verifications.flat_map(&:arguments)]
+passed = system(RbConfig.ruby, in_discourse, *bash, *arguments)
+
+missed = verifications.flat_map(&:missed)
+if missed.any?
+  warn "Run the mutants of the files where one survived again with:"
+  warn "ruby bin/pym-in-discourse #{missed.join(" ")}"
+end
+unverified = verifications.flat_map(&:unverified)
+abort "These files had no mutant that ran:\n#{unverified.join("\n")}" if unverified.any?
+exit(passed)

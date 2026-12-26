@@ -17,13 +17,15 @@ Anyone can check what this project says of itself. [Checks to run](#checks-to-ru
 | Does the plugin do what it should in Discourse, within its budgets of processor time? | `specs-in-discourse` | `ruby bin/rspec-in-discourse` | In CI | 8 |
 | Does a post show what it should in a browser? `tmp/screenshots/index.html` has a picture of each state to look at. | `browser` | `ruby bin/browse-in-discourse` | In CI | 3 |
 | Do posts that each earlier version made survive an upgrade? | `upgrade` | `ruby bin/rehearse-upgrade` | In CI | 3 |
-| Would a spec fail if the code were wrong? | `mutants` | `ruby bin/stryker-in-discourse` | Each day | 240 |
+| Would a spec fail if the code were wrong? | `mutants` | `ruby bin/pym-in-discourse` | Each day | 240 |
 
 `commands` and `compare-sent` need `git send-email`, which some systems have in another package than Git. Every command that has `discourse` in its name, and `upgrade`, need podman or docker, and fetch Discourse and its gems the first time, which takes ten minutes more. `upgrade` also needs the repository's tags. Only one of them runs at a time with one copy of Discourse: another waits, and says so.
 
 Give `bin/compare-with-git-am` a number of emails and a seed to try others: `bundle exec ruby bin/compare-with-git-am 2000 50000`. With `--repository=PATH` it sends the commits of a repository that you have the right to copy, in a clone, and changes nothing there.
 
-To find out whether a spec catches one mutant, give `bin/stryker-in-discourse` the file: `ruby bin/stryker-in-discourse lib/git_patches/patch.rb`. A mutant can take a limit off a program that writes without end, so use it rather than Stryker alone, which fills the disk.
+`mutants` runs [Poka-Yoke Mutation](https://github.com/setdef/PokaYokeMutation), whose command is `pym`. In its output, a mutant is a red rabbit, a spec is a poka-yoke, and a mutant that survived is `FalselyAccepted`, or `NoControls` when no spec ran its code.
+
+To find out whether a spec catches one mutant, give `bin/pym-in-discourse` the file: `ruby bin/pym-in-discourse lib/git_patches/patch.rb`. A mutant can take a limit off a program that writes without end, so use it rather than `pym` alone, which lets such a program fill the disk.
 
 ### When each check runs
 
@@ -58,4 +60,4 @@ A test has passed. These are the ways that it can pass and you can still be wron
 
 **The email was real.** Then it belongs to whoever wrote it, and neither a public archive nor the need for realism is a license to copy it. Invent one that shows the same thing.
 
-**A mutant died of something else.** A full disk, a busy port, or a folder that two runs share fails every spec, and so kills every mutant. `bin/stryker-in-discourse` has another folder for what may fill a disk, and prints how full it is. Each spec makes the folders that it uses, and asks the system for a port.
+**A mutant died of something else.** A full disk, a busy port, or a folder that two runs share fails every spec, and so kills every mutant. `bin/pym-in-discourse` has another folder for what may fill a disk, and prints how full it is. Each spec makes the folders that it uses, and asks the system for a port.
