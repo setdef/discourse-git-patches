@@ -7,7 +7,7 @@ require "rbconfig"
 require "tmpdir"
 
 RSpec.describe "bin/pym-in-discourse" do # rubocop:disable RSpec/DescribeClass
-  script = File.expand_path("../../bin/pym-in-discourse", __dir__)
+  let(:script) { File.expand_path("../../bin/pym-in-discourse", __dir__) }
 
   def run(script, *arguments) = Open3.capture3(RbConfig.ruby, script, *arguments)
 
@@ -46,8 +46,6 @@ RSpec.describe "bin/pym-in-discourse" do # rubocop:disable RSpec/DescribeClass
       add("lib/git_patches/patch.rb", "")
       add("app/jobs/redraw.rb", "")
     end
-
-    define_method(:script) { script }
 
     def add(path, content)
       file = File.join(@folder, path)

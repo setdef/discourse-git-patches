@@ -7,18 +7,20 @@ require "time"
 require "tmpdir"
 
 RSpec.describe "bin/report-check" do # rubocop:disable RSpec/DescribeClass
-  script = File.expand_path("../../bin/report-check", __dir__)
-  run_url = "https://github.com/ada/greeter/actions/runs/7"
-  environment = {
-    "GITHUB_REPOSITORY" => "ada/greeter",
-    "GITHUB_SERVER_URL" => "https://github.com",
-    "GITHUB_RUN_ID" => "7",
-    "GITHUB_SHA" => "0123456789abcdef0123456789abcdef01234567",
-  }
+  let(:script) { File.expand_path("../../bin/report-check", __dir__) }
+  let(:run_url) { "https://github.com/ada/greeter/actions/runs/7" }
+  let(:environment) do
+    {
+      "GITHUB_REPOSITORY" => "ada/greeter",
+      "GITHUB_SERVER_URL" => "https://github.com",
+      "GITHUB_RUN_ID" => "7",
+      "GITHUB_SHA" => "0123456789abcdef0123456789abcdef01234567",
+    }
+  end
 
   # Stands in for GitHub's command. It logs what it is told to do and what it reads, and
   # answers a request for the list of issues with a file.
-  gh = <<~'RUBY'
+  let(:gh) { <<~'RUBY' }
     require "json"
     folder, *arguments = ARGV
     listing = arguments[1] == "list"
@@ -37,7 +39,7 @@ RSpec.describe "bin/report-check" do # rubocop:disable RSpec/DescribeClass
     end
   end
 
-  define_method(:report) do |*arguments, details: ""|
+  def report(*arguments, details: "")
     fake = [RbConfig.ruby, File.join(@folder, "gh.rb"), @folder]
     Open3.capture3(environment, RbConfig.ruby, script, *arguments, *fake, stdin_data: details)
   end

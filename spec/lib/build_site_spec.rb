@@ -8,17 +8,19 @@ require_relative "git_clone"
 require_relative "repository_files"
 
 RSpec.describe "bin/build-site" do # rubocop:disable RSpec/DescribeClass
-  root = RepositoryFiles::ROOT
-  copied = %w[
-    bin/build-site
-    .config/rdoculous/config.kdl
-    .config/rdoculous/Dockerfile
-    .github/workflows/docs.yml
-  ]
+  let(:root) { RepositoryFiles::ROOT }
+  let(:copied) do
+    %w[
+      bin/build-site
+      .config/rdoculous/config.kdl
+      .config/rdoculous/Dockerfile
+      .github/workflows/docs.yml
+    ]
+  end
 
   # Stands in for podman and docker. It logs what it is told to do, and as the site that
   # a run builds, it gives back what the run was given to build.
-  engine = <<~'RUBY'
+  let(:engine) { <<~'RUBY' }
     log, status, *arguments = ARGV
     File.write(log, "#{arguments.join(" ")}\n", mode: "a")
     exit unless arguments.first == "run"

@@ -6,10 +6,10 @@ require "rbconfig"
 require "tmpdir"
 
 RSpec.describe "bin/pin-discourse" do # rubocop:disable RSpec/DescribeClass
-  root = File.expand_path("../..", __dir__)
-  copied = %w[bin/pin-discourse .config/discourse.yml]
-  commit = "0123456789abcdef0123456789abcdef01234567"
-  image = "docker.io/discourse/discourse_test@sha256:#{"ab" * 32}"
+  let(:root) { File.expand_path("../..", __dir__) }
+  let(:copied) { %w[bin/pin-discourse .config/discourse.yml] }
+  let(:commit) { "0123456789abcdef0123456789abcdef01234567" }
+  let(:image) { "docker.io/discourse/discourse_test@sha256:#{"ab" * 32}" }
 
   around do |example|
     Dir.mktmpdir do |folder|
