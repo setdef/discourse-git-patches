@@ -33,8 +33,7 @@ module GitPatches
     def self.key_in?(text, length, keys, column)
       runs = text.scan(/\h{#{length},}/).uniq
       return true if runs.sum { |run| run.size - length + 1 } > LIMIT
-      # pym permit next-line ArithmeticOperator: a start past the last gives a shorter text, which is no key
-      texts = runs.flat_map { |run| (0..run.size - length).map { |start| run[start, length] } }
+      texts = runs.flat_map { |run| run.scan(/(?=(\h{#{length}}))/).flatten }
       texts.each_slice(BATCH).any? { |batch| keys.exists?(column => batch) }
     end
     private_class_method :key_in?
