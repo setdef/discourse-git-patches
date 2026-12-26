@@ -28,7 +28,7 @@ abort ".github/workflows/docs.yml doesn't give the release of RDoculous" unless 
 
 engine = ARGV
 engine = [
-  %w[podman docker].find { installed?(it) } || abort("Needs podman or docker"),
+  %w[podman docker].find { |name| installed?(name) } || abort("Needs podman or docker"),
 ] if engine.empty?
 
 FileUtils.rm_rf([INPUT, SITE])
