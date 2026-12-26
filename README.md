@@ -136,6 +136,8 @@ A change to either one takes a while to reach every post on a forum with many pa
 
 ## Documentation
 
+The [documentation site](https://dgpatches.setdef.com/docs/) has the pages of the newest release.
+
 For people who send, read, or apply patches:
 
 - [Send a patch](docs/send-patches.md): set up `git send-email`, and send a patch, a new version, or a series.

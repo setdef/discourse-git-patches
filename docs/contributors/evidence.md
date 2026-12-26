@@ -44,7 +44,7 @@ To find out whether a spec catches one mutant, give `bin/pym-in-discourse` the f
 
 ## Look at the documentation site
 
-[RDoculous](https://rdoculous.setdef.com/) builds [the site](https://setdef.github.io/discourse-git-patches/) from the pages of the newest release. To build it on your computer, install [mise](https://mise.jdx.dev/), commit your change, and run:
+[RDoculous](https://rdoculous.setdef.com/) builds [the site](https://dgpatches.setdef.com/docs/) from the pages of the newest release. To build it on your computer, install [mise](https://mise.jdx.dev/), commit your change, and run:
 
 ```sh
 bundle exec rake "everything[site]"

@@ -50,6 +50,13 @@ RSpec.describe "bin/build-site" do # rubocop:disable RSpec/DescribeClass
     expect(status.exitstatus).to eq(1)
   end
 
+  it "has search engines list the address that the README links to" do
+    main = "https://dgpatches.setdef.com/docs/"
+    settings = File.read(File.join(root, ".config/rdoculous/config.kdl"))
+    expect(settings).to include(%(\ncanonical-root "#{main}"\n))
+    expect(File.read(File.join(root, "README.md"))).to include("](#{main})")
+  end
+
   it "lists in each audience's section the pages that the README lists for it" do
     readme = File.read(File.join(root, "README.md"))
     ["For people who send, read, or apply patches", "For admins"].each do |audience|

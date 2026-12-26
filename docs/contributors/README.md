@@ -124,9 +124,11 @@ Contributor documentation is hidden rather than left out, because the README and
 
 [mise.toml](../../mise.toml) has RDoculous 0.9.2, the newest release with an app for macOS. A later one builds on Linux and Windows alone, so a contributor on a Mac couldn't build the site that would be published.
 
-## The README has two addresses
+## Two sites, and one address for each page
 
-RDoculous serves a version's README as `index.html` and as `README_md.html`, and each gives itself as its canonical address. A search engine can list both.
+The documentation is at https://dgpatches.setdef.com/docs/, and GitHub Pages has a copy. Both are built with the same settings, whose `canonical-root` has each page of either site give its address at the first, so a search engine lists that one.
+
+The README is the exception. RDoculous serves it as `index.html` and as `README_md.html`, and each gives itself as its canonical address, so a search engine can list both.
 
 ## Questions and corrections
 
