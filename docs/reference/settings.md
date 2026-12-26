@@ -12,11 +12,11 @@ Both are in the site settings, under **Git patches**. An admin can change them a
 | - | - |
 | Default | on |
 | On | The plugin saves the patch in each [patch email](patch-emails.md) that arrives, and shows it on the [post](patch-posts.md). |
-| Off | The plugin does nothing. Discourse trims patches like any other email, pages have no diffs, and patch files answer with 404. |
+| Off | The plugin does nothing, except for patches that were [waiting](patch-emails.md#patches-that-wait) when you turned it off. It still gives each of them to Discourse in its turn. Discourse trims patches like any other email, pages have no diffs, and patch files answer with 404. |
 
 Turning it off doesn't delete any saved patch. Turning it on shows the saved ones again, and doesn't save those of emails that came while it was off. [The task `git_patches:save`](save-task.md) does.
 
-The site settings describe it so: "Save the patch in each incoming email that git am can apply, and show its diff under the post. When off, the plugin does nothing: Discourse trims these emails like any other, shows no diffs, and serves no patch files."
+The site settings describe it so: "Save the patch in each incoming email that git am can apply, and show its diff under the post. When off, Discourse trims these emails like any other, shows no diffs, and serves no patch files. The plugin then does nothing, except to give Discourse the patches that were waiting for one of its limits to be over."
 
 ### `git_patches_serve_files`
 

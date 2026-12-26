@@ -1,6 +1,6 @@
 en:
   site_settings:
-    git_patches_enabled: "Save the patch in each incoming email that git am can apply, and show its diff under the post. When off, the plugin does nothing: Discourse trims these emails like any other, shows no diffs, and serves no patch files."
+    git_patches_enabled: "Save the patch in each incoming email that git am can apply, and show its diff under the post. When off, Discourse trims these emails like any other, shows no diffs, and serves no patch files. The plugin then does nothing, except to give Discourse the patches that were waiting for one of its limits to be over."
     git_patches_serve_files: "Serve each patch as a file for git am, to anyone who can see its post, and show a link and the command that applies it under the diff. The file has the patch author's name and email address."
   git_patches:
     byline: "Author: %{name}"

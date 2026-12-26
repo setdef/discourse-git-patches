@@ -170,7 +170,7 @@ The plugin has two site settings. Both are on by default.
 
 | Setting | While it's off |
 | - | - |
-| `git_patches_enabled` | The plugin does nothing. Diffs and patch files are gone from the forum, and come back when you turn it on. |
+| `git_patches_enabled` | The plugin does nothing, except that patches which were waiting for one of Discourse's limits still get their turn, as ordinary email. Diffs and patch files are gone from the forum, and come back when you turn it on. |
 | `git_patches_serve_files` | Posts have the diff, and don't have the patch file or the command. |
 
 A patch file has the author's email address in it, because the commit needs one, and anyone who can see the post can open the file. If your forum can't publish addresses, turn off `git_patches_serve_files`.

@@ -15,7 +15,7 @@ How the file is written isn't covered, beyond that `git am` can read it. The ord
 
 ### Settings
 
-- **[`git_patches_enabled`](settings.md#git_patches_enabled),** on by default. While it's off, the plugin does nothing to email, pages, or files.
+- **[`git_patches_enabled`](settings.md#git_patches_enabled),** on by default. While it's off, the plugin does nothing to email, pages, or files, with one exception. A patch that was [waiting for one of Discourse's limits](patch-emails.md#patches-that-wait) when the setting was turned off still becomes a post, as ordinary email does, or is refused with an email to its sender.
 - **[`git_patches_serve_files`](settings.md#git_patches_serve_files),** on by default. While it's off, no patch file is served, and no page links to one.
 
 The name, the default, and that meaning are covered. Their descriptions aren't.
