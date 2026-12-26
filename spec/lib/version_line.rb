@@ -1,48 +1,47 @@
 # frozen_string_literal: true
 
-# A line that Cutter writes each release's version into, known by the literal text
-# before the version and after it, as .config/cutter.yml lists them. Cutter isn't a
-# gem to load, and `cutter lint` doesn't look for these lines, so this class follows
-# the rule under Declarations in Cutter's release reference.
+# The line that states the version in a file, as one entry of .config/cutter.yml
+# gives it: the file's path, and the literal text before the version and after it.
+#
+# This class reads such an entry as Cutter does, after its guide "Check a version
+# file", because Cutter isn't a gem and `cutter lint` doesn't look for the line.
+# It knows the one form of entry that this project lists, so that nobody has to
+# follow what Cutter does with its other forms.
 class VersionLine
+  KEYS = %w[path before after].freeze
+  ONE_LINE = /\A[^\r\n]*\z/
   # A version that Cutter can compare with the next one: three numbers, or a
-  # pre-release that Cutter makes, as SemVer, RubyGems, or Python writes it.
+  # pre-release as Cutter writes it.
   NUMBER = "(?:0|[1-9][0-9]*)"
-  READABLE = /\A#{NUMBER}\.#{NUMBER}\.#{NUMBER}(?:(?:-|\.pre\.)beta\.#{NUMBER}|b#{NUMBER})?\z/
+  READABLE = /\A#{NUMBER}\.#{NUMBER}\.#{NUMBER}(?:-beta\.#{NUMBER})?\z/
 
-  # texts: `before`, the text right before the version, `after`, the text right after
-  # it, or an empty one where the version ends its line, and optionally `below`, the
-  # start of the line that this one is looked for under.
-  # optional: whether to look in the whole text when no line starts that way.
-  def initialize(texts, optional: false)
-    @before, @after, @below = texts.values_at("before", "after", "below")
-    @optional = optional
-    ending = @after.empty? ? "\\r?$" : Regexp.escape(@after.b)
-    start = @before.empty? ? "^" : Regexp.escape(@before.b)
-    @pattern = Regexp.new("#{start}([0-9][0-9A-Za-z.+-]*?)#{ending}".b)
+  # Returns the line that the entry gives, or nil for an entry of another form.
+  def self.of(entry)
+    return unless entry.is_a?(Hash) && entry.size == KEYS.size
+    texts = entry.values_at(*KEYS)
+    new(*texts) if texts.grep(ONE_LINE).size == KEYS.size
+  end
+
+  def self.readable?(version) = READABLE.match?(version.to_s)
+
+  attr_reader :path
+
+  # after: the text right after the version, or an empty one where the version ends
+  # its line.
+  def initialize(path, before, after)
+    @path = path
+    @before = before
+    @after = after
+    ending = after.empty? ? "\\r?$" : Regexp.escape(after.b)
+    start = before.empty? ? "^" : Regexp.escape(before.b)
+    @pattern = Regexp.new("#{start}(?!#{ending})([0-9][0-9A-Za-z.+-]*?)#{ending}".b)
   end
 
   # Returns what the first such line of the text states as the version, or nil.
-  def stated(text) = section(text.b)[@pattern, 1]
+  def stated(text) = text.b[@pattern, 1]
 
   # Returns the line with the version in it, for a person to read.
   def example(version)
-    place = @after.empty? ? " at the end of a line" : ""
-    under = @below ? ", below the line that starts with `#{@below}`" : ""
-    "`#{@before}#{version}#{@after}`#{place}#{under}"
-  end
-
-  private
-
-  # A section ends at the next line that is indented as its first one is, and
-  # starts with the same character.
-  def section(text)
-    return text unless @below
-    lines = text.lines
-    heading = @below.b.lstrip
-    first = lines.index { |line| line.lstrip.start_with?(heading) }
-    return @optional ? text : "" unless first
-    boundary = lines[first][/\A[ \t]*/] + heading[0]
-    lines.drop(first + 1).take_while { |line| !line.start_with?(boundary) }.join
+    "`#{@before}#{version}#{@after}`#{" at the end of a line" if @after.empty?}"
   end
 end
