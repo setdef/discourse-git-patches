@@ -22,6 +22,7 @@ executables = Dir.glob("bin/*", base: ROOT)
 checks = {
   "lint" => [*BUNDLED, "rubocop", "."],
   "format" => [*BUNDLED, "stree", "check", "Gemfile", *ruby_files, *executables],
+  "site" => %w[ruby bin/build-site],
   "commands" => %w[ruby bin/run-documented-commands],
   "specs" => [*BUNDLED, "rspec", "spec/lib"],
   "compare" => [*COMPARE, "2000"],

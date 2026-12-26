@@ -1,0 +1,30 @@
+// The settings of the documentation site at
+// https://setdef.github.io/discourse-git-patches/, which RDoculous builds from
+// the newest release. This file, as trunk has it, applies to that release.
+// docs/contributors/README.md says why each choice is what it is.
+name "discourse-git-patches"
+theme "folio"
+
+versions "latest"
+root "latest"
+canonical-root "https://setdef.github.io/discourse-git-patches/"
+
+// AGENTS.md and CLAUDE.md are instructions for AI agents, and nobody who uses
+// the plugin calls its Ruby.
+exclude "AGENTS.md" "CLAUDE.md" "lib" "sig"
+
+// Hidden rather than excluded, because pages link to them, and a link to an
+// excluded page fails the build.
+hide "CONTRIBUTING.md" "docs/contributors" "docs/decisions"
+
+section "Start here" path="README.md"
+
+// RDoculous lists a section's pages by the paths of their files, after its
+// groups. Each group is here to put first the page that its readers need first.
+section "For people who send, read, or apply patches" path="docs/{send-patches,apply-patches,patch-posts,patches-not-offered}.md" {
+    group "Sending" path="send-patches.md"
+}
+section "For admins" path="docs/{set-up-category,check-senders,take-down,earlier-posts,upgrade}.md" {
+    group "Setting up" path="set-up-category.md"
+}
+section "The project"

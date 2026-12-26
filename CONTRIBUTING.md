@@ -19,6 +19,7 @@ Write its name as discourse-git-patches; the Ruby module is `GitPatches`, and it
 The project practices trunk-based development.
 
 - **Run the tests** with `BUNDLE_PATH` set to a folder outside the repository: `bundle exec rspec spec/lib` for the specs that need no Discourse, and `bin/rspec-in-discourse` for every spec, inside Discourse's test image.
+- **Build the documentation site** with `ruby bin/build-site` after you commit a change to a Markdown file, to a file that one links to, or to the site's settings. [Evidence](docs/contributors/evidence.md#look-at-the-documentation-site) says what it needs.
 - **Check code or tests that behave differently on Windows, on Windows.** This covers anything that reads `File::ALT_SEPARATOR` or `Gem.win_platform?`, and anything that depends on paths, line endings, `fork`, or signals.
 - **Check a change to `.github/workflows/*.yml`** by loading the file with `YAML.safe_load_file` and running each changed `run:` string exactly as YAML parsed it.
 - **When the push is refused because `trunk` moved,** read the diff, rebase, run the gate again if risky, and push again. Read the diff every time, even when the incoming commit messages look unrelated: two changes can rebase cleanly and still break each other.
@@ -97,7 +98,7 @@ This plugin turns email from strangers into posts and files, so treat every head
 
 ## Quality gates
 
-`bundle exec rubocop .`, `bundle exec stree check Gemfile $(git ls-files '*.rb' '*.rake' '*.thor')`, and the tests run the quality gates. Every change has to pass all of them, with zero errors and zero warnings. Their thresholds only ever go up. When a change fails a gate, fix the change; never lower a threshold, turn off a check, or exclude code to get it through.
+`bundle exec rubocop .`, `bundle exec stree check Gemfile $(git ls-files '*.rb' '*.rake' '*.thor')`, `ruby bin/build-site`, and the tests run the quality gates. Every change has to pass all of them, with zero errors and zero warnings. Their thresholds only ever go up. When a change fails a gate, fix the change; never lower a threshold, turn off a check, or exclude code to get it through.
 
 Coverage is 100% for each file, on every system CI tests. A test skipped on one system can drop that system's branch coverage below 100% and turn its job red, even though every test passes. Never skip a test on one system to make it pass. Pass the system-dependent value in, such as a path separator or a platform flag, so the test runs everywhere.
 

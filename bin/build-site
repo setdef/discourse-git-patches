@@ -1,0 +1,26 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Builds the documentation site into tmp/site: the site as it is published, from
+# the newest release, and in tmp/site/trunk the pages of the commit that HEAD
+# points to, so that a page that would stop a later release's site fails now.
+# Exits 1 if the build fails. docs/contributors/evidence.md says more.
+#
+# Usage: ruby bin/build-site [RDOCULOUS...]
+# RDOCULOUS is the command that runs RDoculous. The default is the release in
+# mise.toml.
+
+ROOT = File.expand_path("..", __dir__)
+PUBLISHED = /^versions "latest"$/
+CHECKED = 'versions "latest-and-trunk"'
+COPY = "tmp/site-settings.kdl"
+
+settings = File.read(File.join(ROOT, ".config/rdoculous/config.kdl"))
+
+Dir.mkdir(File.join(ROOT, "tmp")) unless Dir.exist?(File.join(ROOT, "tmp"))
+File.write(File.join(ROOT, COPY), settings.sub(PUBLISHED, CHECKED))
+
+rdoculous = ARGV.empty? ? %w[mise exec -- rdoculous] : ARGV
+built = system(*rdoculous, "build", "--config", COPY, "--output", "tmp/site", chdir: ROOT)
+abort "#{rdoculous.first} didn't start. Install mise: https://mise.jdx.dev/" if built.nil?
+exit(built)

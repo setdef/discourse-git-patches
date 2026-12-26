@@ -102,6 +102,32 @@ Anonymizing an account changes the author that the plugin stored, and leaves nam
 
 `git am` takes patches with no diffstat, in attachments, and in forms that `git format-patch` never writes. An email with a diff in it can also be people talking about one, and offering a review as somebody's commit is worse than leaving a patch to Discourse. A diffstat between a `---` line and a `diff --git` line is the cheapest sign that a program wrote the email.
 
+## A site with no pages from trunk
+
+The documentation site has the pages of the newest release and nothing else, so a page that trunk changes waits for the next release. Trunk's pages describe code that nobody can install by version, and a site that has them too needs its readers to notice which they are on. The release's pages say what the plugin that the install command clones does.
+
+The cost is that a forum that has to stay on an older release reads that release's pages on GitHub, at its tag. RDoculous can keep the pages of each minor version, but only beside trunk's.
+
+The settings file is trunk's, and it applies to the release's files. So a path in it has to suit both, and leaving a file out can break a link in a release that is already tagged. A release can't be edited, so `bin/build-site` builds the release with your settings, and your commit beside it.
+
+## Folders in the sidebar
+
+RDoculous lists a section's pages in the order of their files' paths, after its groups, and shows each group as a folder. The page that senders need first and the one that admins need first are each a group of one, which a reader on another page has to open. The other orders either put pages before the ones that their readers need first, split the two audiences into more sections than the README has, or rename published files, which breaks the links that installed forums and the changelog have to them.
+
+A new page for one of the audiences goes in that section's list in the settings file. Its name decides where in the section it lands.
+
+## Pages that are on the site and not in the sidebar
+
+Contributor documentation is hidden rather than left out, because the README and other pages link to it, and RDoculous stops the build at a link to a page that isn't there.
+
+## An older RDoculous than the newest
+
+[mise.toml](../../mise.toml) has RDoculous 0.9.2, the newest release with an app for macOS. A later one builds on Linux and Windows alone, so a contributor on a Mac couldn't build the site that would be published.
+
+## The README has two addresses
+
+RDoculous serves a version's README as `index.html` and as `README_md.html`, and each gives itself as its canonical address. A search engine can list both.
+
 ## Questions and corrections
 
 Ask in the [discourse-git-patches category](https://forum.setdef.com/c/discourse-git-patches), or say there that this page is wrong.
