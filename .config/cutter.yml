@@ -8,6 +8,9 @@ version-files:
   - path: README.md
     before: "git clone --branch v"
     after: " https://github.com/setdef/discourse-git-patches.git"
-  - path: docs/upgrade.md
+  - path: docs/how-to/accept-patches.md
+    before: "git clone --branch v"
+    after: " https://github.com/setdef/discourse-git-patches.git"
+  - path: docs/how-to/upgrade.md
     before: "git clone --branch v"
     after: " https://github.com/setdef/discourse-git-patches.git"

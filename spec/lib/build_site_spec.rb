@@ -98,13 +98,20 @@ RSpec.describe "bin/build-site" do # rubocop:disable RSpec/DescribeClass
     expect(File.read(File.join(root, "README.md"))).to include("](#{main})")
   end
 
-  it "lists in each audience's section the pages that the README lists for it" do
-    readme = File.read(File.join(root, "README.md"))
+  it "has a section for each heading of the how-to guides, with the pages listed there" do
+    index = File.read(File.join(root, "docs/how-to/README.md"))
     settings = File.read(File.join(root, ".config/rdoculous/config.kdl"))
-    ["For people who send, read, or apply patches", "For admins"].each do |audience|
-      listed = readme[/^#{audience}:\n\n((?:- .*\n)+)/, 1].scan(%r{\]\(docs/([\w-]+)\.md\)}).flatten
-      section = settings[/^section "#{audience}" path="docs\/\{([^}]+)\}\.md"/, 1].split(",")
-      expect(section).to match_array(listed)
+    headings = index.split(/^## /).drop(1)
+    sections = settings.scan(/^section "([^"]+)" path="([^"]+)"/).to_h
+    expect(sections.keys & headings.map { |text| text.lines.first.chomp }).to have_attributes(
+      size: 4,
+    )
+    headings.each do |text|
+      listed = text.scan(/^- \[[^\]]+\]\(([^)]+)\)/).flatten
+      paths = listed.map { |link| File.expand_path("/docs/how-to/#{link}").delete_prefix("/") }
+      pattern = sections.fetch(text.lines.first.chomp)
+      expect(paths).to all(satisfy { |path| File.fnmatch?(pattern, path, File::FNM_EXTGLOB) })
+      expect(pattern.count(",") + 1).to eq(paths.size)
     end
   end
 end

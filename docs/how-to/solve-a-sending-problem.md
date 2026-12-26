@@ -1,0 +1,44 @@
+# How to find out what became of a patch you sent
+
+This guide helps you when a patch that you sent has no topic, or has a topic with no diff. Start from what you see.
+
+## You got an email that says "Email issue"
+
+Discourse refused your patch. The subject has the reason:
+
+| The subject has | What to do |
+| - | - |
+| Reply Not Allowed | Git sent the patch as an answer to another. [Send it again](send-another-version.md#send-the-same-version-again) with `--no-thread`. |
+| Posting error | The email says what is wrong. Most often, another topic has the title, or the title has fewer than 15 characters. Send the patch with `-v2`, or give the commit a longer summary. |
+| Insufficient Trust Level | Your account may not start topics by email yet. Ask the forum's staff. |
+| Invalid Access | The category doesn't take email from people with no account. Sign up with the address that you send from, and send the patch again. If you have an account, send from its address, or ask the staff whether you may post in the category. |
+| Unknown To: Address | The address isn't one that the forum takes email at. Check `git config sendemail.to`. |
+| Auto Generated Reply | The email came through a mailing list, or from an address such as `noreply@`. Send it from your address, straight to the forum. |
+| Too Many Recipients | The email is to more people than the forum allows, which is 10 by default. Git may have added some from the commit. Send it with `--suppress-cc=all`. |
+
+[What Discourse does with email](../reference/discourse-and-email.md#emails-that-discourse-refuses) has the other reasons.
+
+## There is no topic, and no answer
+
+1. Look in your spam folder for an answer from the forum. Discourse sends one a day for each kind of problem, so a second refused patch can go without.
+2. Wait ten minutes. Some forums fetch their email every few minutes.
+3. If you sent a series and have an account, compare the topics with what you sent. Discourse [drops patches that follow each other within 15 seconds](send-a-patch.md#send-a-series). Send the ones that are missing again.
+4. Ask the forum's staff. They can see whether the patch waits for a moderator, and they have [a guide for this](help-a-sender.md).
+
+## The topic says that the patch can't be offered
+
+The line under your message starts with "This email has a patch that can't be offered here", and goes on with the reason. Find the reason in [Messages](../reference/messages.md#reasons-that-a-patch-isnt-offered), which says what to do about each. The most common one is about characters that Discourse may have changed. Send the patch again without them:
+
+```sh
+git send-email --transfer-encoding=quoted-printable --subject-prefix="PATCH RESEND" -1
+```
+
+## The topic has a diff, and no command under it
+
+Nothing is wrong. That forum shows diffs, and doesn't serve patch files.
+
+## The topic has your message, and nothing under it
+
+The forum took your email for an ordinary one. Check it against [what a forum doesn't take for a patch](send-a-patch.md#what-a-forum-doesnt-take-for-a-patch), and send the commit with `git send-email`.
+
+If the email was in order, the forum may have the plugin turned off. Ask its staff.

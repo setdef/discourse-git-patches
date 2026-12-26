@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "yaml"
 require_relative "markdown_links"
 
 RSpec.describe "The files of this repository" do # rubocop:disable RSpec/DescribeClass
@@ -21,7 +22,11 @@ RSpec.describe "The files of this repository" do # rubocop:disable RSpec/Describ
   it "has links to check" do
     links = linking.flat_map { |path, text| MarkdownLinks.new(path, text, files).all }
     expect(links.size).to be > 50
-    expect(linking.keys).to include("README.md", "docs/upgrade.md", "config/locales/server.en.yml")
+    expect(linking.keys).to include(
+      "README.md",
+      "docs/how-to/upgrade.md",
+      "config/locales/server.en.yml",
+    )
   end
 
   # A release dates the entries under Unreleased as they are, and nobody may edit them after.
@@ -42,6 +47,30 @@ RSpec.describe "The files of this repository" do # rubocop:disable RSpec/Describ
     page = [*fixed, *moving].map { |link| "[x](#{link})" }.join(" ")
     expect(MarkdownLinks.new("a.md", page, {}).moving).to eq(moving)
   end
+
+  %w[tutorials how-to reference explanation].each do |kind|
+    it "lists each page in docs/#{kind} on that folder's index page" do
+      pages =
+        files.keys.filter_map { |path| path[%r{\Adocs/#{kind}/(.+\.md)\z}, 1] } - ["README.md"]
+      index = MarkdownLinks.new("", files["docs/#{kind}/README.md"], files).all
+      expect(pages).not_to be_empty
+      expect(index).to include(*pages)
+      expect(files["docs/README.md"]).to include("](#{kind}/README.md)")
+    end
+  end
+
+  # The messages without their tags and the names that are put into them.
+  it "has every message of the plugin in the reference" do
+    reference = files.filter_map { |path, text| text if path.start_with?("docs/reference/") }.join
+    english = YAML.safe_load(files["config/locales/server.en.yml"])["en"]
+    messages =
+      leaves(english).map { |text| text.gsub(/<[^>]*>/, "").gsub(/{{setting:(\w+)}}/, '`\1`') }
+    parts = messages.flat_map { |text| text.split(/%{\w+}/).map { |part| part[/\w.*[\w:.]/] } }
+    expect(parts.size).to be > 15
+    expect(parts.reject { |part| reference.include?(part) }).to eq([])
+  end
+
+  def leaves(value) = value.is_a?(Hash) ? value.values.flat_map { leaves(it) } : [value]
 
   files.each do |path, text|
     it("has nobody's address, and no one's home folder, in #{path}") do

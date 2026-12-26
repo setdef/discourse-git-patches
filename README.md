@@ -76,7 +76,7 @@ The commit in Cy's clone has Ada Example as its author and Cy as its committer.
 
 If your forum stays on Discourse 2026.12.0-latest, install v0.2.1 of the plugin, not the newest.
 
-The plugin finds a patch in the plain text of an email, as `git send-email` sends it, and not in attachments. [What a patch's post shows](docs/patch-posts.md#known-limits) lists its other limits.
+The plugin finds a patch in the plain text of an email, as `git send-email` sends it, and not in attachments. [What a patch's post shows](docs/reference/patch-posts.md#known-limits) lists its other limits.
 
 ## Installation
 
@@ -119,9 +119,9 @@ The plugin is on as soon as the forum is rebuilt.
    git send-email --to=patches@forum.example.com -1
    ```
 
-   If no topic appears, look for the email in the admin pages under "Email logs": the "Rejected" log has the reason that Discourse refused it. If a topic appears with no diff, [find out why](docs/patches-not-offered.md).
+   If no topic appears, look for the email in the admin pages under "Email logs": the "Rejected" log has the reason that Discourse refused it. If a topic appears with no diff, [find out why](docs/reference/messages.md#reasons-that-a-patch-isnt-offered).
 
-Then tell people where to send patches, and link them to [Send a patch](docs/send-patches.md). [Set up a category for patches](docs/set-up-category.md) has the other choices, such as whether a series of patches is one topic.
+Then tell people where to send patches, and link them to [Send a patch](docs/how-to/send-a-patch.md). [Set up a category for patches](docs/how-to/accept-patches.md) has the other choices, such as whether a series of patches is one topic.
 
 ## Settings
 
@@ -140,18 +140,18 @@ The [documentation site](https://dgpatches.setdef.com/docs/) has the pages of th
 
 For people who send, read, or apply patches:
 
-- [Send a patch](docs/send-patches.md): set up `git send-email`, and send a patch, a new version, or a series.
-- [Apply a patch](docs/apply-patches.md): the command under the diff, what to check in the commit it makes, and what to do when it fails.
-- [What a patch's post shows](docs/patch-posts.md): which emails become patches, what each part of the post is, and the plugin's known limits.
-- [When a patch isn't offered](docs/patches-not-offered.md): each reason that a post can give, and how to fix it.
+- [Send a patch](docs/how-to/send-a-patch.md): set up `git send-email`, and send a patch, a new version, or a series.
+- [Apply a patch](docs/how-to/apply-a-patch.md): the command under the diff, what to check in the commit it makes, and what to do when it fails.
+- [What a patch's post shows](docs/reference/patch-posts.md): which emails become patches, what each part of the post is, and the plugin's known limits.
+- [When a patch isn't offered](docs/reference/messages.md#reasons-that-a-patch-isnt-offered): each reason that a post can give, and how to fix it.
 
 For admins:
 
-- [Set up a category for patches](docs/set-up-category.md): who may send patches, how series are posted, and review before posting.
+- [Set up a category for patches](docs/how-to/accept-patches.md): who may send patches, how series are posted, and review before posting.
 - [Check who sends your forum's email](docs/check-senders.md): stop forged email, and answer the two warnings on your dashboard.
-- [Save the patches of earlier posts](docs/earlier-posts.md): the `git_patches:save` task, for email that arrived before the plugin. Read it before you run the task, because you can't undo it.
-- [Take a patch down](docs/take-down.md): remove a patch or its author's address, and what happens when you anonymize an account.
-- [Upgrade](docs/upgrade.md): how to upgrade, and what happens by itself after an upgrade from v0.1.0 or v0.1.1.
+- [Save the patches of earlier posts](docs/how-to/save-earlier-patches.md): the `git_patches:save` task, for email that arrived before the plugin. Read it before you run the task, because you can't undo it.
+- [Take a patch down](docs/how-to/take-down-a-patch.md): remove a patch or its author's address, and what happens when you anonymize an account.
+- [Upgrade](docs/how-to/upgrade.md): how to upgrade, and what happens by itself after an upgrade from v0.1.0 or v0.1.1.
 
 The [changelog](CHANGELOG.md) lists what changed in each version, and the [latest release](https://github.com/setdef/discourse-git-patches/releases/latest) has its notes. [docs/contributors/](docs/contributors/) is for people who change the plugin.
 

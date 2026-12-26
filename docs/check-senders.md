@@ -1,82 +1,47 @@
-# Check who sends your forum's email
+# How to check who sends your forum's email
 
-Anyone can write any address in the From line of an email. Discourse posts an email as the member whose address is there, so a forum that checks nothing can be made to post as one of its members, its admins included.
+This guide is for an admin whose dashboard says one of these:
 
-This page is for the forum's admins. If a warning on your dashboard brought you here, start with the section on it:
+- Discourse isn't checking who sends email to the forum. [Have Discourse go by your mail server's check](#have-discourse-go-by-your-mail-servers-check), or [ignore the warning](#if-something-else-refuses-forged-email) if something else refuses forged email.
+- Discourse skips the check for a category. Go to [If a category mirrors a mailing list](#if-a-category-mirrors-a-mailing-list).
 
-- [Discourse isn't checking who sends email](#discourse-isnt-checking-who-sends-email)
-- [A category that mirrors a mailing list skips the check](#a-category-that-mirrors-a-mailing-list-skips-the-check)
+Anyone can write any address in the `From:` line of an email. Until Discourse checks, it posts such an email as the member whose address it is, even an admin's. Mail servers can tell most forged addresses with a check called DMARC, and Discourse can go by what your mail server found.
 
-## How senders are checked
+## Have Discourse go by your mail server's check
 
-A mail server checks the sender of an email with DMARC, a standard that uses records which the owner of the sender's domain publishes. The result is pass, fail, or neither: neither is what an email has when its domain publishes no DMARC record. DMARC is about the domain. It can tell you that an email came from `example.com`, and it leaves the part before the @ to whoever runs that domain's email.
+1. Find out what your mail server calls itself. [Discourse's guide](https://meta.discourse.org/t/134358) has the names that some mail services use. For another server, look in an email:
 
-Discourse does no such check itself. Two things can act on one:
-
-- **A mail server in front of Discourse** can refuse a forged email, so that Discourse never gets it.
-- **Discourse** can read the result that a mail server wrote in the email, in a header called `Authentication-Results`, and hold the email for review when the result is fail. It does that only when the site setting `email in authserv id` has that server's name.
-
-## Discourse isn't checking who sends email
-
-You see this warning while `email in` is on, a category has an incoming address, and `email in authserv id` is empty. What to do depends on how email reaches your forum.
-
-### With direct delivery
-
-With direct delivery, the mail receiver that you run is the server to refuse forged email, before Discourse gets it. Discourse can't tell whether it does, so you see the warning either way.
-
-1. Make sure that your mail receiver refuses email that fails DMARC. Discourse's guide to [direct delivery](https://meta.discourse.org/t/configure-direct-delivery-incoming-email-for-self-hosted-sites/49487) is the place to look for how.
-2. Find the check named `git_patches_unchecked_senders` on the "Problem checks" page of the admin site, and ignore it there.
-
-### With POP3 polling, or another mail server
-
-Give Discourse the name of the server that checks your email.
-
-1. Find the name. Look for your provider in Discourse's [guide to the setting](https://meta.discourse.org/t/134358). If it isn't there, look in an email that reached your forum:
-
-   1. Send an email to your category's address from an account with a large email provider.
-   2. Open the post it made, and choose the envelope icon beside the date.
-   3. In the raw email, find the `Authentication-Results` header that has `dmarc=` in it. The name is the text before the first semicolon, which is `mx.mail.example` in this one:
+   1. From an outside address at a large mail provider, send an email to a category of your forum.
+   2. Open the post that it made, select the envelope beside the date, and choose **Raw**.
+   3. Find the line that starts with `Authentication-Results:` and has `dmarc=` in it or in the lines after it. The name is the text up to the first semicolon, which is `mx.mail.example` here:
 
       ```text
       Authentication-Results: mx.mail.example; dkim=pass header.d=example.com;
        spf=pass smtp.mailfrom=ada@example.com; dmarc=pass header.from=example.com
       ```
 
-2. Put that name in the site setting `email in authserv id`, exactly as it is in the header, with the same capital letters.
-3. Send another email, and check that its header has the name you put in the setting.
+   If there is no such line, your mail server doesn't check. Discourse's [mail receiver](https://github.com/discourse/mail-receiver) does by default, so rebuild one that is old. For another server, turn on its DMARC check, or ask your provider to. Then start again. Until then, you can [have staff approve patches](how-to/accept-patches.md#have-staff-approve-patches).
+
+2. In the site settings, enter the name in `email_in_authserv_id`, exactly as the line has it, with the same capital letters.
+
+3. Send another email, and check that its `Authentication-Results:` line has the name that you entered.
 
 > [!WARNING]
-> A wrong name fails silently. Discourse ignores results under any other name, so it holds nothing for review, and the warning on your dashboard goes away as it does with the right one.
+> A wrong name fails silently. Discourse ignores results under any other name, because a sender can write such a line too. It then never holds an email for review, and the warning goes from your dashboard as it does with the right name.
 
-If no email that reaches your forum has an `Authentication-Results` header with `dmarc=` in it, then your mail server checks nothing that Discourse can read. Ask your provider to check DMARC, or have your email go through one that does. Until then, you can [have staff approve patches](set-up-category.md#review-before-posting), which holds no email in the name of an admin or a moderator.
+From now on, an email that fails the check waits in the review queue, with the reason that it failed a DMARC check. An email that passes is posted as before, and so is one whose domain publishes nothing to check against. [About who a patch is from](explanation/senders.md#what-the-check-stops-and-what-it-doesnt) says what else the check doesn't stop.
 
-## A category that mirrors a mailing list skips the check
+## If something else refuses forged email
 
-You see this warning when `email in authserv id` has a name, and a category with an incoming address has "Category mirrors a mailing list" turned on. Discourse skips the check for email sent to such a category. It skips other checks there too, such as whether the sender may post in the category, and whether the email is marked as spam.
+Your mail server may refuse email that fails DMARC before Discourse gets it. Discourse can't see that, so it warns you either way. Open **Admin > Problem checks**, find `git_patches_unchecked_senders`, and ignore it.
 
-Choose one:
+## If a category mirrors a mailing list
 
-- **Turn off "Category mirrors a mailing list"** for the category, if it isn't the copy of a mailing list. [Set up a category for patches](set-up-category.md#series-of-patches) explains what that changes for a series of patches.
-- **Have the mailing list's server, or yours, refuse forged email** before it reaches Discourse. Then ignore the check named `git_patches_mirror_skips_sender_check` on the "Problem checks" page of the admin site.
-- **[Have staff approve topics and replies](set-up-category.md#review-before-posting)**, and ignore the check. That holds no email in the name of an admin or a moderator.
-- **Accept that someone could post as a member there**, and ignore the check.
+Discourse never checks the senders of email to a category that has **Category mirrors a mailing list** turned on, whatever `email_in_authserv_id` has. It skips other checks there too, such as whether the sender may post, and whether the email is spam. Choose one:
 
-## What happens to email that fails
+- **Turn off the mirror,** on the **Settings** tab of the category, if the category isn't the copy of a mailing list. If you turned it on so that the patches of a series arrive, [there is another way](how-to/accept-patches.md#let-a-series-arrive-whole).
+- **Have your mail server, or the mailing list's, refuse forged email** before it gets to Discourse.
+- **[Have staff approve patches](how-to/accept-patches.md#have-staff-approve-patches).** That doesn't hold an email in the name of an admin or a moderator.
+- **Accept that someone could post as a member there.**
 
-| Email | What Discourse does with a result of fail |
-| - | - |
-| To a category, or a reply in one | Holds it for review, with the reason that it failed a DMARC check |
-| To a group's inbox, or any private message | Refuses it, and tells the sender nothing |
-| To a category that mirrors a mailing list | Posts it |
-
-With a name in the setting, Discourse also holds an email for review when it would post in the name of someone other than the From line has. It does so for some email that comes by way of a mailing list, where the From line has the list's address and another header has the sender's.
-
-[Set up a category for patches](set-up-category.md#review-before-posting) says what the review queue shows of a patch.
-
-## What the check doesn't stop
-
-With the right name in `email in authserv id`, Discourse still posts email to a category that mirrors a mailing list, and these:
-
-- **Email with no result of fail.** Discourse accepts an email with a result other than fail, such as none or a temporary error, or with no result at all. So anyone can forge an address at a domain that publishes no DMARC record.
-- **Email from someone else at the same domain**, when that domain's servers let one person send as another.
-- **A patch that credits someone else.** A patch can have an author other than its sender, and nobody checks the author. The author line under a post has the name in the patch. [Apply a patch](apply-patches.md#read-the-commit) says what to rely on instead.
+After any but the first, find `git_patches_mirror_skips_sender_check` in **Admin > Problem checks**, and ignore it.

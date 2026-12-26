@@ -128,11 +128,17 @@ The cost is that a forum that has to stay on an older release reads that release
 
 The settings file is trunk's, and it applies to the release's files. So a path in it has to suit both, and leaving a file out can break a link in a release that is already tagged. A release can't be edited, so `bin/build-site` builds the release with your settings, and your commit beside it.
 
-## Folders in the sidebar
+## Four kinds of page, and more sections than that
 
-RDoculous lists a section's pages in the order of their files' paths, after its groups, and shows each group as a folder. The page that senders need first and the one that admins need first are each a group of one, which a reader on another page has to open. The other orders either put pages before the ones that their readers need first, split the two audiences into more sections than the README has, or rename published files, which breaks the links that installed forums and the changelog have to them.
+The user documentation follows [Diátaxis](https://diataxis.fr/): a page is a tutorial, a how-to guide, reference, or explanation, and its folder says which. A page for each audience would be the obvious shape for a plugin with three of them. But the same page would then teach, instruct, and describe, and somebody in the middle of one of these has no use for the others.
 
-A new page for one of the audiences goes in that section's list in the settings file. Its name decides where in the section it lands.
+The audiences come back in the sidebar, where the how-to guides have a section for each heading of [their index](../how-to/README.md). One section with a group for each audience would keep the guides together. RDoculous shows a group as a folder, and a reader would have to open it to see that there is a guide.
+
+RDoculous lists a section's pages in the order of their files' paths. So the names of the guides decide their order, and are chosen for it. A rename breaks the links that people have to the page. Add a guide to the index and to its section, and a spec fails when the two differ.
+
+## One guide outside its folder
+
+[docs/check-senders.md](../check-senders.md) is a how-to guide, and isn't with the others. Forums with v0.2.0 and v0.2.1 link to it at that place on trunk, from a warning on the dashboard, and nobody can change those versions. A page there that only led to another would answer an admin's warning with one more thing to open. Keep the page where it is, and keep an answer to both warnings in it.
 
 ## Links in the changelog
 
