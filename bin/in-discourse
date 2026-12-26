@@ -37,6 +37,11 @@ class Container
 
   # Runs in the container, before the command that its arguments are.
   SETUP = <<~BASH
+    # This shell is the container's first process. Without these, a stop goes unheard:
+    # Linux drops SIGTERM for that process, and Bash goes on after SIGINT when the
+    # program that it waits for does.
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
     git config --global --add safe.directory "*"
     redis-server /etc/redis/redis.conf >/dev/null &
     chown -R postgres /var/run/postgresql
@@ -49,7 +54,9 @@ class Container
     pnpm install --frozen-lockfile --silent
     bin/rake db:create >/dev/null
     script/silence_successful_output bin/rake db:migrate
-    "$@"
+    # The command takes this shell's place, so that a stop reaches it.
+    trap - INT TERM
+    exec "$@"
   BASH
 
   # Waits for any other run, which can take this plugin, or Discourse's assets, from it.
@@ -124,5 +131,8 @@ class Container
   end
 end
 
-abort "Usage: ruby bin/in-discourse COMMAND [ARG...]" if ARGV.empty?
-Container.new.run(ARGV)
+# A spec loads this file, to run the setup.
+if __FILE__ == $PROGRAM_NAME
+  abort "Usage: ruby bin/in-discourse COMMAND [ARG...]" if ARGV.empty?
+  Container.new.run(ARGV)
+end
