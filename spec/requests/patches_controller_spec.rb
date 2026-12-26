@@ -119,8 +119,9 @@ RSpec.describe GitPatches::PatchesController do
   end
 
   it "answers 404 for a whisper to anyone who can't read whispers" do
-    patch_post.update!(post_type: Post.types[:whisper])
-    get "/git-patches/#{patch_post.id}.patch"
+    whisper = Fabricate(:post, topic: patch_post.topic, post_type: Post.types[:whisper])
+    save_patch(whisper)
+    get "/git-patches/#{whisper.id}.patch"
     expect(response.status).to eq(404)
   end
 

@@ -43,8 +43,9 @@ RSpec.describe "The post of a patch" do
       expect(page).to have_css("#post_#{post.post_number} .cooked", text: text)
       file = "#{what.downcase.gsub(/[^a-z]+/, "-")}.png"
       FileUtils.mkdir_p(folder)
-      page.driver.with_playwright_page do |browser|
-        browser.screenshot(path: File.join(folder, file), fullPage: true)
+      # A screenshot takes in the window alone, so the window has to be as tall as the page.
+      resize_window(height: page.evaluate_script("document.documentElement.scrollHeight")) do
+        page.driver.save_screenshot(File.join(folder, file))
       end
       keep.call(file, what)
     end
