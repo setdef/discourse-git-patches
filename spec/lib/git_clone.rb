@@ -21,29 +21,36 @@ class GitClone
     "GIT_COMMITTER_EMAIL" => "cy@example.com",
   }.freeze
 
+  # Git couldn't do what a comparison rests on, so what became of an email is unknown.
+  class Failed < StandardError
+  end
+
   attr_reader :folder
 
   # folder: the path of an empty folder to make it in.
   # source: the path of a repository to clone, which stays as it is. By default, it has
   # one commit, named start.
-  def initialize(folder, source: nil)
+  # capture: what runs git, and returns what it prints and its status.
+  def initialize(folder, source: nil, capture: Open3.method(:capture2e))
     @folder = folder
+    @capture = capture
     source ? clone(source) : start
   end
 
   # The author, the date, the message, and the tree of the commit that git am makes on
-  # top of another, or nil where git am fails.
+  # top of another, or nil where git am fails. Raises Failed.
   def commit_of(email, onto: "start")
-    git("reset", "-q", "--hard", onto)
+    git("reset", "-q", "--hard", onto) || raise(Failed, "git reset failed in #{@folder}")
     return git("am", "--abort") && nil unless git("am", "-q", stdin: email)
     author, time, rest = git("log", "-1", "--format=%an <%ae>%n%at%n%T%n%B").split("\n", 3)
     [author, time.to_i > Time.now.to_i - 60 ? "now" : time, rest]
   end
 
-  # Returns what Git prints, or nil where it fails.
+  # Returns what Git prints, or nil where it fails. Raises Failed when something kills it.
   def git(*arguments, stdin: "")
     options = { stdin_data: stdin, chdir: @folder, binmode: true }
-    output, status = Open3.capture2e(ENVIRONMENT, "git", *arguments, **options)
+    output, status = @capture.call(ENVIRONMENT, "git", *arguments, **options)
+    raise Failed, "git #{arguments.first}: #{status}" if status.signaled?
     output if status.success?
   end
 

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "fileutils"
 require "json"
 require "tmpdir"
 require_relative "git_clone"
@@ -45,5 +46,22 @@ RSpec.describe GitClone do
     started = started_by_git { commit = clone.commit_of(email) }
     expect(commit).to start_with("Ada Example <ada@example.com>")
     expect(started.flatten).not_to include("maintenance", "gc")
+  end
+
+  # nil from commit_of means that git am refused the email, which a comparison counts.
+  it "raises when the repository can't be reset, rather than say that git am failed" do
+    FileUtils.rm_rf(File.join(clone.folder, ".git"))
+    expect { clone.commit_of(email) }.to raise_error(GitClone::Failed, /git reset/)
+  end
+
+  # As when a small computer runs out of memory.
+  it "raises when something kills git" do
+    killed = instance_double(Process::Status, signaled?: true, success?: false, to_s: "killed")
+    capture = ->(*command, **options) do
+      command.include?("am") ? ["", killed] : Open3.capture2e(*command, **options)
+    end
+    Dir.mkdir(File.join(@folder, "killed"))
+    clone = described_class.new(File.join(@folder, "killed"), capture: capture)
+    expect { clone.commit_of(email) }.to raise_error(GitClone::Failed, "git am: killed")
   end
 end

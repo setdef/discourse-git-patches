@@ -3,11 +3,13 @@
 
 # Compares, for many emails, the commit that git am makes of the email with the one
 # that it makes of the patch file that the plugin would offer. Says what became of
-# them, shows each that is offered and differs, and exits 1 if there is one, or if none
-# is offered and applied.
+# them, shows each that is offered and differs, and ends with a line that starts with
+# Verdict, even when something stops it. Exits 0 when none that is offered differs, 1
+# when one does, and 2 when there is no verdict.
 #
 # Usage: bundle exec ruby bin/compare-with-git-am [--sent | --repository=PATH] [COUNT [SEED]]
 # The default is 2,000 emails, from a seed of 1. It takes about two minutes on Linux.
+# Each email has a number, from SEED up, so "1 NUMBER" compares one of them again.
 #
 # The emails are invented. With --sent they are those that git send-email makes of
 # invented commits, and with --repository those that it makes of commits of the Git
@@ -27,6 +29,7 @@ require "mail"
 require "optparse"
 require "tmpdir"
 require_relative "../lib/git_patches/mail_reader"
+require_relative "../spec/comparison/findings"
 require_relative "../spec/comparison/sent_commits"
 require_relative "../spec/lib/git_clone"
 require_relative "../spec/lib/memory_redis"
@@ -132,34 +135,31 @@ end
 
 kind = :invented
 source = nil
+flags = ARGV.dup
 OptionParser
   .new do |options|
     options.on("--sent") { kind = :sent }
     options.on("--repository=PATH") { |path| kind, source = :cloned, path }
   end
   .parse!
+flags -= ARGV
 count, seed = (ARGV.map { |argument| Integer(argument) } + [2_000, 1].drop(ARGV.size)).first(2)
-outcomes = Hash.new { |hash, key| hash[key] = [] }
-Dir.mktmpdir do |folder|
-  Dir.mkdir(File.join(folder, "clone"))
-  clone = GitClone.new(File.join(folder, "clone"), source: source)
-  if kind != :invented && !SentCommits.possible?
-    warn "git send-email is needed, which some systems have in another package than Git."
-    exit 2
+again = ["bundle exec ruby", $PROGRAM_NAME, *flags, "1 NUMBER"].join(" ")
+findings = Findings.new(seed...seed + count, again: again)
+status =
+  Dir.mktmpdir do |folder|
+    Dir.mkdir(File.join(folder, "clone"))
+    clone = GitClone.new(File.join(folder, "clone"), source: source)
+    if kind != :invented && !SentCommits.possible?
+      warn "git send-email is needed, which some systems have in another package than Git."
+      exit 2
+    end
+    commits = SentCommits.new(clone, folder)
+    findings.gather do |number|
+      random = Random.new(number)
+      way = %i[polled polled delivered forgotten stored].sample(random: random)
+      bytes, onto = Emails.public_send(kind, random, commits: commits, clone: clone)
+      [way, bytes, outcome(clone, bytes, onto, way)]
+    end
   end
-  commits = SentCommits.new(clone, folder)
-  (seed...seed + count).each do |number|
-    random = Random.new(number)
-    way = %i[polled polled delivered forgotten stored].sample(random: random)
-    bytes, onto = Emails.public_send(kind, random, commits: commits, clone: clone)
-    outcomes[outcome(clone, bytes, onto, way)] << [number, way, bytes]
-  end
-end
-
-outcomes.sort.each { |outcome, emails| puts "#{emails.size.to_s.rjust(6)} #{outcome}" }
-different = outcomes["offered, and DIFFERENT"]
-different.each do |number, way, bytes|
-  puts "", "== #{number}, #{way}", bytes.inspect.gsub("\\n", "\n")
-end
-abort "None of them is offered and applied" if outcomes.keys.grep(/the same/).empty?
-exit(different.empty?)
+exit(status)
