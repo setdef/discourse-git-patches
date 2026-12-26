@@ -1,0 +1,6 @@
+# Cutter writes each release's version into these lines before it tags the release,
+# so that the tree of a tag states the tag's version.
+version-files:
+  - path: plugin.rb
+    before: "# version: "
+    after: ""
