@@ -52,13 +52,21 @@ A list of one of the two kinds would be shorter, and would fail open: an email m
 
 It knows an email by a digest of the whole text. Discourse passes nothing on from the request to the job but the text and its source, and a mark in the email would be one that its sender can write.
 
+## A table for patches that wait
+
+When a limit stops an email from a mail server, Discourse tries again itself, and finds its record of the first try in the way. Clearing that away looks like the whole repair. But Discourse's second try comes at once, and Sidekiq makes three more within minutes. The later patches of a long series would still be lost, in any order, and nobody would tell their sender. An email that Discourse polls for has no second try at all.
+
+The plugin could also have Discourse post patches with no limit, and then nothing would hold back a flood. Or it could sleep in `Email::Receiver` until the limit is over, and keep the email nowhere. A series would then occupy the few threads that all of a forum's jobs share, and a restart would end the wait.
+
+A job for each email that waits would do without a table too. Sidekiq loses a job that is running when its process is killed, though, and jobs don't wait in an order. So the emails are in the database, and a job each minute receives those that are due, whatever became of Redis. The jobs that the plugin queues for the end of a limit only save the rest of that minute.
+
+An admin who anonymizes or deletes an account also has Discourse delete its records of the account's emails. Each email that waits has a foreign key to such a record, and goes with it. An event is the usual way for a plugin to learn of this, but its handlers don't run while it's turned off, and emails can still be waiting then.
+
 ## The whole email again
 
-Discourse has read the email and made the text of its post when a limit stops it. Keeping the post, and making it later, would save doing all that twice. But Discourse does more than make the post. It links the post to the email, tells people, and triggers events, and the plugin would have to do the same and keep up with it. When Discourse receives the email again, it does all of it, by the settings and the rights that hold at that moment.
+Discourse has read the email and made the text of its post when a limit stops it. A handler of `NewPostManager`, which is public, could keep that post and make it later, and save reading the email twice. But Discourse does more than make the post. It links the post to the email, tells people, and triggers events. The plugin would have to do the same, and no spec would fail when Discourse came to do it differently. When Discourse receives the email again, it does all of it, by the settings and the rights that hold at that moment.
 
 Discourse doesn't make a post of an email that it has a record of, and it has one from the first try. The plugin removes that record just before the next try. It removes only the record that it noted with the waiting email, because one that it doesn't know is of a copy that another job may be receiving.
-
-The decision is in [ADR 0003](../decisions/0003-a-limited-patch-waits-and-is-received-again.md).
 
 ## A look for the post before another try
 
@@ -69,6 +77,10 @@ Once its patch is a post, a waiting email has to go, and the forum can stop betw
 The patches of a member wait in the order in which they were sent, by the dates of their emails. An order by the numbers in their subjects seems closer to what people want. But two series can have the same numbers and the same prefix, and then nothing in a subject tells them apart. A patch that waited for number 1 would wait in vain when that one never comes. The dates have the order of the numbers anyway: `git send-email` dates the emails of a series a second apart.
 
 A patch that arrives while others of its member wait goes in the line, even when the limit is just over. Otherwise it would take the place of the first in line before the job runs.
+
+## An answer that isn't Discourse's
+
+Discourse answers the senders of the emails that it refuses, and the plugin writes to those whose patches a limit kept back. Raising Discourse's error for an invalid post, with the limit's text in it, would take one line. Discourse answers one such error a day for each sender, whatever was invalid, so a cover letter whose title is taken would use up the answer, and the sender wouldn't hear about the patches. For an error that it doesn't know, Discourse answers every time, and tells the sender to try again.
 
 ## Two programs for each patch, twice
 
