@@ -46,6 +46,13 @@ RSpec.describe Jobs::GitPatchesRewriteMovedMessages do
     expect(posts.map { |post| post.reload.raw }).to eq(texts)
   end
 
+  it "leaves the spaces of a text that someone changed, though Discourse would take them away" do
+    text = "Applied, thank you.\u00A0 \n"
+    post = moved_post(raw: text)
+    run
+    expect(post.reload.raw).to eq(text)
+  end
+
   it "leaves a post with no saved patch, or one whose author deleted it" do
     message = patch.commit_message
     posts = [
