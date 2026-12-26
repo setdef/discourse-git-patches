@@ -4,11 +4,10 @@ require_relative "repository_files"
 require_relative "version_files"
 
 RSpec.describe VersionFiles do
-  files = RepositoryFiles.matching("**/*")
-  # Cutter doesn't write a version through a symbolic link.
-  files.reject! { |path, _bytes| File.symlink?(File.join(RepositoryFiles::ROOT, path)) }
-
   it "finds nothing in this repository that would stop the next release" do
+    files = RepositoryFiles.matching("**/*")
+    # Cutter doesn't write a version through a symbolic link.
+    files.reject! { |path, _bytes| File.symlink?(File.join(RepositoryFiles::ROOT, path)) }
     problems = described_class.new(files.fetch(VersionFiles::SETTINGS), files).problems
     expect(problems).to be_empty, problems.join("\n\n")
   end
