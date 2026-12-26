@@ -1,0 +1,20 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Writes the Discourse that the plugin is built and tested against, and the test image
+# that it runs in, into .config/discourse.yml.
+#
+# Usage: ruby bin/pin-discourse COMMIT NAME@sha256:DIGEST
+
+commit, image = ARGV
+unless commit&.match?(/\A\h{40}\z/) && image&.match?(/\A[^@\s]+@sha256:\h{64}\z/)
+  abort "Usage: ruby bin/pin-discourse COMMIT NAME@sha256:DIGEST"
+end
+
+file = ".config/discourse.yml"
+path = File.expand_path("../#{file}", __dir__)
+text = File.binread(path)
+{ "commit" => commit, "image" => image }.each do |key, value|
+  text.sub!(/^#{key}: .*$/) { "#{key}: #{value}" } || abort("#{file} has no #{key}")
+end
+File.binwrite(path, text)
