@@ -1,88 +1,82 @@
 # discourse-git-patches
 
-A [Discourse](https://www.discourse.org/) plugin for forums that take patches by email. People send their commits with [`git send-email`](https://git-scm.com/docs/git-send-email), read each other's diffs in a topic, and apply them with [`git am`](https://git-scm.com/docs/git-am).
+A [Discourse](https://www.discourse.org) plugin for projects that take patches by email. A contributor runs `git send-email`, your forum posts the patch with its whole diff, and a maintainer makes the commit with one command.
 
-[![CI](https://github.com/setdef/discourse-git-patches/actions/workflows/ci.yml/badge.svg?branch=trunk)](https://github.com/setdef/discourse-git-patches/actions/workflows/ci.yml?query=branch%3Atrunk)
+[![Newest release](https://img.shields.io/github/v/release/setdef/discourse-git-patches)](https://github.com/setdef/discourse-git-patches/releases/latest)
+[![CI](https://github.com/setdef/discourse-git-patches/actions/workflows/ci.yml/badge.svg?branch=trunk)](https://github.com/setdef/discourse-git-patches/actions/workflows/ci.yml)
+[![MIT license](https://img.shields.io/github/license/setdef/discourse-git-patches)](LICENSE)
 
-Discourse can turn an email into a topic, but it trims what it takes for signatures and quotations, and that takes the diff out of a patch. Its setting `trim incoming emails` can turn that off, but for every email on the forum, and the diff is then Markdown, in text that people can edit. With this plugin, a patch arrives whole, and other email is trimmed as before:
-
-- **Readers see the whole commit:** its message, its author's name, and its diff in a code block with syntax highlighting.
-- **Maintainers apply it with one command**, shown under the diff. It makes a commit with the author, message, and changes that arrived.
-- **Editing a post never changes its patch**, because Discourse keeps the patch apart from the post's text.
-- **Only people who can see a post can open its patch**, and nobody can open it once the post is deleted.
-
-Use it if you run a self-hosted Discourse forum for a project that takes patches by email, or that will. The people who send patches need no plugin, no browser, and, if you allow it, no account on your forum.
+Discourse can already make a topic of an email. When the email is a patch, though, Discourse cuts it off at the line `---`, and the diff comes after that line. With this plugin, the forum has the whole patch, and people can review it, discuss it, and apply it there. A contributor needs an email address, and doesn't need an account unless you ask for one.
 
 ## From an email to a commit
 
-Ada runs `git send-email` on her latest commit:
+1. Ada has a commit for your project. She sends it to your forum's address for patches:
 
-```sh
-git send-email --to=patches@forum.example.com -1
-```
+   ```sh
+   git send-email --to=patches@forum.example.com -1
+   ```
 
-A few moments later, the forum has a topic titled "[PATCH] Greet by name". Its post has the commit message, and under that the author, the diff, and the command that applies it:
+2. The forum makes a topic of it, titled "[PATCH] Greet everyone". The post has Ada's message, her name, the diff, and a command:
 
-````markdown
-```text
-Greet by name
+   ```text
+   Greet everyone
 
-A greeting reads warmer with the reader's name in it.
+   A greeting is for each person in the room.
 
-Signed-off-by: Ada Example <ada@example.com>
-```
+   Author: Ada Example
 
-Author: Ada Example
+    greeting.txt | 2 +-
+    1 file changed, 1 insertion(+), 1 deletion(-)
 
-```diff
- greeting.rb | 4 ++--
- 1 file changed, 2 insertions(+), 2 deletions(-)
+   diff --git a/greeting.txt b/greeting.txt
+   index e965047..991915b 100644
+   --- a/greeting.txt
+   +++ b/greeting.txt
+   @@ -1 +1 @@
+   -Hello
+   +Hello, everyone
 
-diff --git a/greeting.rb b/greeting.rb
-index 4019277..3a2b886 100644
---- a/greeting.rb
-+++ b/greeting.rb
-@@ -1,3 +1,3 @@
--def greeting
--  "Hello"
-+def greeting(name)
-+  "Hello, #{name}"
- end
--- 
-2.54.0
-```
+   Patch file: curl -fsSL https://forum.example.com/git-patches/42.patch | git am
+   ```
 
-Patch file: `curl -fsSL https://forum.example.com/git-patches/42.patch | git am`
-````
+3. Cy, a maintainer, runs that command in a clone of the project. Git makes Ada's commit there, with her name, her date, and her message:
 
-Cy runs that command in a clone of the project, and looks at the commit it makes:
+   ```text
+   Applying: Greet everyone
+   ```
 
-```console
-$ curl -fsSL https://forum.example.com/git-patches/42.patch | git am
-Applying: Greet by name
-```
+   Cy reviews the commit with `git show`, and then pushes it or drops it.
 
-The commit in Cy's clone has Ada Example as its author and Cy as its committer.
+## What it adds to Discourse
 
-## Compatibility
+| | Discourse alone | With this plugin |
+| - | - | - |
+| The diff | Discourse cuts it off. | It's under the message, in a code block. |
+| A commit with a summary and no other message | Discourse refuses the email, because nothing is left of it. | It's posted like any other patch. |
+| The commit message | Discourse formats it as Markdown. | It's as the author typed it. |
+| Applying the patch | Someone on the staff opens the raw email and saves it to a file. | One command does it, for anyone who can see the post without logging in. Others download the patch file. |
 
-| You need | Version |
+You could turn off Discourse's setting `trim_incoming_emails` instead. Discourse would then keep the diff and format it as Markdown, and it would leave the signatures and quotations in every other email to your forum.
+
+You can rely on the command. `git am` makes the same commit of the patch file as it makes of the email. The plugin has Git read both, and when Git reads something different in them, the post gives the reason in place of the command. The patch is saved apart from the post, so editing the post doesn't change it.
+
+Discourse treats all other email as it did before, answers to patches included.
+
+## Requirements
+
+| For | You need |
 | - | - |
-| A self-hosted Discourse forum | 2027.1.0-latest or later |
-| Incoming email on that forum | [Direct delivery](https://meta.discourse.org/t/configure-direct-delivery-incoming-email-for-self-hosted-sites/49487) or [POP3 polling](https://meta.discourse.org/t/set-up-reply-by-email-with-pop3-polling/14003) |
-| Git on the forum's server | 2.47 or later. Discourse's Docker image has 2.47.3. |
-| Git, for people who apply patches | 2.39.2 or later, which refuses patches that write in `.git` or beyond a symbolic link |
-| `curl`, for the command under each diff | Any |
+| The forum | Discourse 2027.1.0-latest or later, on a server where you can edit `app.yml` and rebuild. **Admin > Dashboard** shows your version. If a company hosts your forum, the company chooses its plugins. |
+| Taking patches | Email that reaches the forum, by [direct delivery](https://meta.discourse.org/t/49487) or [POP3 polling](https://meta.discourse.org/t/14003). Discourse's guides set up either one. |
+| Applying a patch | `curl`, and Git 2.39.2 or later. When an older Git applies a patch made to do harm, the patch can write files outside the clone. |
 
-If your forum stays on Discourse 2026.12.0-latest, install v0.2.1 of the plugin, not the newest.
-
-The plugin finds a patch in the plain text of an email, as `git send-email` sends it, and not in attachments. [What a patch's post shows](docs/reference/patch-posts.md#known-limits) lists its other limits.
+For an older Discourse, [Requirements](docs/reference/requirements.md) lists the version of the plugin to install.
 
 ## Installation
 
-Back up your forum before you install any plugin.
+1. In **Admin > Backups**, back up the forum, and download the backup.
 
-1. On your server, open `/var/discourse/containers/app.yml`, which has your forum's configuration. Add the plugin's `git clone` line to the commands under `after_code`, beside those of any plugins you have:
+2. On the server, open `/var/discourse/containers/app.yml`, the file that Discourse is built from. Add the last line of this example below the line for `docker_manager`, with the same indentation:
 
    ```yaml
    hooks:
@@ -90,89 +84,137 @@ Back up your forum before you install any plugin.
        - exec:
            cd: $home/plugins
            cmd:
+             - git clone https://github.com/discourse/docker_manager.git
              - git clone --branch v0.3.0 https://github.com/setdef/discourse-git-patches.git
    ```
 
-   Use the newest version in the [list of tags](https://github.com/setdef/discourse-git-patches/tags).
+   If the line for `docker_manager` has `sudo -E -u discourse` before `git`, put that in your line too.
 
-2. Rebuild the forum. Visitors can't reach it while it rebuilds.
+3. Rebuild the forum. It's offline until the rebuild ends.
 
    ```sh
    cd /var/discourse
    ./launcher rebuild app
    ```
 
-Discourse's guide to [installing plugins](https://meta.discourse.org/t/install-plugins-on-a-self-hosted-site/19157) has more about `app.yml`.
+4. Open **Admin > Plugins**. The plugin is in the list, and it's on.
 
-The plugin is on as soon as the forum is rebuilt.
+[Discourse's guide to installing plugins](https://meta.discourse.org/t/19157) has more about `app.yml`.
 
-## Getting started
+## Opening a category to patches
 
-1. **Set up incoming email**, if your forum doesn't have it, with Discourse's guide to [direct delivery](https://meta.discourse.org/t/configure-direct-delivery-incoming-email-for-self-hosted-sites/49487) or to [POP3 polling](https://meta.discourse.org/t/set-up-reply-by-email-with-pop3-polling/14003).
-2. **Let email start topics and reply to them.** In the admin site settings, turn on `email in` and `reply by email enabled`. Without the second, Discourse refuses every patch of a series after its first email, because Git sends the others as replies to it.
-3. **Give a category an address.** In the category's settings, put an address that reaches your forum, such as `patches@forum.example.com`, in "Custom incoming email address". To take patches from people with no account, turn on "Accept emails from anonymous users with no accounts".
-4. **Let your members send patches.** Add the groups whose members may send them to the site setting `email in allowed groups`. By default, Discourse refuses patches from members below trust level 2, even where it takes them from people with no account.
-5. **Check who sends your forum's email.** Anyone can write a member's address in the From line of an email. [Check who sends your forum's email](docs/check-senders.md) explains how to have forged email stopped, and what that doesn't stop.
-6. **Send yourself a patch**, from any repository:
+1. If email doesn't reach your forum yet, follow Discourse's guide to [direct delivery](https://meta.discourse.org/t/49487) or [POP3 polling](https://meta.discourse.org/t/14003). With POP3 polling, also have your mail provider forward the address in step 3 to the mailbox that Discourse reads.
+
+2. In the site settings, turn on `email_in`.
+
+3. Make a category for patches, or edit one. On its **Settings** tab, under **Email**, enter an address such as `patches@forum.example.com` in **Custom incoming email address**.
+
+4. Decide who can send patches. At first, only staff and members at trust level 2 or higher can.
+
+   - For people with no account, turn on **Accept emails from anonymous users with no accounts**, below the address.
+   - For every member, add the group `trust_level_0` to the site setting `email_in_allowed_groups`.
+
+> [!WARNING]
+> By default, Discourse believes the `From:` address of an email, so anyone can post as one of your members, or as you. Before you publish the address, follow [How to check who sends your forum's email](docs/check-senders.md). It has the steps for having Discourse hold forged email for review, and for a mail server that doesn't check senders yet.
+
+## Sending the first patch
+
+Try it yourself, with a commit of yours in a clone of any project.
+
+1. Tell Git which mail server sends your email. You do this once on each computer. Your email provider's help pages have the values:
 
    ```sh
-   git send-email --to=patches@forum.example.com -1
+   git config --global sendemail.smtpServer smtp.example.com
+   git config --global sendemail.smtpServerPort 587
+   git config --global sendemail.smtpEncryption tls
+   git config --global sendemail.smtpUser ada@example.com
    ```
 
-   If no topic appears, look for the email in the admin pages under "Email logs": the "Rejected" log has the reason that Discourse refused it. If a topic appears with no diff, [find out why](docs/reference/messages.md#reasons-that-a-patch-isnt-offered).
+   For port 465, use `ssl` in place of `tls`. If Git says that `send-email` isn't a Git command, install your system's package `git-email`.
 
-Then tell people where to send patches, and link them to [Send a patch](docs/how-to/send-a-patch.md). [Set up a category for patches](docs/how-to/accept-patches.md) has the other choices, such as whether a series of patches is one topic.
+2. Git sends from the address in `user.email`. Check that it's the address of your account on the forum:
+
+   ```sh
+   git config user.email
+   ```
+
+3. In the clone, save the address of the category. The second setting has Git write letters such as "ë" in plain ASCII, so that they reach the forum unchanged:
+
+   ```sh
+   git config sendemail.to patches@forum.example.com
+   git config sendemail.transferEncoding quoted-printable
+   ```
+
+4. Send your newest commit. Git shows you the start of the email, and sends it when you answer `y`. If Git asks for a password, it's the one for your email. Some providers, such as Gmail, have you make an app password for this.
+
+   ```sh
+   git send-email -1
+   ```
+
+5. Open the category. Your patch is a topic there, with its diff.
+
+6. Apply it as a maintainer would. Make a branch from the commit before yours:
+
+   ```sh
+   git switch -c try-patch HEAD~1
+   ```
+
+   Then copy the command under the diff, and run it on that branch. `git show` has your commit again, made from the email.
+
+If no topic comes, open **Admin > Email logs**. The **Rejected** tab has the emails that Discourse refused, with the reason for each.
 
 ## Settings
 
-Both settings are in the admin site settings, and both are on until you turn them off.
+The plugin has two site settings. Both are on by default.
 
-| Setting | While it is on | While it is off |
-| - | - | - |
-| `git patches enabled` | The plugin posts patches, shows them, and serves their files. | The plugin does nothing. Discourse trims patches like any other email, shows no diffs, and serves no patch files. Patches already saved come back when you turn it on again. |
-| `git patches serve files` | Anyone who can see a post can open its patch file, which has the author's name and email address. The command is under the diff. | Diffs are still shown, with no link or command, and nobody can open a patch file. |
+| Setting | While it's off |
+| - | - |
+| `git_patches_enabled` | The plugin does nothing. Diffs and patch files are gone from the forum, and come back when you turn it on. |
+| `git_patches_serve_files` | Posts have the diff, and don't have the patch file or the command. |
 
-A change to either one takes a while to reach every post on a forum with many patches, because Discourse redraws those posts in the background.
+A patch file has the author's email address in it, because the commit needs one, and anyone who can see the post can open the file. If your forum can't publish addresses, turn off `git_patches_serve_files`.
+
+## Limitations
+
+- **Series.** Each patch of a series becomes a separate post with a separate command, and there is no command for the whole series. Git sends the second and later patches as answers to the first, and Discourse refuses those while `reply_by_email_enabled` is off. Turn that on, or have people send a series with `git send-email --no-thread`.
+- **Several patches at once.** Discourse drops a member's topic that comes less than 15 seconds after the last one, and doesn't tell the member. [How to send a patch to a forum](docs/how-to/send-a-patch.md#send-a-series) has a command that waits between emails.
+- **Private categories.** The command works for posts that anyone can see. For others, open **Patch file** in the browser where you're logged in, save it, and give the file to `git am`.
+- **Patches in other forms.** The plugin finds patches in the text of an email, as `git send-email` writes them. Discourse treats an attached or forwarded patch as ordinary email.
 
 ## Documentation
 
-The [documentation site](https://dgpatches.setdef.com/docs/) has the pages of the newest release.
+The [documentation site](https://dgpatches.setdef.com/docs/) has these pages as they were at the newest release:
 
-For people who send, read, or apply patches:
-
-- [Send a patch](docs/how-to/send-a-patch.md): set up `git send-email`, and send a patch, a new version, or a series.
-- [Apply a patch](docs/how-to/apply-a-patch.md): the command under the diff, what to check in the commit it makes, and what to do when it fails.
-- [What a patch's post shows](docs/reference/patch-posts.md): which emails become patches, what each part of the post is, and the plugin's known limits.
-- [When a patch isn't offered](docs/reference/messages.md#reasons-that-a-patch-isnt-offered): each reason that a post can give, and how to fix it.
-
-For admins:
-
-- [Set up a category for patches](docs/how-to/accept-patches.md): who may send patches, how series are posted, and review before posting.
-- [Check who sends your forum's email](docs/check-senders.md): stop forged email, and answer the two warnings on your dashboard.
-- [Save the patches of earlier posts](docs/how-to/save-earlier-patches.md): the `git_patches:save` task, for email that arrived before the plugin. Read it before you run the task, because you can't undo it.
-- [Take a patch down](docs/how-to/take-down-a-patch.md): remove a patch or its author's address, and what happens when you anonymize an account.
-- [Upgrade](docs/how-to/upgrade.md): how to upgrade, and what happens by itself after an upgrade from v0.1.0 or v0.1.1.
-
-The [changelog](CHANGELOG.md) lists what changed in each version, and the [latest release](https://github.com/setdef/discourse-git-patches/releases/latest) has its notes. [docs/contributors/](docs/contributors/) is for people who change the plugin.
+- [Tutorials](docs/tutorials/README.md) teach you to send a patch and to apply one, in a practice project on your computer.
+- [How-to guides](docs/how-to/README.md) have the steps of one task each, for people who send patches, people who apply them, and a forum's staff.
+- [Reference](docs/reference/README.md) has every setting and message, which emails count as patches, and the public API: what stays the same from one version to the next.
+- [Explanation](docs/explanation/README.md) has the reasons: why people send patches by email, why some patches aren't offered, and what the plugin keeps about people.
+- [Changelog](CHANGELOG.md) lists what changed in each version. Read it before you [upgrade](docs/how-to/upgrade.md).
 
 ## Questions and problems
 
-Ask in the [forum's category](https://forum.setdef.com/c/discourse-git-patches), or email [replies+discourse-git-patches@forum.setdef.com](mailto:replies+discourse-git-patches@forum.setdef.com). For a problem, say which versions of the plugin and of Discourse you run, and what the post shows. Remove names and addresses from any email you include.
+Ask questions and report bugs in the [discourse-git-patches category](https://forum.setdef.com/c/discourse-git-patches) of the setdef forum. For a bug, give your versions of the plugin and of Discourse, and say what you did, what you expected, and what happened. Anyone can read the forum, so put invented names and addresses in any email that you show.
 
-GitHub issues are for maintainers.
-
-Report a vulnerability in private, as [SECURITY.md](SECURITY.md) says.
+Report a vulnerability in private. The [security policy](SECURITY.md) has the form for it, and says what to write.
 
 ## Contributing
 
-Send patches to [replies+discourse-git-patches@forum.setdef.com](mailto:replies+discourse-git-patches@forum.setdef.com) with `git send-email`. The project takes no pull requests. [CONTRIBUTING.md](CONTRIBUTING.md) has the rules for changes.
+The project takes changes as patches by email, the way this plugin has a forum take them. Send your commit to the project's category on the setdef forum:
+
+```sh
+git send-email --to=replies+discourse-git-patches@forum.setdef.com -1
+```
+
+Take your patch, your name, and your email address to be public from then on. [How to send a patch to a forum](docs/how-to/send-a-patch.md) has the rest, such as how to send a series. The project doesn't take pull requests.
+
+Before you start, read [CONTRIBUTING.md](CONTRIBUTING.md), which has the rules that every change follows. The [contributor documentation](docs/contributors/README.md) explains the choices in the code that look odd at first.
 
 ## License
 
-discourse-git-patches is under the [MIT License](LICENSE).
+discourse-git-patches is under the [MIT license](LICENSE).
 
 ## How this was made
 
 I use three words for how code and prose comes to exist. Code or prose I wrote, I typed by hand, with nothing generated. Code or prose I wrought, an AI agent generated while I iterated with it, and I reviewed every change before committing it, so I take responsibility for every diff. Code or prose I requested, an agent built with little or no review from me, in the style of a "dark factory."
 
-All of discourse-git-patches (its code, tests, and documentation, this README included) is requested. Agents built it from my goals and decisions, with little review of the diffs. In place of review, the project's rules require test-driven development with each new test seen to fail first, 100% test coverage of each file, and every change to pass the specs, RuboCop, and Syntax Tree with no errors or warnings. [declare-ai.org](https://declare-ai.org/1.0.0/total.html)
+The code, tests, and documentation of discourse-git-patches, this README included, were requested. Agents built them from my goals and decisions, with little review of the diffs. In place of review, the project's rules require a test for every change in behavior that fails without the change, a miss rate of 0% in mutation testing (the tests catch every fault that a tool puts into the code on purpose), and RuboCop and Syntax Tree with no errors or warnings. Before each release, CI runs the tests inside Discourse and rehearses an upgrade from every earlier release. [declare-ai.org](https://declare-ai.org/1.0.0/total.html).
