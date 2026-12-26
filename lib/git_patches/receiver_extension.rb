@@ -23,14 +23,12 @@ module GitPatches
       @waiting = opts[:git_patches_waiting]
     end
 
-    # Returns the post that Discourse makes of the email, or nil, as for a patch that has
-    # to wait.
+    # Has a patch wait in place of raising the error of a limit.
     def process!
       @waiting ? @waiting.try_again(raw_email) { super() } : super
     rescue RateLimiter::LimitExceeded => e
       raise unless @waiting || @emailed_patch
       (@waiting || WaitingEmail.of(@arrival, mail)).wait(e, incoming_email)
-      nil
     end
 
     # Notes the record of a further try with the email that waits, so that a try after this

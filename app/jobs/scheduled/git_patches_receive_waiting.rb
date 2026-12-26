@@ -6,7 +6,6 @@ module Jobs
   # that a limit is over. It runs while the plugin is off as well, for those that wait then.
   class GitPatchesReceiveWaiting < ::Jobs::Scheduled
     every 1.minute
-    sidekiq_options retry: false
 
     def execute(_args)
       GitPatches::WaitingEmail.receive_due

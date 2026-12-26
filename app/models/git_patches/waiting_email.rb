@@ -27,11 +27,10 @@ module GitPatches
     # Returns one that isn't saved.
     def self.of(arrival, mail)
       new(
-        bytes: arrival.bytes.b,
+        bytes: arrival.bytes,
         encoding: arrival.bytes.encoding.name,
         source: arrival.source,
         sent_at: mail.date,
-        created_at: Time.zone.now,
       )
     end
 
@@ -56,21 +55,20 @@ module GitPatches
 
     # Has Discourse receive the email, as it did when the email arrived.
     def receive
-      email = bytes.dup.force_encoding(encoding)
+      email = bytes.force_encoding(encoding)
       Email::Processor.process!(email, source: source&.to_sym, git_patches_waiting: self)
     end
 
     # Yields, for Discourse to receive the email again, unless the email has its post
     # already.
     # text: the email, as Email::Receiver has it.
-    # Returns what the block returns. Raises what the block raises.
+    # Raises what the block raises.
     def try_again(text)
       unless posted?(text)
         forget_last_try
-        post = yield
+        yield
       end
       delete
-      post
     rescue RateLimiter::LimitExceeded
       raise
     rescue StandardError
@@ -104,12 +102,10 @@ module GitPatches
     # Whether Discourse has made a post of the email, or put it in the review queue, as it
     # has when the forum stopped just after. Discourse saves the email with either.
     def posted?(text)
-      queued = ReviewableQueuedPost.where(target_created_by_id: user_id)
-      Post
-        .with_deleted
-        .where("updated_at >= ?", created_at)
-        .exists?(user_id: user_id, raw_email: text) ||
-        queued.exists?(["payload->>'raw_email' = ?", text])
+      Post.with_deleted.exists?(user_id: user_id, raw_email: text) ||
+        ReviewableQueuedPost.where(target_created_by_id: user_id).exists?(
+          ["payload->>'raw_email' = ?", text],
+        )
     end
 
     # Answers the sender once a day, as Discourse does for each of its reasons, so that no
