@@ -178,13 +178,15 @@ The run that starts the checks can't say that GitHub started none, or that someb
 
 When GitHub starts neither workflow, nothing on GitHub can report it.
 
-## A site with no pages from trunk
+## A folder for each minor version
 
-The documentation site has the pages of the newest release and nothing else, so a page that trunk changes waits for the next release. Trunk's pages describe code that nobody can install by version, and a site that has them too needs its readers to notice which they are on. The release's pages say what the plugin that the install command clones does.
+The documentation site has pages for trunk and for each minor version from 1.0 on. The newest release alone would be a smaller site, with no pages that describe unreleased code. But an older minor version [gets fixes](../../SECURITY.md#supported-versions), and somebody who runs one needs the pages about it. A patch release fixes things and changes nothing that a reader relies on, so a folder for each release would be a longer list with little more to choose from. No version before 1.0.0 gets fixes, and their pages are on GitHub at their tags.
 
-The cost is that a forum that has to stay on an older release reads that release's pages on GitHub, at its tag. RDoculous can keep the pages of each minor version, but only beside trunk's.
+Each version is in a folder, the newest release in `latest/` too. So an address says which version it is about, and one in `latest/` outlasts the next release. The README links to the root, which lists the versions.
 
-The settings file is trunk's, and it applies to the release's files. So a path in it has to suit both, and leaving a file out can break a link in a release that is already tagged. A release can't be edited, so `bin/build-site` builds the release with your settings, and your commit beside it.
+RDoculous [has older versions on a site only beside trunk's](https://github.com/setdef/RDoculous/blob/v0.10.3/docs/reference/settings.md#which-versions-have-docs). To it, trunk is the commit that it builds from, and it has no setting for another branch. Its workflow, which publishes to GitHub Pages, checks out the default branch, `stable`, so `trunk/` there has the newest release's pages.
+
+One settings file, the default branch's, applies to trunk's files and to every release's. So a path in it has to suit them all, and leaving a file out can break a link in a release that is already tagged. A release can't be edited, so `bin/build-site` builds every release with your settings, and your commit as trunk.
 
 ## Four kinds of page, and more sections than that
 
@@ -216,9 +218,9 @@ The release is written in one place, in the comment after the pin in [docs.yml](
 
 ## Two sites, and one address for each page
 
-The documentation is at https://dgpatches.setdef.com/docs/, and GitHub Pages has a copy. Both are built with the same settings, whose `canonical-root` has each page of either site give its address at the first, so a search engine lists that one.
+The documentation is at https://dgpatches.setdef.com/docs/, and GitHub Pages has a copy. Both are built with the same settings, whose `canonical-root` has each page of either site give its address at the first, so a search engine lists that one and not the copy.
 
-The README is the exception. RDoculous serves it as `index.html` and as `README_md.html`, and each gives itself as its canonical address, so a search engine can list both.
+One page can still be listed more than once. Each version's folder gives its own addresses, and RDoculous has no setting that points the pages of one folder at another's, so a search engine can list a page of `latest/`, of the newest release's folder, and of `trunk/`. In each folder, RDoculous also serves the README as `index.html` and as `README_md.html`, and each gives itself as its canonical address.
 
 ## A workflow of its own for publishing
 

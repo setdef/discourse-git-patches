@@ -1,12 +1,14 @@
 // The settings of the documentation site at https://dgpatches.setdef.com/docs/,
 // and of its copy at https://setdef.github.io/discourse-git-patches/. RDoculous
-// builds it from the newest release. This file, as trunk has it, applies to that release.
+// builds docs for trunk and for each minor version from 1.0 on. This file, as the
+// default branch has it, applies to every one of them.
 // docs/contributors/README.md says why each choice is what it is.
 name "discourse-git-patches"
 theme "folio"
 
-versions "latest"
-root "latest"
+versions "minor"
+oldest-version "1.0.0"
+root "index"
 canonical-root "https://dgpatches.setdef.com/docs/"
 
 // AGENTS.md and CLAUDE.md are instructions for AI agents, and nobody who uses

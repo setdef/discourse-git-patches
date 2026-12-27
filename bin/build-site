@@ -1,9 +1,9 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Builds the documentation site into tmp/site: the site as it is published, from
-# the newest release, and in tmp/site/trunk the pages of the commit that HEAD
-# points to, so that a page that would stop a later release's site fails now.
+# Builds the documentation site into tmp/site with the settings on disk: the docs
+# of each release from its tag, and in tmp/site/trunk those of the commit that
+# HEAD points to, so that a page that would stop a later release's site fails now.
 # Exits 1 if the build fails. Needs podman or docker, and git.
 #
 # Usage: ruby bin/build-site [ENGINE...]
@@ -35,11 +35,10 @@ FileUtils.rm_rf([INPUT, SITE])
 FileUtils.mkdir_p([INPUT, SITE])
 bundle = File.join(INPUT, "repo.bundle")
 system("git", "-C", ROOT, "bundle", "create", "-q", bundle, "HEAD", "--tags", exception: true)
-settings = read("#{SETTINGS}/config.kdl").sub(/^versions "latest"$/, 'versions "latest-and-trunk"')
-File.write(File.join(INPUT, "config.kdl"), settings)
+folder = File.join(ROOT, SETTINGS)
+FileUtils.cp(File.join(folder, "config.kdl"), INPUT)
 
 warn "Building with RDoculous #{release}. The first time, this downloads it and its image."
-folder = File.join(ROOT, SETTINGS)
 image = ["build", "-q", "-t", IMAGE, "--build-arg", "VERSION=#{release}"]
 system(
   *engine,

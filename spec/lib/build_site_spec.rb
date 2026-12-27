@@ -68,15 +68,22 @@ RSpec.describe "bin/build-site" do # rubocop:disable RSpec/DescribeClass
     expect(release).not_to be_nil
   end
 
-  it "has trunk's pages built beside the published ones, with every tag" do
+  it "builds the settings as they are, from a bundle of the commit and every tag" do
     _output, complaint, status = build
     expect(status.exitstatus).to eq(0), complaint
     settings = File.read(File.join(root, ".config/rdoculous/config.kdl"))
-    checked = settings.sub(/^versions "latest"$/, 'versions "latest-and-trunk"')
-    expect(File.read(built("config.kdl"))).to eq(checked)
-    expect(checked).to include(%(\nversions "latest-and-trunk"\n))
+    expect(File.read(built("config.kdl"))).to eq(settings)
     heads = repository.git("bundle", "list-heads", built("repo.bundle"))
     expect(heads).to include("HEAD", "refs/tags/v1.0.0")
+  end
+
+  it "keeps the docs of each minor version from 1.0 on, and of trunk, each in a folder" do
+    settings = File.read(File.join(root, ".config/rdoculous/config.kdl"))
+    expect(settings.lines(chomp: true)).to include(
+      'versions "minor"',
+      'oldest-version "1.0.0"',
+      'root "index"',
+    )
   end
 
   it "fails when the build fails" do

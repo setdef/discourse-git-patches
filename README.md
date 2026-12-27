@@ -184,7 +184,9 @@ A patch file has the author's email address in it, because the commit needs one,
 
 ## Documentation
 
-The [documentation site](https://dgpatches.setdef.com/docs/) has these pages as they were at the newest release:
+The [documentation site](https://dgpatches.setdef.com/docs/) has these pages for each minor version from 1.0 on, as of its highest release. Choose the one marked **latest** for the newest release. The pages marked **trunk** can describe what no release has yet. For a release before 1.0.0, read the pages at its tag on GitHub.
+
+The documentation has these parts:
 
 - [Tutorials](docs/tutorials/README.md) teach you to send a patch and to apply one, in a practice project on your computer.
 - [How-to guides](docs/how-to/README.md) have the steps of one task each, for people who send patches, people who apply them, and a forum's staff.

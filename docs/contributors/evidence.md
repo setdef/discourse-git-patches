@@ -48,7 +48,7 @@ To find out whether a spec catches one mutant, give `bin/pym-in-discourse` the f
 
 ## Look at the documentation site
 
-[RDoculous](https://rdoculous.setdef.com/) builds [the site](https://dgpatches.setdef.com/docs/) from the pages of the newest release. To build it on your computer, install [podman](https://podman.io/) or [Docker](https://docs.docker.com/get-started/get-docker/), commit your change, and run:
+[RDoculous](https://rdoculous.setdef.com/) builds [the site](https://dgpatches.setdef.com/docs/) from the pages of trunk and of each minor version from 1.0 on. To build it on your computer, install [podman](https://podman.io/) or [Docker](https://docs.docker.com/get-started/get-docker/), commit your change, and run:
 
 ```sh
 bundle exec rake "everything[site]"
@@ -56,10 +56,11 @@ bundle exec rake "everything[site]"
 
 The command builds in a Linux container, on every system, with the release of RDoculous that [.github/workflows/docs.yml](../../.github/workflows/docs.yml) publishes with. `ruby bin/build-site` does the same without the gems. Then open one of these in a browser:
 
-- `tmp/site/index.html`, the site as it is published, with the pages of the newest release.
-- `tmp/site/trunk/index.html`, the pages of your commit, which are published with the next release.
+- `tmp/site/index.html`, the list of the versions.
+- `tmp/site/latest/index.html`, the pages of the newest release.
+- `tmp/site/trunk/index.html`, the pages of your commit.
 
-RDoculous builds what you've committed, with the settings in [.config/rdoculous/config.kdl](../../.config/rdoculous/config.kdl) as they are on disk. It finds releases by their tags, so a clone without tags has the pages of your commit at both addresses. A shallow clone can't be built. [The documentation site](README.md#a-site-with-no-pages-from-trunk) explains the settings.
+RDoculous builds what you've committed, with the settings in [.config/rdoculous/config.kdl](../../.config/rdoculous/config.kdl) as they are on disk. It finds releases by their tags, so a clone without tags has the pages of your commit in `latest/` too. A shallow clone can't be built. [The documentation site](README.md#a-folder-for-each-minor-version) explains the settings.
 
 ## Ways to be wrong
 
