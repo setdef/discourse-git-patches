@@ -15,7 +15,6 @@ RSpec.describe "bin/build-site" do # rubocop:disable RSpec/DescribeClass
       rakelib/site_pages.rb
       .config/rdoculous/config.kdl
       .config/rdoculous/Dockerfile
-      .github/workflows/docs.yml
       LICENSE
     ]
   end
@@ -80,11 +79,14 @@ RSpec.describe "bin/build-site" do # rubocop:disable RSpec/DescribeClass
 
   def built(path) = File.join(project, "tmp/site", path)
 
-  it "builds in an image with the release of RDoculous that publishes the site" do
+  let(:release) do
+    File.read(File.join(root, ".config/rdoculous/Dockerfile"))[/^ARG VERSION=(.+)$/, 1]
+  end
+
+  it "builds in an image with the release of RDoculous that the Dockerfile gives" do
     build
-    release = File.read(File.join(root, ".github/workflows/docs.yml"))[%r{ # v([\d.]+)$}, 1]
+    expect(release).to match(/\A\d+\.\d+\.\d+\z/)
     expect(File.readlines(log).first).to include("build ", "--build-arg VERSION=#{release} ")
-    expect(release).not_to be_nil
   end
 
   it "builds the settings as they are, from a bundle of the commit and every tag" do
@@ -138,9 +140,9 @@ RSpec.describe "bin/build-site" do # rubocop:disable RSpec/DescribeClass
     expect(status.exitstatus).to eq(1)
   end
 
-  it "stops when the workflow doesn't give the release of RDoculous" do
+  it "stops when the Dockerfile doesn't give the release of RDoculous" do
     repository
-    File.write(File.join(project, ".github/workflows/docs.yml"), "jobs: {}\n")
+    File.write(File.join(project, ".config/rdoculous/Dockerfile"), "ARG VERSION\n")
     _output, complaint, status = build
     expect(complaint).to include("doesn't give the release of RDoculous")
     expect(status.exitstatus).to eq(1)
@@ -212,11 +214,35 @@ RSpec.describe "The workflows of the documentation site" do # rubocop:disable RS
   end
 
   it "publishes in a workflow that the build cop doesn't follow" do
-    publisher = workflow("docs.yml").dig("jobs", "docs", "uses")
-    expect(publisher).to start_with("setdef/RDoculous/.github/workflows/github-pages.yml@")
     expect(
       File.read(File.join(RepositoryFiles::ROOT, ".github/workflows/build-cop.yml")),
     ).to include("workflows: [CI]\n")
-    expect(jobs.values.filter_map { it["uses"] }).not_to include(publisher)
+    deploys = jobs.values.flat_map { it["steps"].to_a }.filter_map { it["uses"] }
+    expect(deploys.grep(/deploy-pages/)).to eq([])
+    expect(publishing.dig("deploy", "steps").first["uses"]).to start_with("actions/deploy-pages@")
+  end
+
+  let(:publishing) { workflow("docs.yml")["jobs"] }
+
+  # The run's token can't change a workflow, so the release of RDoculous has to come
+  # from a file that it can change: the Dockerfile of the run's commit.
+  it "publishes the default branch with the RDoculous of the run's commit" do
+    steps = publishing.dig("build", "steps")
+    expect(steps.first["with"]).to include(
+      "ref" => "${{ github.event.repository.default_branch }}",
+      "fetch-depth" => 0,
+    )
+    script = steps.filter_map { it["run"] }.join
+    expect(script).to include('git show "$GITHUB_SHA:.config/rdoculous/Dockerfile" |')
+    expect(script).to include("/opt/rdoculous/rdoculous build ")
+    expect(publishing.to_s).not_to include("RDoculous/")
+  end
+
+  it "lets only the job that runs no program of the repository publish" do
+    writers = publishing.select { |_name, job| job["permissions"].value?("write") }
+    expect(writers.keys).to eq(["deploy"])
+    expect(publishing.dig("deploy", "needs")).to eq("build")
+    expect(publishing.dig("deploy", "environment", "name")).to eq("github-pages")
+    expect(publishing.dig("deploy", "steps").filter_map { it["run"] }).to eq([])
   end
 end

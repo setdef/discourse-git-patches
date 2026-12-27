@@ -10,7 +10,8 @@
 #
 # Usage: ruby bin/build-site [ENGINE...]
 # ENGINE is the command that builds images and runs containers. The default is
-# podman, or else docker.
+# podman, or else docker. The release of RDoculous is the one that
+# .config/rdoculous/Dockerfile gives.
 
 require "fileutils"
 require_relative "../rakelib/site_pages"
@@ -37,8 +38,8 @@ def build(engine, settings, refs)
   system(*engine, "run", "--rm", "-v", "#{INPUT}:/input:ro", IMAGE, out: ARCHIVE)
 end
 
-release = read(".github/workflows/docs.yml")[%r{setdef/RDoculous/\S+@\h{40} # v([\d.]+)$}, 1]
-abort ".github/workflows/docs.yml doesn't give the release of RDoculous" unless release
+release = read("#{SETTINGS}/Dockerfile")[/^ARG VERSION=(\d+\.\d+\.\d+)$/, 1]
+abort "#{SETTINGS}/Dockerfile doesn't give the release of RDoculous" unless release
 
 engine = ARGV
 engine = [

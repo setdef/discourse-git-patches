@@ -1,9 +1,9 @@
-# The image that bin/build-site builds the documentation site in: Git, and the
-# app of the release of RDoculous that .github/workflows/docs.yml publishes
-# with, which bin/build-site gives as VERSION.
+# The image that the documentation site is built in: Git, and the app of a release
+# of RDoculous. VERSION's default is the release that this project builds with, and
+# is written only here. bin/build-site and .github/workflows/docs.yml build with it.
 FROM docker.io/library/buildpack-deps:noble-scm@sha256:d7b746095ec84f1113d5015af81d200d0cd383fa70b65417fb088f3e70f68377
 
-ARG VERSION
+ARG VERSION=0.12.1
 RUN set -eu; cd /tmp; \
     release="https://github.com/setdef/RDoculous/releases/download/v${VERSION}"; \
     archive="rdoculous-$(uname -m)-linux.tar.gz"; \

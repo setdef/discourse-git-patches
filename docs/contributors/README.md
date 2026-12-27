@@ -184,7 +184,7 @@ The documentation site has pages for trunk and for each minor version from 1.0 o
 
 Each version is in a folder, the newest release in `latest/` too. So an address says which version it is about, and one in `latest/` outlasts the next release. The README links to the root, which lists the versions.
 
-RDoculous [has older versions on a site only beside trunk's](https://github.com/setdef/RDoculous/blob/v0.12.1/docs/reference/settings.md#which-versions-have-docs). To it, trunk is the commit that it builds from, and it has no setting for another branch. Its workflow, which publishes to GitHub Pages, checks out the default branch, `stable`, so `trunk/` there has the newest release's pages.
+RDoculous [has older versions on a site only beside trunk's](https://github.com/setdef/RDoculous/blob/v0.12.1/docs/reference/settings.md#which-versions-have-docs). To it, trunk is the commit that it builds from, and it has no setting for another branch. [docs.yml](../../.github/workflows/docs.yml), which publishes to GitHub Pages, checks out the default branch, `stable`, so `trunk/` there has the newest release's pages.
 
 One settings file, the default branch's, applies to trunk's files and to every release's. So a path in it has to suit them all, and leaving a file out can break a link in a release that is already tagged. A release can't be edited, so `bin/build-site` builds every release with your settings, and your commit as trunk.
 
@@ -220,7 +220,7 @@ Contributor documentation is hidden rather than left out, because the README and
 
 RDoculous has apps for Linux, Windows, and Macs with Apple silicon and macOS 26 or later. `bin/build-site` runs the Linux one in a container on every system, so that every contributor, on an older Mac too, builds with the release that publishes the site, and CI proves the same command that contributors run.
 
-The release is written in one place, in the comment after the pin in [docs.yml](../../.github/workflows/docs.yml). Change the commit and the comment together.
+The release is written in one place, as the default of `VERSION` in [the Dockerfile](../../.config/rdoculous/Dockerfile) of that container. A workflow that calls another, as [RDoculous's](https://github.com/setdef/RDoculous/blob/v0.12.1/docs/how-to/publish-your-docs.md#to-github-pages) is called, has its release in a workflow file, which the token of a run can't change. So [docs.yml](../../.github/workflows/docs.yml) builds in the same image as everybody else, and publishes with GitHub's actions.
 
 ## Two sites, and one address for each page
 
@@ -230,11 +230,11 @@ One page can still be listed more than once. Each version's folder gives its own
 
 ## A workflow of its own for publishing
 
-CI's `site` job builds the site and releases wait for it. Publishing could be one more job of CI that calls RDoculous's workflow, after the release. A failure to publish would then turn CI's run red, and the build cop judges CI's runs. GitHub Pages can fail for a reason that no commit caused, so publishing has its own workflow.
+CI's `site` job builds the site and releases wait for it. Publishing could be more jobs of CI, after the release. A failure to publish would then turn CI's run red, and the build cop judges CI's runs. GitHub Pages can fail for a reason that no commit caused, so publishing has its own workflow.
 
 A release's tag doesn't start a build of the site: **Docs site** runs for pushes to trunk, and GitHub doesn't start any workflow for a tag made with a run's token. GitHub sends `workflow_run` for some runs that such a token started and not for others, so CI's last job starts the publishing itself. That job's failure leaves CI's run green. After one, start **Docs site** from the Actions tab.
 
-A push to trunk publishes too, since it can change the settings. RDoculous's workflow builds from the default branch, so once that is `stable`, a change to the settings reaches the site with the next release. Such a build reads the pages from the release's tag, and what a new release of RDoculous does reaches the site only when somebody changes the pin.
+A push to trunk publishes too, since it can change the release of RDoculous. The workflow builds from the default branch, `stable`, so a change to the settings reaches the site with the next release. It takes the release of RDoculous from the commit that the run is for, so that a change to it on trunk doesn't wait.
 
 ## Which entries make a major version
 
