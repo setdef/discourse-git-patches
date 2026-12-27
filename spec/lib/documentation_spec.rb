@@ -87,7 +87,7 @@ RSpec.describe "The files of this repository" do # rubocop:disable RSpec/Describ
   it "shows the plugin's line of app.yml among the lines around it, alike on each page" do
     shown =
       %w[README.md docs/how-to/accept-patches.md docs/how-to/upgrade.md].map do |path|
-        indent, block = files[path].match(/^( *)```yaml\n(.*?)^\1```$/m).captures
+        indent, block = files[path].delete("\r").match(/^( *)```yaml\n(.*?)^\1```$/m).captures
         block.gsub(/^#{indent}/, "")
       end
     expect(shown.uniq.size).to eq(1)
