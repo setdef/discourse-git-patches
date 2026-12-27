@@ -22,7 +22,7 @@ jobs:
     # whatever started the run. It runs the release of RDoculous that this pin
     # names. bin/build-site reads the release from the comment after the pin, so
     # that CI builds with it too.
-    uses: setdef/RDoculous/.github/workflows/github-pages.yml@e1368e36180fab653551c01126599121e3ff9511 # v0.10.3
+    uses: setdef/RDoculous/.github/workflows/github-pages.yml@2f6ec066cbd96431996ca5f2e69d06a724a041c0 # v0.12.1
     permissions:
       contents: read
       pages: write

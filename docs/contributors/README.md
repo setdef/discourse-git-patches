@@ -184,7 +184,7 @@ The documentation site has pages for trunk and for each minor version from 1.0 o
 
 Each version is in a folder, the newest release in `latest/` too. So an address says which version it is about, and one in `latest/` outlasts the next release. The README links to the root, which lists the versions.
 
-RDoculous [has older versions on a site only beside trunk's](https://github.com/setdef/RDoculous/blob/v0.10.3/docs/reference/settings.md#which-versions-have-docs). To it, trunk is the commit that it builds from, and it has no setting for another branch. Its workflow, which publishes to GitHub Pages, checks out the default branch, `stable`, so `trunk/` there has the newest release's pages.
+RDoculous [has older versions on a site only beside trunk's](https://github.com/setdef/RDoculous/blob/v0.12.1/docs/reference/settings.md#which-versions-have-docs). To it, trunk is the commit that it builds from, and it has no setting for another branch. Its workflow, which publishes to GitHub Pages, checks out the default branch, `stable`, so `trunk/` there has the newest release's pages.
 
 One settings file, the default branch's, applies to trunk's files and to every release's. So a path in it has to suit them all, and leaving a file out can break a link in a release that is already tagged. A release can't be edited, so `bin/build-site` builds every release with your settings, and your commit as trunk.
 
@@ -218,7 +218,7 @@ Contributor documentation is hidden rather than left out, because the README and
 
 ## A site built in a container
 
-RDoculous has apps for Linux and Windows. `bin/build-site` runs the Linux one in a container on every system, so that a contributor on a Mac builds with the release that publishes the site, and CI proves the same command that contributors run. An older release has an app for macOS and gets no more changes, and running RDoculous from its source on a Mac needs Rust to compile its extensions.
+RDoculous has apps for Linux, Windows, and Macs with Apple silicon and macOS 26 or later. `bin/build-site` runs the Linux one in a container on every system, so that every contributor, on an older Mac too, builds with the release that publishes the site, and CI proves the same command that contributors run.
 
 The release is written in one place, in the comment after the pin in [docs.yml](../../.github/workflows/docs.yml). Change the commit and the comment together.
 
