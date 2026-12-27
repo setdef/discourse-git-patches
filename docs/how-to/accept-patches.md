@@ -10,13 +10,19 @@ You need:
 
 ## Install the plugin
 
-1. On the server, open `/var/discourse/containers/app.yml`. Under `hooks:`, find the `cmd:` list of `after_code:`, where other plugins may be already, and add this line to it:
+1. On the server, open `/var/discourse/containers/app.yml`, the file that Discourse is built from. Add the last line of this example below the line for `docker_manager`, with the same indentation:
 
    ```yaml
+   hooks:
+     after_code:
+       - exec:
+           cd: $home/plugins
+           cmd:
+             - git clone https://github.com/discourse/docker_manager.git
              - git clone --branch v1.0.0 https://github.com/setdef/discourse-git-patches.git
    ```
 
-   Line it up with the lines that are there. [Discourse's guide to plugins](https://meta.discourse.org/t/19157) shows the file.
+   The other lines are in your file already, and the lines of other plugins can be there too. If the line for `docker_manager` has `sudo -E -u discourse` before `git`, put that in your line too. [Discourse's guide to plugins](https://meta.discourse.org/t/19157) has more about `app.yml`.
 
 2. Rebuild the forum. It's offline for some minutes.
 

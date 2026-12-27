@@ -82,6 +82,20 @@ RSpec.describe "The files of this repository" do # rubocop:disable RSpec/Describ
     expect(parts.reject { |part| reference.include?(part) }).to eq([])
   end
 
+  # YAML goes by the spaces before the line that an admin copies, and the lines around it
+  # show where it goes. The ten spaces are those of the app.yml that Discourse's setup makes.
+  it "shows the plugin's line of app.yml among the lines around it, alike on each page" do
+    shown =
+      %w[README.md docs/how-to/accept-patches.md docs/how-to/upgrade.md].map do |path|
+        indent, block = files[path].match(/^( *)```yaml\n(.*?)^\1```$/m).captures
+        block.gsub(/^#{indent}/, "")
+      end
+    expect(shown.uniq.size).to eq(1)
+    commands = YAML.safe_load(shown.first).dig("hooks", "after_code", 0, "exec", "cmd")
+    expect(commands.last).to start_with("git clone --branch v")
+    expect(shown.first.lines.last).to start_with("#{" " * 10}- git clone")
+  end
+
   def leaves(value) = value.is_a?(Hash) ? value.values.flat_map { leaves(it) } : [value]
 
   files.each do |path, text|

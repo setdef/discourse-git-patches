@@ -8,11 +8,19 @@ This guide shows an admin how to move a forum to another version of the plugin.
 
 3. Back up the forum, in **Admin > Backups**.
 
-4. On the server, change the version in the plugin's line in `/var/discourse/containers/app.yml`:
+4. On the server, open `/var/discourse/containers/app.yml`. In the plugin's line, change the version to the one in the last line of this example:
 
    ```yaml
+   hooks:
+     after_code:
+       - exec:
+           cd: $home/plugins
+           cmd:
+             - git clone https://github.com/discourse/docker_manager.git
              - git clone --branch v1.0.0 https://github.com/setdef/discourse-git-patches.git
    ```
+
+   Change only the version. Your file can have the lines of other plugins, and your line for discourse-git-patches can have `sudo -E -u discourse` before `git`, so don't paste the example over your lines.
 
 5. Rebuild the forum:
 
