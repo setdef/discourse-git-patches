@@ -85,6 +85,8 @@ module GitPatches
     def posted_message(patch) = TextCleaner.normalize_whitespaces(patch.commit_message).strip
 
     def revise(post, text)
+      # The forum can have blocked a word since it took the post. Validation would then
+      # leave the diff in the text, beside the one that the plugin draws.
       options = { skip_revision: true, skip_validations: true }
       PostRevisor.new(post).revise!(Discourse.system_user, { raw: text }, options)
     end

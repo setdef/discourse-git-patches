@@ -89,6 +89,13 @@ RSpec.describe GitPatches::Backfill do
     expect(Post.find(post.id).custom_fields["git_patch"]["author_id"]).to be_nil
   end
 
+  it "takes the diff out of a post with a word that the forum has blocked since" do
+    post = old_post("Greet by name\n\n#{diff_block}")
+    Fabricate(:watched_word, word: "greet", action: WatchedWord.actions[:block])
+    save_all
+    expect(post.reload.raw).to eq("Greet by name")
+  end
+
   it "moves no topic up the list, even where another plugin has every edit do that" do
     post = old_post("Greet by name\n\n#{diff_block}")
     post.topic.update_columns(bumped_at: 1.day.ago)
