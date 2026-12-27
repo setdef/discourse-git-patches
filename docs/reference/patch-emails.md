@@ -75,6 +75,21 @@ A patch doesn't wait for an earlier one of its series that hasn't arrived. Topic
 
 Only patches wait. A cover letter is ordinary email, and Discourse [drops](discourse-and-email.md#emails-that-discourse-drops-without-an-answer) one that comes too soon.
 
+## Patches with the same message
+
+Discourse refuses a member's post when it has the text of one that they posted in the last five minutes. An admin can choose another time in `unique_posts_mins`. The text of a patch post is the commit message, and for a patch, the changes count as well:
+
+| A member's patch has | Discourse |
+| - | - |
+| The message of another, and other changes, as a second version has, or each of several patches called "Fix a few typos" | Posts it |
+| The message and the changes of one that they posted in that time | Refuses it, with [an answer](discourse-and-email.md#emails-that-discourse-refuses) that says "too similar to what you recently posted" |
+
+The changes are all that is below the `---` line, so a patch with another note there is posted. The author, the date, and the subject's `[PATCH]` don't count.
+
+Of a patch that [isn't offered](messages.md#reasons-that-a-patch-isnt-offered), the plugin keeps the reason alone, so the reason counts in place of the changes. Discourse posts such a patch again as soon as its sender has put it right. It refuses another with the same message that can't be offered for the same reason.
+
+Where posts wait for a moderator, a patch that is sent twice can wait twice. Staff and people with no account can post the same patch again at any time, and so can anyone in a category that mirrors a mailing list, or in a new message to a group.
+
 ## Limits
 
 | Limit | Value | Past it |

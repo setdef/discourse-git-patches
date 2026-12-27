@@ -28,6 +28,7 @@ after_initialize do
   require_relative "lib/git_patches/backfill"
   require_relative "lib/git_patches/receiver_extension"
   require_relative "lib/git_patches/delivery_extension"
+  require_relative "lib/git_patches/post_extension"
 
   require_relative "app/services/problem_check/git_patches_unchecked_senders"
   require_relative "app/services/problem_check/git_patches_mirror_skips_sender_check"
@@ -46,6 +47,7 @@ after_initialize do
   reloadable_patch do
     ::Email::Receiver.prepend(GitPatches::ReceiverExtension)
     ::Admin::EmailController.prepend(GitPatches::DeliveryExtension)
+    ::Post.prepend(GitPatches::PostExtension)
   end
 
   register_post_custom_field_type(GitPatches::SavedPatch::FIELD, :json)

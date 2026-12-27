@@ -144,7 +144,7 @@ IN_DISCOURSE =
     "app/**/*.rb",
     "lib/tasks/*.rake",
     "lib/git_patches/{backfill,delivery_extension,drawn_patch,engine,forum_secrets}.rb",
-    "lib/git_patches/{receiver_extension,sandbox,saved_patch}.rb",
+    "lib/git_patches/{post_extension,receiver_extension,sandbox,saved_patch}.rb",
   ).freeze
 
 concurrency = nil

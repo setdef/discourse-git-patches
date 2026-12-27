@@ -84,6 +84,18 @@ Discourse answers the senders of the emails that it refuses, and the plugin writ
 
 A job sends the answer. A mail server that fails then doesn't hold up the refusal, or the member's other patches, and Sidekiq tries again. Whether the member had an answer that day looks like a question for Discourse's log of sent email. But a forum can refuse several patches at one moment, and the log has nothing about any of them until a mail server took the first answer. So each refusal tries to set one key in Redis, and Redis lets only one of them.
 
+## A key that has the changes
+
+Discourse refuses a member's post when they wrote the same text minutes before. The text of a patch's post is the commit message, which a second version often shares with the first.
+
+Making the texts differ would touch nothing of Discourse's. A digest of the changes could stand in the first line of the code block, where the page doesn't show it. But it would be in the edit box, and in the plain-text version of every email about a patch, and people would wonder what it is.
+
+Discourse also triggers an event before it checks a post, and has an attribute that takes a post out of this check. The plugin would then have to remember recent patches itself, to refuse one that is sent twice. And Discourse doesn't trigger that event for a post that has to wait for a moderator.
+
+So the plugin prepends to `Post`, and adds the changes to the key by which Discourse knows a text again. How long Discourse remembers it, whose posts it checks, and what it tells the sender are still Discourse's to decide. A method of `Post` runs for every post on the forum. This one looks for a patch only as Discourse makes a post, when the post's custom fields are at hand. Discourse also asks for the key when a post changes, and has the text's key then.
+
+One copy gets by. Before a post waits for a moderator, Discourse looks for a key that has only the text, and the key of a patch's post isn't one. So a patch that is sent again right after a moderator approved it waits as well. A handler of `NewPostManager` could refuse it. Every patch would then depend on more of Discourse, to spare a moderator one that they can see is a copy.
+
 ## Two programs for each patch, twice
 
 Ruby has a mail parser, and the plugin already uses it. Running `git mailsplit` and `git mailinfo` for a patch, and again for the file that the forum would serve, looks like a slow way to read what is in memory.

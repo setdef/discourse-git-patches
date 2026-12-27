@@ -21,7 +21,7 @@ The category has to have an address, and `email_in` has to be on. The address ca
 | A member | They are in a group of `email_in_allowed_groups`, and may start topics in the category. |
 | A member who is silenced, suspended, or hasn't activated their account | Never |
 
-Someone with no account skips checks that a member doesn't: on the length of a title, on two topics with one title, on the time between topics, and on the permissions of the category. So a stranger's patch can be posted where a new member's is refused.
+Someone with no account skips checks that a member doesn't: on the length of a title, on two topics with one title, on two posts with one text, on the time between topics, and on the permissions of the category. So a stranger's patch can be posted where a new member's is refused.
 
 ## A topic or an answer
 
@@ -52,6 +52,7 @@ Discourse answers with an email whose subject has "Email issue" and the reason. 
 | Invalid Access | `Discourse::InvalidAccess` | The member may not post there. | Ask the staff. |
 | No Content | `NoBodyDetectedError`, `EmptyEmailError` | Nothing is left of the email once Discourse has trimmed it. A patch whose commit has only a summary is refused so while the plugin is off. | For a patch, turn on `git_patches_enabled`. |
 | Posting error | `InvalidPost` | The email says which rule it breaks. For a member's patch, that is most often a title that another topic has, or one of fewer than 15 characters. An email with no `Date:` is refused so too. | Change the subject, or add `-v2`. |
+| Posting error, for being "too similar to what you recently posted" | `InvalidPost` | The email has the text of a post that the member made in the last five minutes. For a patch, [the changes count as well](patch-emails.md#patches-with-the-same-message). | See whether the forum has it already. If not, or to post it again, wait five minutes. |
 | Reply Not Allowed | `ReplyNotAllowedError` | The email answers a post, and `reply_by_email_enabled` is off. | Send it with `--no-thread`. |
 | Silenced User, Suspended User | `SilencedUserError`, `SuspendedUserError` | The staff silenced or suspended the account. | Ask the staff. |
 | Site Archived | `SiteArchivedError` | The forum is closed for new posts. | Nothing |
@@ -105,7 +106,7 @@ It applies to staff as well. With an empty `email_in_authserv_id`, Discourse che
 
 - an email that answers another becomes an answer in its topic
 - Discourse doesn't check senders, whatever `email_in_authserv_id` has
-- members can send whatever groups they are in, and the rules about titles and the time between posts don't apply
+- members can send whatever groups they are in, and the rules about titles, repeated texts, and the time between posts don't apply
 - Discourse takes email that came through a list
 - people with no account still need **Accept emails from anonymous users with no accounts**
 - Discourse doesn't email new answers to people with no account, since they get those from the list

@@ -14,6 +14,7 @@ You have to be an admin for this. Open **Admin > Email logs**.
 
    - `Email::Receiver::ReplyNotAllowedError`: a patch of a series, after the first. [Let a series arrive whole](accept-patches.md#let-a-series-arrive-whole), or ask the sender to use `--no-thread`.
    - `RateLimiter::LimitExceeded`: the member has started as many topics as Discourse allows. For a patch, the forum sent them an email about it, or about another patch that day. Ask them to send it again when the limit is over, or raise [`max_topics_per_day`](../reference/settings.md#settings-of-discourse-that-matter-to-patches). For any other email, such as a cover letter, nobody was told.
+   - `Email::Receiver::InvalidPost`: the answer says which rule the email breaks. If it says "too similar to what you recently posted", the member sent [the same patch](../reference/patch-emails.md#patches-with-the-same-message) twice within minutes, and the first one is on the forum.
    - `Email::Receiver::InsufficientTrustLevelError`: the member isn't in a group of `email_in_allowed_groups`.
    - `Email::Receiver::StrangersNotAllowedError`: the sender has no account, and the category doesn't take email from such people.
 

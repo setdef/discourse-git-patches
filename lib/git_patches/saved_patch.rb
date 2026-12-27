@@ -45,6 +45,13 @@ module GitPatches
       Patch.new(author: author, changes: KeptChanges.load(values), **text)
     end
 
+    # Returns what tells the post's patch from another with the same message: its changes, or
+    # the reason that it isn't offered. Returns nil when the post has neither.
+    def self.contents_of(post)
+      values = post.custom_fields[FIELD]
+      (values["problem"] || KeptChanges.load(values)) if values.present?
+    end
+
     # What Discourse keeps of patches, and of the reasons that they aren't offered.
     def self.fields = PostCustomField.where(name: FIELD)
 
