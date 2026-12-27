@@ -23,6 +23,17 @@ def read(path) = File.read(File.join(ROOT, path))
 
 def installed?(name) = system(name, "--version", out: File::NULL, err: File::NULL)
 
+# Builds into ARCHIVE what the refs of this repository give with the settings. Returns
+# whether it did.
+def build(engine, settings, refs)
+  FileUtils.rm_rf(INPUT)
+  FileUtils.mkdir_p(INPUT)
+  bundle = File.join(INPUT, "repo.bundle")
+  system("git", "-C", ROOT, "bundle", "create", "-q", bundle, *refs, exception: true)
+  File.write(File.join(INPUT, "config.kdl"), settings)
+  system(*engine, "run", "--rm", "-v", "#{INPUT}:/input:ro", IMAGE, out: ARCHIVE)
+end
+
 release = read(".github/workflows/docs.yml")[%r{setdef/RDoculous/\S+@\h{40} # v([\d.]+)$}, 1]
 abort ".github/workflows/docs.yml doesn't give the release of RDoculous" unless release
 
@@ -31,12 +42,9 @@ engine = [
   %w[podman docker].find { |name| installed?(name) } || abort("Needs podman or docker"),
 ] if engine.empty?
 
-FileUtils.rm_rf([INPUT, SITE])
-FileUtils.mkdir_p([INPUT, SITE])
-bundle = File.join(INPUT, "repo.bundle")
-system("git", "-C", ROOT, "bundle", "create", "-q", bundle, "HEAD", "--tags", exception: true)
+FileUtils.rm_rf(SITE)
+FileUtils.mkdir_p(SITE)
 folder = File.join(ROOT, SETTINGS)
-FileUtils.cp(File.join(folder, "config.kdl"), INPUT)
 
 warn "Building with RDoculous #{release}. The first time, this downloads it and its image."
 image = ["build", "-q", "-t", IMAGE, "--build-arg", "VERSION=#{release}"]
@@ -49,8 +57,8 @@ system(
   out: File::NULL,
   exception: true,
 )
-built = system(*engine, "run", "--rm", "-v", "#{INPUT}:/input:ro", IMAGE, out: ARCHIVE)
-abort "The site didn't build" unless built
+settings = read("#{SETTINGS}/config.kdl")
+abort "The site didn't build" unless build(engine, settings, %w[HEAD --tags])
 # Relative names, because GNU tar reads the colon of a Windows path as a host's.
 system("tar", "-xf", "../#{File.basename(ARCHIVE)}", chdir: SITE, exception: true)
 warn "Built #{SITE}"
