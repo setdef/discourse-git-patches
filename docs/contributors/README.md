@@ -90,11 +90,11 @@ Discourse refuses a member's post when they wrote the same text minutes before. 
 
 Making the texts differ would touch nothing of Discourse's. A digest of the changes could stand in the first line of the code block, where the page doesn't show it. But it would be in the edit box, and in the plain-text version of every email about a patch, and people would wonder what it is.
 
-Discourse also triggers an event before it checks a post, and has an attribute that takes a post out of this check. The plugin would then have to remember recent patches itself, to refuse one that is sent twice. And Discourse doesn't trigger that event for a post that has to wait for a moderator.
+Discourse also triggers an event before it checks a post, and has an attribute that takes a post out of this check. The plugin would then have to remember recent patches itself, to refuse one that is sent twice.
 
 So the plugin prepends to `Post`, and adds the changes to the key by which Discourse knows a text again. How long Discourse remembers it, whose posts it checks, and what it tells the sender are still Discourse's to decide. A method of `Post` runs for every post on the forum. This one looks for a patch only as Discourse makes a post, when the post's custom fields are at hand. Discourse also asks for the key when a post changes, and has the text's key then.
 
-One copy gets by. Before a post waits for a moderator, Discourse looks for a key that has only the text, and the key of a patch's post isn't one. So a patch that is sent again right after a moderator approved it waits as well. A handler of `NewPostManager` could refuse it. Every patch would then depend on more of Discourse, to spare a moderator one that they can see is a copy.
+One copy gets by. Before a post waits for a moderator, Discourse looks for a key that has only the text, and the key of a patch's post isn't one. It then checks an answer once more, with its patch, and a topic without its text. So a topic that is sent again with another subject, right after a moderator approved it, waits as well. A handler of `NewPostManager` could refuse it. Every patch would then depend on more of Discourse, to spare a moderator one that they can see is a copy.
 
 ## Two programs for each patch, twice
 

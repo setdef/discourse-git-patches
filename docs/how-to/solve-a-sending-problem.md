@@ -10,7 +10,7 @@ The forum refused your patch. Discourse answers only the first email that it ref
 | - | - |
 | Reply Not Allowed | Git sent the patch as an answer to another. [Send it again](send-another-version.md#send-the-same-version-again) with `--no-thread`. |
 | Posting error | The email says what is wrong. Most often, another topic has the title, or the title has fewer than 15 characters. Send the patch with `-v2`, or give the commit a longer summary. |
-| Posting error, and the email says "too similar to what you recently posted" | The forum has the patch already. [See what to do about it](#the-email-says-that-your-patch-is-too-similar). |
+| Posting error, and the email says "too similar to what you recently posted" | The forum posted another patch of yours with the same message minutes before. [See what to do about it](#the-email-says-that-your-patch-is-too-similar). |
 | Too Many Topics | You've started as many topics as the forum takes from a member. Wait as long as the email says, and send again the patches that aren't on the forum. |
 | Insufficient Trust Level | Your account may not start topics by email yet. Ask the forum's staff. |
 | Invalid Access | The category doesn't take email from people with no account. Sign up with the address that you send from, and send the patch again. If you have an account, send from its address, or ask the staff whether you may post in the category. |
@@ -22,11 +22,12 @@ The forum refused your patch. Discourse answers only the first email that it ref
 
 ## The email says that your patch is too similar
 
-The forum had posted a patch of yours with the same message and the same changes less than five minutes before. Look for that one. If it's in order, you don't have to do anything. Otherwise:
+Less than five minutes before, the forum posted another patch of yours with the same message. Look for its topic:
 
-- **If you meant to send another version,** your change wasn't in what you sent. `git show` shows what is in the commit. Add the change with `git commit --amend`, and [send the new version](send-another-version.md).
-- **If the topic of the first one says that the patch can't be offered,** the same thing is wrong with the second. [Deal with the reason](#the-topic-says-that-the-patch-cant-be-offered), and send the patch again.
-- **If you want the same changes posted once more,** such as with another author, wait five minutes, and send them with `-v2`.
+- **If the topic shows the patch,** the one that was refused has the same changes. When those are the changes that you meant to send, you don't have to do anything. When you meant to send another version, your change wasn't in the email. `git show` shows what is in the commit. Add the change with `git commit --amend`, and [send the new version](send-another-version.md).
+- **If the topic says that the patch can't be offered,** the one that was refused can't be either, for the same reason, and its changes may differ. [Deal with the reason](#the-topic-says-that-the-patch-cant-be-offered) in both, and send them again.
+
+To post the same changes once more, such as with another author, wait five minutes, and send them with `-v2`.
 
 ## There is no topic, and no answer
 

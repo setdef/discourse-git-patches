@@ -52,7 +52,7 @@ Discourse answers with an email whose subject has "Email issue" and the reason. 
 | Invalid Access | `Discourse::InvalidAccess` | The member may not post there. | Ask the staff. |
 | No Content | `NoBodyDetectedError`, `EmptyEmailError` | Nothing is left of the email once Discourse has trimmed it. A patch whose commit has only a summary is refused so while the plugin is off. | For a patch, turn on `git_patches_enabled`. |
 | Posting error | `InvalidPost` | The email says which rule it breaks. For a member's patch, that is most often a title that another topic has, or one of fewer than 15 characters. An email with no `Date:` is refused so too. | Change the subject, or add `-v2`. |
-| Posting error, for being "too similar to what you recently posted" | `InvalidPost` | The email has the text of a post that the member made in the last five minutes. For a patch, [the changes count as well](patch-emails.md#patches-with-the-same-message). | See whether the forum has it already. If not, or to post it again, wait five minutes. |
+| Posting error, for being "too similar to what you recently posted" | `InvalidPost` | The email has the text of a post that the member made in the last five minutes. For a patch that can be offered, [the changes count as well](patch-emails.md#patches-with-the-same-message). | See whether the forum has it already. If not, or to post it again, wait five minutes. |
 | Reply Not Allowed | `ReplyNotAllowedError` | The email answers a post, and `reply_by_email_enabled` is off. | Send it with `--no-thread`. |
 | Silenced User, Suspended User | `SilencedUserError`, `SuspendedUserError` | The staff silenced or suspended the account. | Ask the staff. |
 | Site Archived | `SiteArchivedError` | The forum is closed for new posts. | Nothing |

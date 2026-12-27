@@ -49,7 +49,7 @@ The defaults are Discourse's.
 | `rate_limit_create_topic` | 15 seconds | A member's patch that would start a topic sooner than this after their last one [waits](patch-emails.md#patches-that-wait). |
 | `max_topics_per_day` | 20 | A member's patch past this is refused, unless they can start another topic within the hour. |
 | `max_topics_in_first_day`, `tl1_max_topics_in_first_day` | 3, 6 | The same, for a member at trust level 0 or 1 whose account is less than a day old |
-| `unique_posts_mins` | 5 minutes | A member's patch is refused when they posted one with [the same message and the same changes](patch-emails.md#patches-with-the-same-message) sooner than this before. |
+| `unique_posts_mins` | 5 minutes | How long after a member's patch is posted another that [counts as the same](patch-emails.md#patches-with-the-same-message) is refused. |
 | `min_topic_title_length` | 15 | Members' patches with a shorter subject are refused. |
 | `min_first_post_length`, `min_post_length` | 20 | A shorter commit message has "This patch was sent by email." under it. |
 | `max_post_length` | 32,000 | A longer commit message isn't shown. The diff has [another limit](patch-posts.md#where-the-page-differs-from-the-patch). |
