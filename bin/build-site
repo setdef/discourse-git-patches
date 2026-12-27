@@ -8,10 +8,10 @@
 # turn off. Exits 1 if either build fails, or if the folder of a version lacks a page of
 # the docs or has a page of anything else. Needs podman or docker, and git.
 #
-# Usage: ruby bin/build-site [ENGINE...]
+# Usage: ruby bin/build-site [--rdoculous=X.Y.Z] [ENGINE...]
 # ENGINE is the command that builds images and runs containers. The default is
-# podman, or else docker. The release of RDoculous is the one that
-# .config/rdoculous/Dockerfile gives.
+# podman, or else docker. --rdoculous builds with that release of RDoculous, in place
+# of the one that .config/rdoculous/Dockerfile gives.
 
 require "fileutils"
 require_relative "../rakelib/site_pages"
@@ -38,10 +38,15 @@ def build(engine, settings, refs)
   system(*engine, "run", "--rm", "-v", "#{INPUT}:/input:ro", IMAGE, out: ARCHIVE)
 end
 
-release = read("#{SETTINGS}/Dockerfile")[/^ARG VERSION=(\d+\.\d+\.\d+)$/, 1]
+engine = ARGV.dup
+release =
+  if engine.first&.start_with?("--rdoculous=")
+    engine.shift.delete_prefix("--rdoculous=")
+  else
+    read("#{SETTINGS}/Dockerfile")[/^ARG VERSION=(\d+\.\d+\.\d+)$/, 1]
+  end
 abort "#{SETTINGS}/Dockerfile doesn't give the release of RDoculous" unless release
 
-engine = ARGV
 engine = [
   %w[podman docker].find { |name| installed?(name) } || abort("Needs podman or docker"),
 ] if engine.empty?

@@ -70,11 +70,11 @@ RSpec.describe "bin/build-site" do # rubocop:disable RSpec/DescribeClass
 
   before { File.write(File.join(@folder, "engine.rb"), engine) }
 
-  def build(failing: 0)
+  def build(*options, failing: 0)
     File.write(File.join(@folder, "pages"), pages.join("\n"))
     repository
     fake = [RbConfig.ruby, File.join(@folder, "engine.rb"), log, failing.to_s]
-    Open3.capture3(RbConfig.ruby, File.join(project, "bin/build-site"), *fake)
+    Open3.capture3(RbConfig.ruby, File.join(project, "bin/build-site"), *options, *fake)
   end
 
   def built(path) = File.join(project, "tmp/site", path)
@@ -87,6 +87,12 @@ RSpec.describe "bin/build-site" do # rubocop:disable RSpec/DescribeClass
     build
     expect(release).to match(/\A\d+\.\d+\.\d+\z/)
     expect(File.readlines(log).first).to include("build ", "--build-arg VERSION=#{release} ")
+  end
+
+  it "builds with another release of RDoculous when it's told one" do
+    _output, complaint, status = build("--rdoculous=9.8.7")
+    expect(status.exitstatus).to eq(0), complaint
+    expect(File.readlines(log).first).to include("build ", "--build-arg VERSION=9.8.7 ")
   end
 
   it "builds the settings as they are, from a bundle of the commit and every tag" do

@@ -54,7 +54,7 @@ To find out whether a spec catches one mutant, give `bin/pym-in-discourse` the f
 bundle exec rake "everything[site]"
 ```
 
-The command builds in a Linux container, on every system, with the release of RDoculous that [.config/rdoculous/Dockerfile](../../.config/rdoculous/Dockerfile) gives, as publishing does. `ruby bin/build-site` does the same without the gems. Then open one of these in a browser:
+The command builds in a Linux container, on every system, with the release of RDoculous that [.config/rdoculous/Dockerfile](../../.config/rdoculous/Dockerfile) gives, as publishing does. `ruby bin/build-site` does the same without the gems, and `ruby bin/build-site --rdoculous=X.Y.Z` builds with another release of RDoculous. Then open one of these in a browser:
 
 - `tmp/site/index.html`, the list of the versions.
 - `tmp/site/latest/index.html`, the pages of the newest release.
