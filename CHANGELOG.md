@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-27
+
 ### Changed
 
 - From this version on, you can rely on the [public API](https://github.com/setdef/discourse-git-patches/blob/v1.0.0/docs/reference/public-api.md) until 2.0.0: the address of a patch file, who can open it, and its errors; that `git am` of the file makes the commit that `git am` of the email makes; the two site settings; `rake git_patches:save`; and that a saved patch stays readable after an upgrade. A release that breaks one of these is a new major version.
@@ -84,7 +86,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The plugin reads an email once, when it arrives, and for 20 seconds at most. It used to read the email again for each download of its post.
 - A patch whose message, subject, author, or date has a control character, which some terminals obey, isn't offered.
 
-[Unreleased]: https://github.com/setdef/discourse-git-patches/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/setdef/discourse-git-patches/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/setdef/discourse-git-patches/releases/tag/v1.0.0
 [0.3.0]: https://github.com/setdef/discourse-git-patches/releases/tag/v0.3.0
 [0.2.1]: https://github.com/setdef/discourse-git-patches/releases/tag/v0.2.1
 [0.2.0]: https://github.com/setdef/discourse-git-patches/releases/tag/v0.2.0
