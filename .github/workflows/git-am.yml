@@ -11,6 +11,11 @@ on:
 
 permissions: {}
 
+# A run waits for the one in progress, such as one that somebody started by hand.
+concurrency:
+  group: git-am
+  cancel-in-progress: false
+
 jobs:
   compare:
     runs-on: ubuntu-24.04

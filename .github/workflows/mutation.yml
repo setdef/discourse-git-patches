@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# A run waits for the one in progress, such as one that somebody started by hand.
+concurrency:
+  group: mutation
+  cancel-in-progress: false
+
 jobs:
   mutants:
     runs-on: ubuntu-24.04

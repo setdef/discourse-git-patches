@@ -30,6 +30,18 @@ RSpec.describe "The checks that run each day" do # rubocop:disable RSpec/Describ
     expect(later.map { |step| step["if"] }).to all(eq("${{ !cancelled() }}"))
   end
 
+  it "never have two runs of one check at once" do
+    groups =
+      %w[mutation.yml newest-discourse.yml git-am.yml].map do |name|
+        workflows.dig(name, "concurrency")
+      end
+    expect(groups).to eq(
+      %w[mutation newest-discourse git-am].map do |group|
+        { "group" => group, "cancel-in-progress" => false }
+      end,
+    )
+  end
+
   it "have an issue filed when one of them can't be started" do
     expect(runs).to include(
       'report-check passed "Daily checks"',
