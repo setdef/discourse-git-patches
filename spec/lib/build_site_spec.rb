@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "open3"
+require "pathname"
 require "rbconfig"
 require "tmpdir"
 require "yaml"
@@ -135,7 +136,8 @@ RSpec.describe "bin/build-site" do # rubocop:disable RSpec/DescribeClass
     )
     headings.each do |text|
       listed = text.scan(/^- \[[^\]]+\]\(([^)]+)\)/).flatten
-      paths = listed.map { |link| File.expand_path("/docs/how-to/#{link}").delete_prefix("/") }
+      # Not File.expand_path, which puts a drive letter before the path on Windows.
+      paths = listed.map { |link| Pathname("/docs/how-to").join(link).cleanpath.to_s[1..] }
       pattern = sections.fetch(text.lines.first.chomp)
       expect(paths).to all(satisfy { |path| File.fnmatch?(pattern, path, File::FNM_EXTGLOB) })
       expect(pattern.count(",") + 1).to eq(paths.size)
