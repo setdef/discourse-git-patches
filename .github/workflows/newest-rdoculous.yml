@@ -1,0 +1,117 @@
+# Builds the documentation site with the newest release of RDoculous. daily.yml starts
+# it on trunk each day. When the site is as it should be, that release becomes the one
+# in .config/rdoculous/Dockerfile, which CI and the publishing build with. When it
+# isn't, an issue says so, and the file stays as it is.
+#
+# This has a workflow to itself, because the build cop and Cutter judge trunk by CI's
+# runs, and a change in RDoculous must not turn those red.
+name: Newest RDoculous
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: newest-rdoculous
+  cancel-in-progress: false
+
+jobs:
+  newest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      pinned: ${{ steps.newest.outputs.pinned }}
+      release: ${{ steps.newest.outputs.release }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # RDoculous builds each release from its tag.
+          fetch-depth: 0
+          persist-credentials: false
+      - id: newest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "pinned=$(sed -n 's/^ARG VERSION=//p' .config/rdoculous/Dockerfile)" >>"$GITHUB_OUTPUT"
+          echo "Asking GitHub for the newest release of RDoculous" >&2
+          release=$(gh api repos/setdef/RDoculous/releases/latest --jq .tag_name)
+          release=${release#v}
+          [[ $release =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "release=$release" >>"$GITHUB_OUTPUT"
+      # CI builds each push with the release in the Dockerfile.
+      - if: steps.newest.outputs.release != steps.newest.outputs.pinned
+        env:
+          RELEASE: ${{ steps.newest.outputs.release }}
+        run: ruby bin/build-site --rdoculous="$RELEASE"
+
+  # Runs nothing of RDoculous's, as it can write to trunk.
+  pin:
+    needs: newest
+    if: github.ref == 'refs/heads/trunk' && needs.newest.outputs.release != needs.newest.outputs.pinned
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # GitHub refuses the request when the file on trunk is no longer the one that was
+      # here when the run started, so this never undoes somebody else's change to it.
+      - env:
+          RELEASE: ${{ needs.newest.outputs.release }}
+        run: |
+          file=.config/rdoculous/Dockerfile
+          replaced=$(git rev-parse "HEAD:$file")
+          sed -i "s/^ARG VERSION=.*/ARG VERSION=$RELEASE/" "$file"
+          echo "Asking GitHub to commit $file to trunk" >&2
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$file" --silent \
+            -f branch=trunk -f sha="$replaced" -f content="$(base64 -w 0 "$file")" \
+            -f message="build(docs): publish the site with RDoculous $RELEASE
+
+          The site was as it should be with it: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+      # GitHub doesn't start a workflow for a commit made with a run's token. A run of
+      # CI that was started this way publishes the site too.
+      - run: gh workflow run ci.yml --ref trunk --repo "$GITHUB_REPOSITORY"
+
+  # A run with nothing newer to build with passes. A canceled job fails the check,
+  # because GitHub may cancel one that runs out of time.
+  report:
+    needs: [newest, pin]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PINNED: ${{ needs.newest.outputs.pinned }}
+          RELEASE: ${{ needs.newest.outputs.release }}
+          JOBS: ${{ toJSON(needs) }}
+        run: |
+          failed=$(jq -r 'to_entries | map(select(.value.result | IN("failure", "cancelled")).key) | join(", ")' <<<"$JOBS")
+          if [ -z "$failed" ]; then
+            ruby bin/report-check passed "Newest RDoculous"
+            exit
+          fi
+          about="- GitHub didn't give the newest release of RDoculous."
+          if [ -n "$RELEASE" ]; then
+            about="- Release of RDoculous: [$RELEASE](https://github.com/setdef/RDoculous/blob/v$RELEASE/CHANGELOG.md)
+          - To build the site with it, in a clone that has the tags: \`ruby bin/build-site --rdoculous=$RELEASE\`"
+          fi
+          ruby bin/report-check failed "Newest RDoculous" <<MARKDOWN
+          - Jobs that failed: $failed
+          $about
+          - Release that this project builds with: ${PINNED:-unknown}
+          MARKDOWN

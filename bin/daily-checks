@@ -28,7 +28,7 @@ class DailyChecks
   ListingRefused = Class.new(StandardError)
 
   # The workflow of each.
-  WORKFLOWS = %w[mutation.yml newest-discourse.yml git-am.yml].freeze
+  WORKFLOWS = %w[mutation.yml newest-discourse.yml newest-rdoculous.yml git-am.yml].freeze
 
   # How long, in seconds, a check may have no run before an issue says so.
   OVERDUE_AFTER = 2 * 24 * 60 * 60

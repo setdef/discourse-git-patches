@@ -156,6 +156,12 @@ The job that commits to trunk uses the run's token, which can't change a workflo
 
 When the newest Discourse is the one in the file, the run tests nothing. CI has tested each push there, and Discourse's workflow cancels an older run for the same branch and the same Discourse, which would be CI's.
 
+## An RDoculous that a scheduled run chooses
+
+The documentation site could be built and published with whatever RDoculous is newest. A release of RDoculous could then change the site, or stop its build, with no commit here to say why, and turn CI red. So the site is built with the one release in [the Dockerfile](../../.config/rdoculous/Dockerfile), and a run each day builds it with the newest and moves the file when the site is as it should be. [newest-rdoculous.yml](../../.github/workflows/newest-rdoculous.yml) works as the run in the newest Discourse does, for the same reasons.
+
+The run builds trunk as CI does, with trunk's settings. The default branch, whose settings the published site has, can have others until the next release, and the run doesn't build with them.
+
 ## One schedule that starts the daily checks
 
 Each daily check could have a schedule. GitHub runs a schedule with the files of the default branch, which is meant to be `stable`, the newest release. Checking out trunk in each job would serve mutation testing, but not the run in the newest Discourse, whose tests run in Discourse's plugin workflow, and that workflow checks out the commit that its run is for. So [daily.yml](../../.github/workflows/daily.yml) alone has the schedule, and starts each check on trunk, which then runs with trunk's workflow files too.
@@ -248,7 +254,7 @@ The default branch is what a visitor reads, so from 1.0.0 on it should be `stabl
 
 Whoever has the App's private key can push to this repository and change its workflows. So it is a secret of the environment `release`, which only trunk, the release branches, and version tags may use, and no job but `release` uses that environment. A secret of the repository would be readable by every workflow. A new job on one of those branches could name the environment too, and [a spec](../../spec/lib/release_access_spec.rb) fails when one does.
 
-Two commits reach trunk with the run's token even while trunk's workflow files differ from those on `stable`: the record of a release, which Cutter pushes with git, and the Discourse of the daily run, which that run commits through GitHub's API. Neither changes a workflow file. GitHub accepts a `git push` of such a commit ([tried in setdef/cutter-probe](https://github.com/setdef/cutter-probe/actions/runs/51987387346)). Whether its API accepts one isn't known. A refused Discourse shows as the `pin` job in the daily run's issue, and gets through after the next release.
+Some commits reach trunk with the run's token even while trunk's workflow files differ from those on `stable`: the record of a release, which Cutter pushes with git, and the choices of the daily runs, a Discourse and a release of RDoculous, which they commit through GitHub's API. None changes a workflow file. GitHub accepts a `git push` of such a commit ([tried in setdef/cutter-probe](https://github.com/setdef/cutter-probe/actions/runs/51987387346)). Whether its API accepts one isn't known. A refused choice shows as the `pin` job in the daily run's issue, and gets through after the next release.
 
 When GitHub refuses the App, as when it isn't installed, Cutter files an issue, and so it does when it gets neither the variable `RELEASE_APP_ID` nor the secret `RELEASE_APP_PRIVATE_KEY`. With only one of the two, or a secret that is no private key, the `release` job only warns, and releases nothing that needs the App.
 

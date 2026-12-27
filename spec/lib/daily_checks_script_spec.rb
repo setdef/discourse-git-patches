@@ -8,7 +8,7 @@ require "tmpdir"
 
 RSpec.describe "bin/daily-checks" do # rubocop:disable RSpec/DescribeClass
   let(:script) { File.expand_path("../../bin/daily-checks", __dir__) }
-  let(:checks) { %w[mutation.yml newest-discourse.yml git-am.yml] }
+  let(:checks) { %w[mutation.yml newest-discourse.yml newest-rdoculous.yml git-am.yml] }
 
   # Stands in for GitHub's command. It logs what it is told to do, and answers from the
   # files of its folder.
@@ -98,7 +98,7 @@ RSpec.describe "bin/daily-checks" do # rubocop:disable RSpec/DescribeClass
     it "starts no check that has run since midnight UTC, and each that hasn't" do
       runs = { "mutation.yml" => today, "git-am.yml" => yesterday_at_its_end }
       daily_checks("start", runs: runs)
-      expect(started_checks).to eq(%w[newest-discourse.yml git-am.yml])
+      expect(started_checks).to eq(%w[newest-discourse.yml newest-rdoculous.yml git-am.yml])
     end
 
     it "starts every check in a run that was started by hand" do
@@ -132,7 +132,11 @@ RSpec.describe "bin/daily-checks" do # rubocop:disable RSpec/DescribeClass
 
     it "files an issue that says which checks haven't run for two days, and since when" do
       late = days_ago(2.01)
-      runs = { "mutation.yml" => late, "newest-discourse.yml" => days_ago(1.99) }
+      runs = {
+        "mutation.yml" => late,
+        "newest-discourse.yml" => days_ago(1.99),
+        "newest-rdoculous.yml" => days_ago(1.99),
+      }
       _output, complaint, status = daily_checks("overdue", runs: runs)
       expect(status.exitstatus).to eq(0), complaint
       expect(calls.last).to include("create", title)

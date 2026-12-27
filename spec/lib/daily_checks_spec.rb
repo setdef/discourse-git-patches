@@ -12,7 +12,7 @@ RSpec.describe "The checks that run each day" do # rubocop:disable RSpec/Describ
 
   let(:steps) { workflows.dig("daily.yml", "jobs", "start", "steps").to_a }
   let(:runs) { steps.filter_map { |step| step["run"] }.join }
-  let(:checks) { %w[mutation.yml newest-discourse.yml git-am.yml] }
+  let(:checks) { %w[mutation.yml newest-discourse.yml newest-rdoculous.yml git-am.yml] }
 
   # YAML 1.1 reads the key on as true.
   def triggers(name) = workflows.fetch(name).fetch(true)
@@ -48,7 +48,7 @@ RSpec.describe "The checks that run each day" do # rubocop:disable RSpec/Describ
   it "never have two runs of one check at once" do
     groups = checks.map { |name| workflows.dig(name, "concurrency") }
     expect(groups).to eq(
-      %w[mutation newest-discourse git-am].map do |group|
+      %w[mutation newest-discourse newest-rdoculous git-am].map do |group|
         { "group" => group, "cancel-in-progress" => false }
       end,
     )
