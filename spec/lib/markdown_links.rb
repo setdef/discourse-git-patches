@@ -69,7 +69,8 @@ class MarkdownLinks
 
   def path_of(link)
     folder = @files.key?(link) && @path.end_with?(".yml") ? "." : File.dirname(@path)
-    File.expand_path(File.join("/", folder, link)).delete_prefix("/")
+    # Not File.expand_path, which puts a drive letter before the path on Windows.
+    Pathname.new("/").join(folder, link).cleanpath.to_s.delete_prefix("/")
   end
 
   # Whether the folder has a README, which is the page that a link to the folder leads to.
