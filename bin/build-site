@@ -4,7 +4,8 @@
 # Builds the documentation site into tmp/site with the settings on disk: the docs
 # of each release from its tag, and in tmp/site/trunk those of the commit that
 # HEAD points to, so that a page that would stop a later release's site fails now.
-# Exits 1 if the build fails. Needs podman or docker, and git.
+# First builds that commit alone, with links checked, which the published settings
+# turn off. Exits 1 if either build fails. Needs podman or docker, and git.
 #
 # Usage: ruby bin/build-site [ENGINE...]
 # ENGINE is the command that builds images and runs containers. The default is
@@ -58,6 +59,9 @@ system(
   exception: true,
 )
 settings = read("#{SETTINGS}/config.kdl")
+# Without the tags, no release is built, so only the commit's pages can fail the check.
+checked = settings.sub(/^check-links #false\n/, "")
+abort "The pages of the commit didn't build" unless build(engine, checked, %w[HEAD])
 abort "The site didn't build" unless build(engine, settings, %w[HEAD --tags])
 # Relative names, because GNU tar reads the colon of a Windows path as a host's.
 system("tar", "-xf", "../#{File.basename(ARCHIVE)}", chdir: SITE, exception: true)

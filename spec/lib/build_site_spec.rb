@@ -18,16 +18,20 @@ RSpec.describe "bin/build-site" do # rubocop:disable RSpec/DescribeClass
     ]
   end
 
-  # Stands in for podman and docker. It logs what it is told to do, and as the site that
-  # a run builds, it gives back what the run was given to build.
+  # Stands in for podman and docker. It logs what it is told to do, and what each run is
+  # given to build, which it gives back as the site. The run whose number it is told fails.
   let(:engine) { <<~'RUBY' }
-    log, status, *arguments = ARGV
+    log, failing, *arguments = ARGV
     File.write(log, "#{arguments.join(" ")}\n", mode: "a")
     exit unless arguments.first == "run"
     input = arguments[arguments.index("-v") + 1].delete_suffix(":/input:ro")
+    links = File.read(File.join(input, "config.kdl")).include?("\ncheck-links #false\n") ? "un" : ""
+    heads = IO.popen(["git", "bundle", "list-heads", "repo.bundle"], chdir: input, &:read)
+    refs = heads.lines(chomp: true).map { _1.split.last }.sort.join(",")
+    File.write(log, "built #{refs} links #{links}checked\n", mode: "a")
     $stdout.binmode
     Dir.chdir(input) { system("tar", "-cf", "-", "config.kdl", "repo.bundle") }
-    exit status.to_i
+    exit File.read(log).scan(/^run /).size == failing.to_i ? 1 : 0
   RUBY
 
   around do |example|
@@ -53,9 +57,9 @@ RSpec.describe "bin/build-site" do # rubocop:disable RSpec/DescribeClass
 
   before { File.write(File.join(@folder, "engine.rb"), engine) }
 
-  def build(status = 0)
+  def build(failing: 0)
     repository
-    fake = [RbConfig.ruby, File.join(@folder, "engine.rb"), log, status.to_s]
+    fake = [RbConfig.ruby, File.join(@folder, "engine.rb"), log, failing.to_s]
     Open3.capture3(RbConfig.ruby, File.join(project, "bin/build-site"), *fake)
   end
 
@@ -86,8 +90,21 @@ RSpec.describe "bin/build-site" do # rubocop:disable RSpec/DescribeClass
     )
   end
 
+  # The published settings can't check links, so a build of the commit alone does.
+  it "checks the links of the commit's pages, and then builds with the settings as they are" do
+    build
+    built = File.readlines(log, chomp: true).grep(/^built /)
+    expect(built).to eq(["built HEAD links checked", "built HEAD,refs/tags/v1.0.0 links unchecked"])
+  end
+
+  it "fails when a link of the commit's pages leads nowhere" do
+    _output, complaint, status = build(failing: 1)
+    expect(complaint).to end_with("The pages of the commit didn't build\n")
+    expect(status.exitstatus).to eq(1)
+  end
+
   it "fails when the build fails" do
-    _output, complaint, status = build(1)
+    _output, complaint, status = build(failing: 2)
     expect(complaint).to end_with("The site didn't build\n")
     expect(status.exitstatus).to eq(1)
   end

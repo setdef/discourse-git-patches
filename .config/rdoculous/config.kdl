@@ -11,9 +11,15 @@ oldest-version "1.0.0"
 root "index"
 canonical-root "https://dgpatches.setdef.com/docs/"
 
-// AGENTS.md and CLAUDE.md are instructions for AI agents, and nobody who uses
-// the plugin calls its Ruby.
-exclude "AGENTS.md" "CLAUDE.md" "lib" "sig"
+// AGENTS.md and CLAUDE.md are instructions for AI agents. The rest is the plugin's
+// code, and the files that build and test it, which nobody who uses the plugin reads.
+exclude "AGENTS.md" "CLAUDE.md"
+exclude "app" "bin" "config" "db" "lib" "rakelib" "sig" "plugin.rb"
+exclude "Gemfile" "Gemfile.lock" "Rakefile"
+
+// A page of v1.0.0 links to a file in bin/, so checking links would stop the build.
+// bin/build-site checks the links of the commit's pages in a build of their own.
+check-links #false
 
 // Hidden rather than excluded, because pages link to them, and a link to an
 // excluded page fails the build.

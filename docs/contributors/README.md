@@ -166,7 +166,7 @@ The build cop keeps its schedule. It reads CI's runs of trunk and of the release
 
 ## 48 runs a day for checks that run once
 
-GitHub starts a scheduled run hours late, and [drops some when it's busy](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). From December 4 to 26, 2026, it started 1 to 6 of the 48 runs a day that the build cop's schedule asks for. With one run a day for the daily checks, a dropped run would be a day with no checks. So their schedule asks for 48, and [bin/daily-checks](../../bin/daily-checks) starts a check only when it has no run on trunk since midnight UTC.
+GitHub starts a scheduled run hours late, and [drops some when it's busy](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). From December 4 to 26, 2026, it started 1 to 6 of the 48 runs a day that the build cop's schedule asks for. With one run a day for the daily checks, a dropped run would be a day with no checks. So their schedule asks for 48, and `bin/daily-checks` starts a check only when it has no run on trunk since midnight UTC.
 
 A wait of some hours since a check's last run looks like the obvious rule. The hours that GitHub is late would add to it, though, and a wait that is long enough to give one run a day could leave more than a day between two. With the date, each check has a run on every day on which GitHub starts any of the scheduled runs. Two of its runs can then be minutes apart, on either side of midnight, or almost two days apart.
 
@@ -206,13 +206,19 @@ RDoculous lists a section's pages in the order of their files' paths. So the nam
 
 A release dates the entries under Unreleased as they are, and nobody edits a dated section. A link from an entry to a page of trunk would then follow the page, and break when the page goes. So an entry links to a page at a release's tag, or at a commit when no tag has it yet, and a spec fails for any other link to this repository.
 
+## No code on the site
+
+Since 0.12.0, RDoculous gives a page to everything that `rdoc` documents, such as each class of the plugin and the `Gemfile`. So the settings leave out the folders and files of the code, and of what builds and tests it. Marking the code `reference=#false` in a section would be one line, and would cover files that don't exist yet. RDoculous [0.10.3 stops at a setting that it doesn't know](https://github.com/setdef/RDoculous/blob/v0.10.3/docs/reference/settings.md#how-rdoculous-reads-the-file), and one settings file has to suit whichever release builds the site.
+
+A page of v1.0.0 links to `bin/build-site`, and RDoculous stops at a link to a file that the settings leave out. Keeping `bin/` in would put the classes and methods of its scripts on the site, and a release can't be edited. So the settings turn off `check-links`, and `bin/build-site` builds your commit alone with it on, before it builds the site. Don't link to a file that the settings leave out: name it in `code`.
+
 ## Pages that are on the site and not in the sidebar
 
 Contributor documentation is hidden rather than left out, because the README and other pages link to it, and RDoculous stops the build at a link to a page that isn't there.
 
 ## A site built in a container
 
-RDoculous has apps for Linux and Windows. [bin/build-site](../../bin/build-site) runs the Linux one in a container on every system, so that a contributor on a Mac builds with the release that publishes the site, and CI proves the same command that contributors run. An older release has an app for macOS and gets no more changes, and running RDoculous from its source on a Mac needs Rust to compile its extensions.
+RDoculous has apps for Linux and Windows. `bin/build-site` runs the Linux one in a container on every system, so that a contributor on a Mac builds with the release that publishes the site, and CI proves the same command that contributors run. An older release has an app for macOS and gets no more changes, and running RDoculous from its source on a Mac needs Rust to compile its extensions.
 
 The release is written in one place, in the comment after the pin in [docs.yml](../../.github/workflows/docs.yml). Change the commit and the comment together.
 

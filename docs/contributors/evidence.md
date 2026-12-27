@@ -60,7 +60,7 @@ The command builds in a Linux container, on every system, with the release of RD
 - `tmp/site/latest/index.html`, the pages of the newest release.
 - `tmp/site/trunk/index.html`, the pages of your commit.
 
-RDoculous builds what you've committed, with the settings in [.config/rdoculous/config.kdl](../../.config/rdoculous/config.kdl) as they are on disk. It finds releases by their tags, so a clone without tags has the pages of your commit in `latest/` too. A shallow clone can't be built. [The documentation site](README.md#a-folder-for-each-minor-version) explains the settings.
+It builds your commit alone first, and fails at a link that leads nowhere. RDoculous builds what you've committed, with the settings in [.config/rdoculous/config.kdl](../../.config/rdoculous/config.kdl) as they are on disk. It finds releases by their tags, so a clone without tags has the pages of your commit in `latest/` too. A shallow clone can't be built. [The documentation site](README.md#a-folder-for-each-minor-version) explains the settings.
 
 ## Ways to be wrong
 
