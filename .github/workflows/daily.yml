@@ -3,14 +3,24 @@
 # GitHub runs a schedule with the files of the default branch. Once stable is the
 # default branch, a check with a schedule of its own would test the newest release, so
 # this workflow has the schedule, and starts each check on trunk.
+#
+# GitHub starts a scheduled run hours late, or never, so the schedule asks for 48 runs a
+# day. bin/daily-checks starts each check that hasn't run since midnight UTC, and a run
+# started by hand starts them all.
 name: Daily checks
 
 on:
   schedule:
-    - cron: "37 3 * * *"
+    - cron: "7,37 * * * *"
   workflow_dispatch:
 
 permissions: {}
+
+# One scheduled run at a time, so that the next sees what this one started. A run started
+# by hand has another group, so that no scheduled run takes its place while it waits.
+concurrency:
+  group: daily-checks-${{ github.event_name }}
+  cancel-in-progress: false
 
 jobs:
   start:
@@ -26,11 +36,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: gh workflow run mutation.yml --ref trunk --repo "$GITHUB_REPOSITORY"
-      - if: ${{ !cancelled() }}
-        run: gh workflow run newest-discourse.yml --ref trunk --repo "$GITHUB_REPOSITORY"
-      - if: ${{ !cancelled() }}
-        run: gh workflow run git-am.yml --ref trunk --repo "$GITHUB_REPOSITORY"
+      - run: ruby bin/daily-checks start
       # A check that never started can't file an issue of its own.
       - if: ${{ !cancelled() }}
         env:

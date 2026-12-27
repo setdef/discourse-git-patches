@@ -164,6 +164,14 @@ It starts them the same way while trunk is the default branch, so each day tries
 
 The build cop keeps its schedule. It reads CI's runs of trunk and of the release branches from whichever branch it runs on, and takes the newest release's settings from `stable`.
 
+## 48 runs a day for checks that run once
+
+GitHub starts a scheduled run hours late, and [drops some when it's busy](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). From December 4 to 26, 2026, it started 1 to 6 of the 48 runs a day that the build cop's schedule asks for. With one run a day for the daily checks, a dropped run would be a day with no checks. So their schedule asks for 48, and [bin/daily-checks](../../bin/daily-checks) starts a check only when it has no run on trunk since midnight UTC.
+
+A wait of some hours since a check's last run looks like the obvious rule. The hours that GitHub is late would add to it, though, and a wait that is long enough to give one run a day could leave more than a day between two. With the date, each check has a run on every day on which GitHub starts any of the scheduled runs. Two of its runs can then be minutes apart, on either side of midnight, or almost two days apart.
+
+GitHub's list of runs is the only record of what has run. Every run of a check on trunk counts, whoever started it and whatever became of it, so no check starts again half an hour after somebody cancels its run.
+
 ## A site with no pages from trunk
 
 The documentation site has the pages of the newest release and nothing else, so a page that trunk changes waits for the next release. Trunk's pages describe code that nobody can install by version, and a site that has them too needs its readers to notice which they are on. The release's pages say what the plugin that the install command clones does.

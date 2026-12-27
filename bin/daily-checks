@@ -1,0 +1,88 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Starts, on trunk, the checks that run once a day. GitHub starts a scheduled run hours
+# late, or never, so .github/workflows/daily.yml asks for many runs a day, and the
+# first of them that GitHub starts after midnight UTC starts the checks.
+#
+# Usage: ruby bin/daily-checks start [GH...]
+# start starts each check that has no run on trunk since midnight UTC. In a run that was
+# started by hand, it starts every check.
+# GH is the command that talks to GitHub. The default is gh. It needs the variables
+# GITHUB_REPOSITORY and GITHUB_EVENT_NAME, which GitHub sets for a job, and a token that
+# can write actions.
+
+require "date"
+require "json"
+require "open3"
+require "time"
+
+# The checks that run once a day, as GitHub runs them in this repository.
+class DailyChecks
+  # The workflow of each.
+  WORKFLOWS = %w[mutation.yml newest-discourse.yml git-am.yml].freeze
+
+  # gh: the command that talks to GitHub.
+  def initialize(gh, repository)
+    @gh = gh
+    @repository = repository
+  end
+
+  # Starts on trunk each check that hasn't run today, or every check when a person
+  # started the run. Returns whether GitHub did all that it was asked.
+  def start(by_hand:)
+    WORKFLOWS.map { |workflow| start_check(workflow, by_hand) }.all?
+  end
+
+  private
+
+  ListingRefused = Class.new(StandardError)
+
+  def start_check(workflow, by_hand)
+    return true if !by_hand && ran_today?(workflow)
+    dispatch(workflow)
+  rescue ListingRefused => e
+    warn e.message
+    false
+  end
+
+  def ran_today?(workflow)
+    made = newest_run(workflow)
+    !made.nil? && made.utc.to_date >= Time.now.utc.to_date
+  end
+
+  # Returns when the newest run of the check on trunk was made, or nil when it has none.
+  def newest_run(workflow)
+    warn "Asking GitHub for the newest run of #{workflow} on trunk"
+    listed, status =
+      Open3.capture2(
+        *@gh,
+        "run",
+        "list",
+        "--repo",
+        @repository,
+        "--workflow",
+        workflow,
+        "--branch",
+        "trunk",
+        "--limit",
+        "1",
+        "--json",
+        "createdAt",
+      )
+    raise ListingRefused, "GitHub didn't list the runs of #{workflow}" unless status.success?
+    run = JSON.parse(listed).first
+    run && Time.iso8601(run.fetch("createdAt"))
+  end
+
+  def dispatch(workflow)
+    warn "Asking GitHub to start #{workflow} on trunk"
+    system(*@gh, "workflow", "run", workflow, "--ref", "trunk", "--repo", @repository)
+  end
+end
+
+command, *gh = ARGV
+abort "Usage: ruby bin/daily-checks start [GH...]" unless command == "start"
+gh = ["gh"] if gh.empty?
+checks = DailyChecks.new(gh, ENV.fetch("GITHUB_REPOSITORY"))
+exit checks.start(by_hand: ENV.fetch("GITHUB_EVENT_NAME") == "workflow_dispatch")

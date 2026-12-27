@@ -12,6 +12,7 @@ RSpec.describe "The checks that run each day" do # rubocop:disable RSpec/Describ
 
   let(:steps) { workflows.dig("daily.yml", "jobs", "start", "steps").to_a }
   let(:runs) { steps.filter_map { |step| step["run"] }.join }
+  let(:checks) { %w[mutation.yml newest-discourse.yml git-am.yml] }
 
   # YAML 1.1 reads the key on as true.
   def triggers(name) = workflows.fetch(name).fetch(true)
@@ -22,19 +23,30 @@ RSpec.describe "The checks that run each day" do # rubocop:disable RSpec/Describ
     expect(scheduled).to contain_exactly("build-cop.yml", "daily.yml")
   end
 
-  it "are each started on trunk, whatever became of the ones before them" do
-    started = runs.scan(/gh workflow run (\S+) --ref trunk /).flatten
-    expect(started).to eq(%w[mutation.yml newest-discourse.yml git-am.yml])
-    expect(started.map { |name| triggers(name).keys }).to all(include("workflow_dispatch"))
-    later = steps.drop_while { |step| !step["run"].to_s.include?("mutation.yml") }.drop(1)
-    expect(later.map { |step| step["if"] }).to all(eq("${{ !cancelled() }}"))
+  # GitHub starts some of these runs hours late, and others never.
+  it "are started by a workflow that asks GitHub for 48 runs a day" do
+    expect(triggers("daily.yml")).to eq(
+      "schedule" => [{ "cron" => "7,37 * * * *" }],
+      "workflow_dispatch" => nil,
+    )
+  end
+
+  it "are started by bin/daily-checks, which GitHub can start them on trunk" do
+    expect(steps.filter_map { |step| step["run"] }.first).to eq("ruby bin/daily-checks start")
+    expect(checks.map { |name| triggers(name).keys }).to all(include("workflow_dispatch"))
+  end
+
+  # Two runs at once would both find that a check hasn't run today. A run by hand has a
+  # group of its own, since GitHub cancels a run that waits when another comes to wait.
+  it "are started by one scheduled run at a time, which holds back none by hand" do
+    expect(workflows.dig("daily.yml", "concurrency")).to eq(
+      "group" => "daily-checks-${{ github.event_name }}",
+      "cancel-in-progress" => false,
+    )
   end
 
   it "never have two runs of one check at once" do
-    groups =
-      %w[mutation.yml newest-discourse.yml git-am.yml].map do |name|
-        workflows.dig(name, "concurrency")
-      end
+    groups = checks.map { |name| workflows.dig(name, "concurrency") }
     expect(groups).to eq(
       %w[mutation newest-discourse git-am].map do |group|
         { "group" => group, "cancel-in-progress" => false }
