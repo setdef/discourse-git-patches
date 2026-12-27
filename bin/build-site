@@ -5,13 +5,15 @@
 # of each release from its tag, and in tmp/site/trunk those of the commit that
 # HEAD points to, so that a page that would stop a later release's site fails now.
 # First builds that commit alone, with links checked, which the published settings
-# turn off. Exits 1 if either build fails. Needs podman or docker, and git.
+# turn off. Exits 1 if either build fails, or if the folder of a version lacks a page of
+# the docs or has a page of anything else. Needs podman or docker, and git.
 #
 # Usage: ruby bin/build-site [ENGINE...]
 # ENGINE is the command that builds images and runs containers. The default is
 # podman, or else docker.
 
 require "fileutils"
+require_relative "../rakelib/site_pages"
 
 ROOT = File.expand_path("..", __dir__)
 SETTINGS = ".config/rdoculous"
@@ -65,4 +67,6 @@ abort "The pages of the commit didn't build" unless build(engine, checked, %w[HE
 abort "The site didn't build" unless build(engine, settings, %w[HEAD --tags])
 # Relative names, because GNU tar reads the colon of a Windows path as a host's.
 system("tar", "-xf", "../#{File.basename(ARCHIVE)}", chdir: SITE, exception: true)
+faults = SitePages.new(SITE, root: ROOT).faults
+abort ["The site has the wrong pages:", *faults].join("\n") if faults.any?
 warn "Built #{SITE}"

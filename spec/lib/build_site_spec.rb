@@ -12,15 +12,19 @@ RSpec.describe "bin/build-site" do # rubocop:disable RSpec/DescribeClass
   let(:copied) do
     %w[
       bin/build-site
+      rakelib/site_pages.rb
       .config/rdoculous/config.kdl
       .config/rdoculous/Dockerfile
       .github/workflows/docs.yml
+      LICENSE
     ]
   end
 
   # Stands in for podman and docker. It logs what it is told to do, and what each run is
-  # given to build, which it gives back as the site. The run whose number it is told fails.
+  # given to build. As the site, it gives back what it was given, and an empty file for
+  # each line of the file pages, beside the log. The run whose number it is told fails.
   let(:engine) { <<~'RUBY' }
+    require "fileutils"
     log, failing, *arguments = ARGV
     File.write(log, "#{arguments.join(" ")}\n", mode: "a")
     exit unless arguments.first == "run"
@@ -30,7 +34,14 @@ RSpec.describe "bin/build-site" do # rubocop:disable RSpec/DescribeClass
     refs = heads.lines(chomp: true).map { _1.split.last }.sort.join(",")
     File.write(log, "built #{refs} links #{links}checked\n", mode: "a")
     $stdout.binmode
-    Dir.chdir(input) { system("tar", "-cf", "-", "config.kdl", "repo.bundle") }
+    pages = File.readlines(File.join(File.dirname(log), "pages"), chomp: true)
+    Dir.chdir(input) do
+      pages.each do |page|
+        FileUtils.mkdir_p(File.dirname(page))
+        File.write(page, "")
+      end
+      system("tar", "-cf", "-", "config.kdl", "repo.bundle", *pages)
+    end
     exit File.read(log).scan(/^run /).size == failing.to_i ? 1 : 0
   RUBY
 
@@ -55,9 +66,13 @@ RSpec.describe "bin/build-site" do # rubocop:disable RSpec/DescribeClass
     clone
   end
 
+  # The pages of the test's repository, which has no Markdown file.
+  let(:pages) { %w[trunk/LICENSE.html latest/LICENSE.html v1.0/LICENSE.html] }
+
   before { File.write(File.join(@folder, "engine.rb"), engine) }
 
   def build(failing: 0)
+    File.write(File.join(@folder, "pages"), pages.join("\n"))
     repository
     fake = [RbConfig.ruby, File.join(@folder, "engine.rb"), log, failing.to_s]
     Open3.capture3(RbConfig.ruby, File.join(project, "bin/build-site"), *fake)
@@ -79,6 +94,20 @@ RSpec.describe "bin/build-site" do # rubocop:disable RSpec/DescribeClass
     expect(File.read(built("config.kdl"))).to eq(settings)
     heads = repository.git("bundle", "list-heads", built("repo.bundle"))
     expect(heads).to include("HEAD", "refs/tags/v1.0.0")
+  end
+
+  describe "when the site has a page of code, and lacks a page of the docs" do
+    let(:pages) { %w[trunk/LICENSE.html latest/LICENSE.html v1.0/Gemfile.html] }
+
+    it "fails, and names them" do
+      _output, complaint, status = build
+      expect(complaint).to end_with(<<~TEXT)
+        The site has the wrong pages:
+        v1.0/Gemfile.html mustn't be on the site
+        v1.0/LICENSE.html is missing
+      TEXT
+      expect(status.exitstatus).to eq(1)
+    end
   end
 
   it "keeps the docs of each minor version from 1.0 on, and of trunk, each in a folder" do

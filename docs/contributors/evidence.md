@@ -15,7 +15,7 @@ Name checks to run only those, in quotes because some shells read square bracket
 | - | - | - | - |
 | Is the Ruby as RuboCop and Syntax Tree have it? | `lint`, `format` | Before a push, and in CI | 1 |
 | Do the parts that need no Discourse do what they should, with every line and branch run? Does the Git here read a name to its end and no further? Do the links lead somewhere, is no file private, and can Cutter write the next version? | `specs` | Before a push, and in CI | 1 |
-| Would the documentation site still build? | `site` | In CI | 1 |
+| Would the documentation site still build, with the pages of the docs and no others? | `site` | In CI | 1 |
 | Do the Git commands in the pages run, and do the tutorials print what they show? | `commands` | By hand | 1 |
 | Does `git am` make the same commit of a patch file as of the email, with the Git here? | `compare` | By hand | 2 |
 | The same of what `git send-email` sends? | `compare-sent` | By hand | 4 |
@@ -60,7 +60,7 @@ The command builds in a Linux container, on every system, with the release of RD
 - `tmp/site/latest/index.html`, the pages of the newest release.
 - `tmp/site/trunk/index.html`, the pages of your commit.
 
-It builds your commit alone first, and fails at a link that leads nowhere. RDoculous builds what you've committed, with the settings in [.config/rdoculous/config.kdl](../../.config/rdoculous/config.kdl) as they are on disk. It finds releases by their tags, so a clone without tags has the pages of your commit in `latest/` too. A shallow clone can't be built. [The documentation site](README.md#a-folder-for-each-minor-version) explains the settings.
+It builds your commit alone first, and fails at a link that leads nowhere. It also fails when the folder of a version lacks a page for one of the version's Markdown files or its license, or has any other page, such as one of code. RDoculous builds what you've committed, with the settings in [.config/rdoculous/config.kdl](../../.config/rdoculous/config.kdl) as they are on disk. It finds releases by their tags, so a clone without tags has the pages of your commit in `latest/` too. A shallow clone can't be built. [The documentation site](README.md#a-folder-for-each-minor-version) explains the settings.
 
 ## Ways to be wrong
 
