@@ -69,6 +69,8 @@ A test has passed. These are the ways that it can pass and you can still be wron
 
 **Discourse had no limits.** Discourse turns its rate limits off in specs, so a member's patches are all posted at once, whatever the plugin does. Turn the limits on with `RateLimiter.enable`, and freeze the clock.
 
+**Discourse took the same text twice.** In specs, Discourse has 0 for `unique_posts_mins`, and never refuses a post for having the text of another. Set it to 5, as on a forum. Redis goes by the real time, so a text isn't forgotten when you move the frozen clock.
+
 **Everything agrees.** The page, the file, and the saved patch come from one reading of the email, so they agree when that reading is wrong. Compare the file with `git am` of the email. `bin/compare-with-git-am` does that for thousands of invented emails.
 
 **The patches differ.** That can be no difference at all. `git mailinfo` hands over whatever follows a diff, such as a signature, and `git am` ignores it. Compare commits.
