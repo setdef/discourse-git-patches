@@ -20,7 +20,7 @@ RSpec.describe "The checks that run each day" do # rubocop:disable RSpec/Describ
   # A schedule runs with the files of the default branch, which may be stable.
   it "have no schedule of their own" do
     scheduled = workflows.keys.select { |name| triggers(name).key?("schedule") }
-    expect(scheduled).to contain_exactly("build-cop.yml", "daily.yml")
+    expect(scheduled).to contain_exactly("build-cop.yml", "daily.yml", "overdue.yml")
   end
 
   # GitHub starts some of these runs hours late, and others never.
@@ -58,6 +58,25 @@ RSpec.describe "The checks that run each day" do # rubocop:disable RSpec/Describ
     expect(runs).to include(
       'report-check passed "Daily checks"',
       'report-check failed "Daily checks"',
+    )
+  end
+
+  # A run of daily.yml can't report that GitHub started none.
+  it "are reported as overdue by a workflow that pushes start too" do
+    expect(triggers("overdue.yml")).to include(
+      "workflow_run" => {
+        "workflows" => [workflows.dig("ci.yml", "name")],
+        "types" => ["completed"],
+      },
+      "schedule" => [{ "cron" => "22 * * * *" }],
+    )
+    job = workflows.dig("overdue.yml", "jobs", "overdue")
+    expect(job["permissions"]).to eq("contents" => "read", "actions" => "read", "issues" => "write")
+    expect(job["steps"].last["run"]).to eq("ruby bin/daily-checks overdue")
+    # Two runs at once would file an issue each.
+    expect(workflows.dig("overdue.yml", "concurrency")).to eq(
+      "group" => "overdue",
+      "cancel-in-progress" => false,
     )
   end
 

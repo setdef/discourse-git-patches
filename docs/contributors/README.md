@@ -172,6 +172,12 @@ A wait of some hours since a check's last run looks like the obvious rule. The h
 
 GitHub's list of runs is the only record of what has run. Every run of a check on trunk counts, whoever started it and whatever became of it, so no check starts again half an hour after somebody cancels its run.
 
+## A second workflow to say that the checks are late
+
+The run that starts the checks can't say that GitHub started none, or that somebody disabled its workflow. So [overdue.yml](../../.github/workflows/overdue.yml) asks GitHub when each check last ran on trunk, and files an issue when that's more than two days ago. It runs after each run of CI, so that pushes start it whatever GitHub does with schedules, and each hour for the days with no push. It looks at the checks' runs and not at those of daily.yml, so it also reports a check that daily.yml runs without starting.
+
+When GitHub starts neither workflow, nothing on GitHub can report it.
+
 ## A site with no pages from trunk
 
 The documentation site has the pages of the newest release and nothing else, so a page that trunk changes waits for the next release. Trunk's pages describe code that nobody can install by version, and a site that has them too needs its readers to notice which they are on. The release's pages say what the plugin that the install command clones does.

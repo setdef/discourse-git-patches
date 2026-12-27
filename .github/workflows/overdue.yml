@@ -1,0 +1,38 @@
+# Files an issue when a check that daily.yml starts hasn't run on trunk for two days,
+# and closes it once each has run.
+#
+# daily.yml can't report this itself: no run of it happens when GitHub drops its
+# schedule, or when somebody has disabled it. So this runs after each run of CI, which a
+# push starts, and on a schedule for the days with no push.
+name: Overdue daily checks
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  schedule:
+    - cron: "22 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+# One run at a time, so that two don't file an issue each.
+concurrency:
+  group: overdue
+  cancel-in-progress: false
+
+jobs:
+  overdue:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ruby bin/daily-checks overdue

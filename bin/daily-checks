@@ -1,26 +1,37 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Starts, on trunk, the checks that run once a day. GitHub starts a scheduled run hours
-# late, or never, so .github/workflows/daily.yml asks for many runs a day, and the
-# first of them that GitHub starts after midnight UTC starts the checks.
+# Starts, on trunk, the checks that run once a day, and reports when they haven't run.
+# GitHub starts a scheduled run hours late, or never, so .github/workflows/daily.yml
+# asks for many runs a day, and the first of them that GitHub starts after midnight UTC
+# starts the checks.
 #
-# Usage: ruby bin/daily-checks start [GH...]
+# Usage: ruby bin/daily-checks start|overdue [GH...]
 # start starts each check that has no run on trunk since midnight UTC. In a run that was
 # started by hand, it starts every check.
-# GH is the command that talks to GitHub. The default is gh. It needs the variables
-# GITHUB_REPOSITORY and GITHUB_EVENT_NAME, which GitHub sets for a job, and a token that
-# can write actions.
+# overdue files an issue when a check has had no run on trunk for two days, and closes
+# the issue once each has had one. bin/report-check says what else that needs.
+# GH is the command that talks to GitHub. The default is gh. Both need the variable
+# GITHUB_REPOSITORY, which GitHub sets for a job, and a token: start one that can write
+# actions, and overdue one that can read them and write issues. start needs
+# GITHUB_EVENT_NAME too.
 
 require "date"
 require "json"
 require "open3"
+require "rbconfig"
 require "time"
 
 # The checks that run once a day, as GitHub runs them in this repository.
 class DailyChecks
+  # GitHub didn't list the runs of a check.
+  ListingRefused = Class.new(StandardError)
+
   # The workflow of each.
   WORKFLOWS = %w[mutation.yml newest-discourse.yml git-am.yml].freeze
+
+  # How long, in seconds, a check may have no run before an issue says so.
+  OVERDUE_AFTER = 2 * 24 * 60 * 60
 
   # gh: the command that talks to GitHub.
   def initialize(gh, repository)
@@ -34,9 +45,32 @@ class DailyChecks
     WORKFLOWS.map { |workflow| start_check(workflow, by_hand) }.all?
   end
 
+  # Files an issue about the checks that are overdue, or closes it when none is. Returns
+  # whether GitHub did all that it was asked. When GitHub doesn't list a check's runs,
+  # leaves the issue as it is.
+  def report_overdue
+    late = overdue
+    outcome = late.empty? ? "passed" : "failed"
+    report = [RbConfig.ruby, File.join(__dir__, "report-check"), outcome, "Daily checks on time"]
+    IO.popen([*report, *@gh], "w") { |input| input.write(late.join) }
+    Process.last_status.success?
+  rescue ListingRefused => e
+    warn e.message
+    false
+  end
+
   private
 
-  ListingRefused = Class.new(StandardError)
+  # Returns a line of Markdown about each check that is overdue.
+  def overdue
+    since = Time.now.utc - OVERDUE_AFTER
+    WORKFLOWS.filter_map do |workflow|
+      made = newest_run(workflow)
+      next "- #{workflow} has never run on trunk\n" unless made
+      next if made > since
+      "- #{workflow} last ran on trunk at #{made.utc.strftime("%Y-%m-%d %H:%M UTC")}\n"
+    end
+  end
 
   def start_check(workflow, by_hand)
     return true if !by_hand && ran_today?(workflow)
@@ -54,22 +88,8 @@ class DailyChecks
   # Returns when the newest run of the check on trunk was made, or nil when it has none.
   def newest_run(workflow)
     warn "Asking GitHub for the newest run of #{workflow} on trunk"
-    listed, status =
-      Open3.capture2(
-        *@gh,
-        "run",
-        "list",
-        "--repo",
-        @repository,
-        "--workflow",
-        workflow,
-        "--branch",
-        "trunk",
-        "--limit",
-        "1",
-        "--json",
-        "createdAt",
-      )
+    list = %W[run list --repo #{@repository} --workflow #{workflow} --branch trunk]
+    listed, status = Open3.capture2(*@gh, *list, "--limit", "1", "--json", "createdAt")
     raise ListingRefused, "GitHub didn't list the runs of #{workflow}" unless status.success?
     run = JSON.parse(listed).first
     run && Time.iso8601(run.fetch("createdAt"))
@@ -82,7 +102,12 @@ class DailyChecks
 end
 
 command, *gh = ARGV
-abort "Usage: ruby bin/daily-checks start [GH...]" unless command == "start"
+actions = {
+  "start" => ->(checks) do
+    checks.start(by_hand: ENV.fetch("GITHUB_EVENT_NAME") == "workflow_dispatch")
+  end,
+  "overdue" => ->(checks) { checks.report_overdue },
+}
+action = actions.fetch(command) { abort "Usage: ruby bin/daily-checks start|overdue [GH...]" }
 gh = ["gh"] if gh.empty?
-checks = DailyChecks.new(gh, ENV.fetch("GITHUB_REPOSITORY"))
-exit checks.start(by_hand: ENV.fetch("GITHUB_EVENT_NAME") == "workflow_dispatch")
+exit action.(DailyChecks.new(gh, ENV.fetch("GITHUB_REPOSITORY")))
