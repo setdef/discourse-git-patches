@@ -1,4 +1,4 @@
 # The Discourse that the plugin is built and tested against. bin/in-discourse reads
 # these, and so does CI, which hands them to Discourse's plugin workflow.
-commit: 420cc43d018dec6deca0fe6191472b0e9eaf3eb9
-image: docker.io/discourse/discourse_test@sha256:41087c165e004869715c8d5c47b7f8918dc9b3174d992679f871dc98dba1be13
+commit: c530705096a8652ec2bec79634b19a7fa651eaf6
+image: docker.io/discourse/discourse_test@sha256:ba4b49e4d4d67eccc6d6c012f25e4b0dbdbad83f2913c6c49662bcf24d79852c
